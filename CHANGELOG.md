@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.13.0] - 2026-11-30
+
+### Added
+- **User-Level OT Block Access Control (`ot_block_user`)**:
+  - **Migration & Models (`2026_11_30_184606_create_ot_block_user_table.php`, `OtBlock.php`, `User.php`)**: Added `ot_block_user` many-to-many table (`ot_block_id`, `user_id`), `User::assignedOtBlocks()`, `User::isSuperAdmin()`, and `OtBlock::accessibleQueryFor()` / `accessibleIdsFor()` / `accessibleOptionsFor()` / `userCanAccess()`.
+  - **OT Blocks Resource (`OtBlockResource.php`)**: Added `Assigned Users` multi-select field in the Create/Edit form, `Assigned Users` badge column, and quick `Assign Users` row action in the table.
+  - **OT Report & Entries Enforcement (`ViewOvertimeReport.php`, `view-overtime-report.blade.php`, `OvertimeEntryResource.php`, `ManageOvertimeEntries.php`, `OvertimeEntryPolicy.php`)**: Enforced strict allowlist for non-`super_admin` users (`super_admin` retains access to all active blocks). Unassigned blocks are grayed out and disabled in the Active Block bar and hotkey switcher/recorder; inline cell inputs disable cleanly when zero blocks are assigned; Cell/Adjustment modal dropdowns and `OvertimeEntry` form/actions/policy restrict creation, edits, and deletions to assigned blocks while keeping report filter viewing open for all blocks.
+
 ## [2.12.1] - 2026-11-30
 
 ### Fixed

@@ -165,4 +165,14 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
             })
             ->count();
     }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(config('filament-shield.super_admin.name', 'super_admin'));
+    }
+
+    public function assignedOtBlocks(): BelongsToMany
+    {
+        return $this->belongsToMany(OtBlock::class, 'ot_block_user')->withTimestamps();
+    }
 }

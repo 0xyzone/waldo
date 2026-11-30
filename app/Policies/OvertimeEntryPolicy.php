@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
-use Illuminate\Foundation\Auth\User as AuthUser;
+use App\Models\OtBlock;
 use App\Models\OvertimeEntry;
+use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Foundation\Auth\User as AuthUser;
 
 class OvertimeEntryPolicy
 {
     use HandlesAuthorization;
-    
+
     public function viewAny(AuthUser $authUser): bool
     {
         return $authUser->can('ViewAny:OvertimeEntry');
@@ -29,12 +31,16 @@ class OvertimeEntryPolicy
 
     public function update(AuthUser $authUser, OvertimeEntry $overtimeEntry): bool
     {
-        return $authUser->can('Update:OvertimeEntry');
+        return $authUser->can('Update:OvertimeEntry')
+            && $authUser instanceof User
+            && OtBlock::userCanAccess($authUser, $overtimeEntry->ot_block_id);
     }
 
     public function delete(AuthUser $authUser, OvertimeEntry $overtimeEntry): bool
     {
-        return $authUser->can('Delete:OvertimeEntry');
+        return $authUser->can('Delete:OvertimeEntry')
+            && $authUser instanceof User
+            && OtBlock::userCanAccess($authUser, $overtimeEntry->ot_block_id, requireActive: false);
     }
 
     public function deleteAny(AuthUser $authUser): bool
@@ -71,5 +77,4 @@ class OvertimeEntryPolicy
     {
         return $authUser->can('Reorder:OvertimeEntry');
     }
-
 }

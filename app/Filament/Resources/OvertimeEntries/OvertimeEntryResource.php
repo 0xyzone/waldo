@@ -7,6 +7,7 @@ use App\Filament\Resources\OvertimeEntries\Pages\ManageOvertimeEntries;
 use App\Models\OtBlock;
 use App\Models\OvertimeEntry;
 use BackedEnum;
+use Closure;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
@@ -82,10 +83,15 @@ class OvertimeEntryResource extends Resource
                     ->required(),
                 Select::make('ot_block_id')
                     ->label('Block')
-                    ->options(fn () => OtBlock::where('is_active', true)->orderBy('sort_order')->pluck('name', 'id'))
+                    ->options(fn (): array => OtBlock::accessibleOptionsFor(auth()->user()))
                     ->searchable()
                     ->preload()
-                    ->required(),
+                    ->required()
+                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                        if (! OtBlock::userCanAccess(auth()->user(), filled($value) ? (int) $value : null)) {
+                            $fail('You are not assigned to the selected OT Block.');
+                        }
+                    }),
                 TextInput::make('hours')
                     ->label('OT Hours')
                     ->numeric()
@@ -148,8 +154,12 @@ class OvertimeEntryResource extends Resource
                     ->falseLabel('Normal OT (×1.5)'),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()
+                    ->visible(fn (OvertimeEntry $record): bool => (auth()->user()?->can('update', $record) ?? false)
+                        && OtBlock::userCanAccess(auth()->user(), $record->ot_block_id)),
+                DeleteAction::make()
+                    ->visible(fn (OvertimeEntry $record): bool => (auth()->user()?->can('delete', $record) ?? false)
+                        && OtBlock::userCanAccess(auth()->user(), $record->ot_block_id, requireActive: false)),
             ]);
     }
 

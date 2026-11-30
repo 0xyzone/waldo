@@ -36,9 +36,13 @@
         $blocks = $this->getBlocks();
         $departments = $this->getDepartments();
         $canEnterOt = $this->canEnterOtValues();
+        $accessibleBlockIds = $canEnterOt ? $this->getAccessibleBlockIds() : [];
+        $accessibleBlocks = $canEnterOt ? $blocks->whereIn('id', $accessibleBlockIds)->values() : collect();
+        $hasAssignedBlocks = $accessibleBlocks->isNotEmpty();
         $blockHotkeys = $canEnterOt ? $this->getBlockHotkeys() : [];
         $otSheetConfig = [
             'canEnterOt' => $canEnterOt,
+            'accessibleBlockIds' => $accessibleBlockIds,
             'activeBlockId' => $this->activeBlockId,
             'blockHotkeys' => $blockHotkeys,
             'blockNames' => $blocks->pluck('name', 'id'),
@@ -63,6 +67,7 @@
         window.waldoOtReportSheet = window.waldoOtReportSheet || function () {
             return {
                 canEnterOt: false,
+                accessibleBlockIds: [],
                 activeBlockId: null,
                 blockHotkeys: {},
                 comboToBlockId: {},
@@ -81,9 +86,15 @@
                         try {
                             const cfg = JSON.parse(cfgEl.textContent || '{}');
                             this.canEnterOt = Boolean(cfg.canEnterOt);
+                            this.accessibleBlockIds = Array.isArray(cfg.accessibleBlockIds)
+                                ? cfg.accessibleBlockIds.map(Number)
+                                : [];
                             this.activeBlockId = cfg.activeBlockId !== null && cfg.activeBlockId !== undefined
                                 ? Number(cfg.activeBlockId)
                                 : null;
+                            if (this.activeBlockId !== null && !this.isBlockAccessible(this.activeBlockId)) {
+                                this.activeBlockId = this.accessibleBlockIds[0] ?? null;
+                            }
                             this.blockHotkeys = cfg.blockHotkeys || {};
                             this.blockNames = cfg.blockNames || {};
                         } catch (err) {
@@ -109,10 +120,13 @@
                     }
                     clearTimeout(this.switchedTimer);
                 },
+                isBlockAccessible(blockId) {
+                    return this.accessibleBlockIds.includes(Number(blockId));
+                },
                 rebuildHotkeyMap() {
                     const map = {};
                     for (const [bId, hk] of Object.entries(this.blockHotkeys || {})) {
-                        if (hk) {
+                        if (hk && this.isBlockAccessible(bId)) {
                             map[hk] = Number(bId);
                         }
                     }
@@ -120,7 +134,7 @@
                 },
                 selectBlock(blockId, announce = false) {
                     const id = Number(blockId);
-                    if (!id) return;
+                    if (!id || !this.isBlockAccessible(id)) return;
                     if (this.activeBlockId !== id) {
                         this.activeBlockId = id;
                     }
@@ -135,6 +149,10 @@
                     const val = (el.value || '').trim();
                     if (val === '') return;
                     const blockId = Number(this.activeBlockId);
+                    if (!blockId || !this.isBlockAccessible(blockId)) {
+                        el.value = '';
+                        return;
+                    }
                     el.value = '';
                     this.$wire.saveInlineCell(empCode, day, val, blockId);
                 },
@@ -234,6 +252,10 @@
                     this.selectBlock(targetBlockId, true);
                 },
                 toggleEditingHotkeys() {
+                    if (!this.accessibleBlockIds.length) {
+                        this.stopEditingHotkeys();
+                        return;
+                    }
                     this.recordingBlockId = null;
                     this.hotkeyError = '';
                     this.editingHotkeys = !this.editingHotkeys;
@@ -244,6 +266,7 @@
                     this.editingHotkeys = false;
                 },
                 startRecording(blockId) {
+                    if (!this.isBlockAccessible(blockId)) return;
                     this.hotkeyError = '';
                     this.recordingBlockId = blockId;
                 },
@@ -311,7 +334,7 @@
                     <span class="inline-block h-3 w-3 rounded bg-amber-100 ring-1 ring-amber-400 dark:bg-amber-900/40"></span>
                     Special OT Day (×2)
                 </span>
-                <span>{{ $canEnterOt ? 'Type hours in bottom box to add • Click top total for details' : 'Double-click any cell for details' }}</span>
+                <span>{{ $canEnterOt ? ($hasAssignedBlocks ? 'Type hours in bottom box to add • Click top total for details' : 'No OT blocks assigned to you • Double-click any cell for details') : 'Double-click any cell for details' }}</span>
             </div>
         </div>
 
@@ -327,47 +350,78 @@
 
                         <div x-show="!editingHotkeys" class="flex flex-wrap items-center gap-2">
                             @foreach ($blocks as $block)
-                                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium"
-                                    :class="Number(activeBlockId) === {{ $block->id }}
-                                        ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-500 dark:bg-primary-900/30 dark:text-primary-300'
-                                        : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10'">
+                                @php
+                                    $isAllowedBlock = in_array($block->id, $accessibleBlockIds, true);
+                                @endphp
+                                <label
+                                    @if (! $isAllowedBlock)
+                                        title="Not assigned to your account"
+                                        class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-100/80 px-2.5 py-1 text-xs font-medium text-gray-400 opacity-50 select-none dark:border-white/5 dark:bg-white/[0.03] dark:text-gray-600"
+                                    @else
+                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium"
+                                        :class="Number(activeBlockId) === {{ $block->id }}
+                                            ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-500 dark:bg-primary-900/30 dark:text-primary-300'
+                                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10'"
+                                    @endif>
                                     <input type="radio" name="active_block" value="{{ $block->id }}"
-                                        :checked="Number(activeBlockId) === {{ $block->id }}"
-                                        x-on:change="selectBlock({{ $block->id }})"
-                                        class="h-3.5 w-3.5 border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-white/20 dark:bg-gray-800" />
+                                        @disabled(! $isAllowedBlock)
+                                        @if ($isAllowedBlock)
+                                            :checked="Number(activeBlockId) === {{ $block->id }}"
+                                            x-on:change="selectBlock({{ $block->id }})"
+                                        @endif
+                                        class="h-3.5 w-3.5 border-gray-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/20 dark:bg-gray-800" />
                                     <span>{{ $block->name }}</span>
-                                    <kbd x-show="blockHotkeys[{{ $block->id }}]"
-                                        x-text="formatHotkey(blockHotkeys[{{ $block->id }}])"
-                                        class="ml-0.5 rounded border border-gray-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-gray-600 shadow-2xs dark:border-white/20 dark:bg-gray-800 dark:text-gray-300"></kbd>
+                                    @if ($isAllowedBlock)
+                                        <kbd x-show="blockHotkeys[{{ $block->id }}]"
+                                            x-text="formatHotkey(blockHotkeys[{{ $block->id }}])"
+                                            class="ml-0.5 rounded border border-gray-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-gray-600 shadow-2xs dark:border-white/20 dark:bg-gray-800 dark:text-gray-300"></kbd>
+                                    @endif
                                 </label>
                             @endforeach
+
+                            @if (! $hasAssignedBlocks)
+                                <span class="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                                    No OT blocks assigned to your account
+                                </span>
+                            @endif
                         </div>
 
                         <div x-show="editingHotkeys" x-cloak class="flex flex-wrap items-center gap-2">
                             @foreach ($blocks as $block)
-                                <div class="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white p-0.5 pl-2.5 dark:border-white/15 dark:bg-gray-800">
-                                    <span class="text-xs font-semibold text-gray-800 dark:text-gray-200">{{ $block->name }}</span>
-                                    <button type="button"
-                                        x-on:click="startRecording({{ $block->id }})"
-                                        class="rounded-md px-2 py-0.5 text-[11px] font-medium transition focus:outline-none"
-                                        :class="Number(recordingBlockId) === {{ $block->id }}
-                                            ? 'animate-pulse bg-primary-600 text-white'
-                                            : (blockHotkeys[{{ $block->id }}]
-                                                ? 'bg-primary-100 font-mono font-bold text-primary-800 hover:bg-primary-200 dark:bg-primary-900/50 dark:text-primary-200'
-                                                : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-white/10 dark:text-gray-400')">
-                                        <span x-show="Number(recordingBlockId) === {{ $block->id }}">Press key...</span>
-                                        <span x-show="Number(recordingBlockId) !== {{ $block->id }} && blockHotkeys[{{ $block->id }}]"
-                                            x-text="formatHotkey(blockHotkeys[{{ $block->id }}])"></span>
-                                        <span x-show="Number(recordingBlockId) !== {{ $block->id }} && !blockHotkeys[{{ $block->id }}]">Record</span>
-                                    </button>
-                                    <button type="button"
-                                        x-show="blockHotkeys[{{ $block->id }}]"
-                                        x-on:click="saveRecordedHotkey({{ $block->id }}, null)"
-                                        title="Clear hotkey"
-                                        class="rounded px-1.5 py-0.5 text-[11px] text-gray-400 hover:bg-danger-50 hover:text-danger-600 dark:hover:bg-danger-900/30 dark:hover:text-danger-400">
-                                        ✕
-                                    </button>
-                                </div>
+                                @php
+                                    $isAllowedBlock = in_array($block->id, $accessibleBlockIds, true);
+                                @endphp
+                                @if ($isAllowedBlock)
+                                    <div class="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white p-0.5 pl-2.5 dark:border-white/15 dark:bg-gray-800">
+                                        <span class="text-xs font-semibold text-gray-800 dark:text-gray-200">{{ $block->name }}</span>
+                                        <button type="button"
+                                            x-on:click="startRecording({{ $block->id }})"
+                                            class="rounded-md px-2 py-0.5 text-[11px] font-medium transition focus:outline-none"
+                                            :class="Number(recordingBlockId) === {{ $block->id }}
+                                                ? 'animate-pulse bg-primary-600 text-white'
+                                                : (blockHotkeys[{{ $block->id }}]
+                                                    ? 'bg-primary-100 font-mono font-bold text-primary-800 hover:bg-primary-200 dark:bg-primary-900/50 dark:text-primary-200'
+                                                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-white/10 dark:text-gray-400')">
+                                            <span x-show="Number(recordingBlockId) === {{ $block->id }}">Press key...</span>
+                                            <span x-show="Number(recordingBlockId) !== {{ $block->id }} && blockHotkeys[{{ $block->id }}]"
+                                                x-text="formatHotkey(blockHotkeys[{{ $block->id }}])"></span>
+                                            <span x-show="Number(recordingBlockId) !== {{ $block->id }} && !blockHotkeys[{{ $block->id }}]">Record</span>
+                                        </button>
+                                        <button type="button"
+                                            x-show="blockHotkeys[{{ $block->id }}]"
+                                            x-on:click="saveRecordedHotkey({{ $block->id }}, null)"
+                                            title="Clear hotkey"
+                                            class="rounded px-1.5 py-0.5 text-[11px] text-gray-400 hover:bg-danger-50 hover:text-danger-600 dark:hover:bg-danger-900/30 dark:hover:text-danger-400">
+                                            ✕
+                                        </button>
+                                    </div>
+                                @else
+                                    <div title="Not assigned to your account"
+                                        class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-100/80 px-2.5 py-1 text-xs font-medium text-gray-400 opacity-50 select-none dark:border-white/5 dark:bg-white/[0.03] dark:text-gray-600">
+                                        <span>{{ $block->name }}</span>
+                                        <span class="text-[10px]">Locked</span>
+                                    </div>
+                                @endif
                             @endforeach
                         </div>
                     </div>
@@ -381,7 +435,8 @@
                             Click any block button to record &bull; Esc cancels
                         </span>
                         <button type="button" x-on:click="toggleEditingHotkeys()"
-                            class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition"
+                            @disabled(! $hasAssignedBlocks)
+                            class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-45"
                             :class="editingHotkeys
                                 ? 'border-primary-600 bg-primary-600 text-white hover:bg-primary-500'
                                 : 'border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/15 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10'">
@@ -469,9 +524,9 @@
                                     $tdBg = $daysMeta[$d]['tdClass'];
                                 @endphp
                                 <td class="border-r border-gray-200 p-0 text-center {{ $canEnterOt ? 'align-top' : 'align-middle' }} dark:border-white/10 {{ $tdBg }}">
-                                    <div @if ($canEnterOt) x-on:click="$el.nextElementSibling?.focus()" @endif
+                                    <div @if ($canEnterOt && $hasAssignedBlocks) x-on:click="$el.nextElementSibling?.focus()" @endif
                                         wire:dblclick="openCell('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', {{ $d }})"
-                                        title="{{ $cellDisplay ? $cellDisplay.' (Double-click for details/author)' : ($canEnterOt ? 'Click to enter hours • Double-click for details' : 'Double-click for details') }}"
+                                        title="{{ $cellDisplay ? $cellDisplay.' (Double-click for details/author)' : ($canEnterOt && $hasAssignedBlocks ? 'Click to enter hours • Double-click for details' : 'Double-click for details') }}"
                                         class="cursor-pointer {{ $canEnterOt ? 'border-b border-gray-100 px-1 py-1 text-[11px] dark:border-white/5' : 'flex h-full min-h-[2.25rem] w-full items-center justify-center px-1.5 py-2 text-xs' }} leading-tight hover:bg-gray-100 dark:hover:bg-white/10">
                                         @if ($cellDisplay !== '')
                                             <span class="font-semibold text-primary-700 dark:text-primary-300">{{ $cellDisplay }}</span>
@@ -480,17 +535,26 @@
                                         @endif
                                     </div>
                                     @if ($canEnterOt)
-                                        <input type="text"
-                                            wire:key="cell-input-{{ $emp->employee_code }}-{{ $d }}"
-                                            inputmode="decimal"
-                                            data-ot-cell
-                                            data-row="{{ $rowIndex }}"
-                                            data-col="{{ $d }}"
-                                            x-on:input="$el.value = $el.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')"
-                                            x-on:keydown="moveCell($event, {{ $rowIndex }}, {{ $d }})"
-                                            x-on:change="saveCell($el, '{{ $emp->employee_code }}', {{ $d }})"
-                                            placeholder="+"
-                                            class="h-6 w-full border-0 bg-transparent px-1 text-center text-[11px] font-medium text-gray-900 placeholder-gray-300 focus:bg-primary-50 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary-500 dark:text-white dark:placeholder-gray-700 dark:focus:bg-primary-900/20" />
+                                        @if ($hasAssignedBlocks)
+                                            <input type="text"
+                                                wire:key="cell-input-{{ $emp->employee_code }}-{{ $d }}"
+                                                inputmode="decimal"
+                                                data-ot-cell
+                                                data-row="{{ $rowIndex }}"
+                                                data-col="{{ $d }}"
+                                                x-on:input="$el.value = $el.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')"
+                                                x-on:keydown="moveCell($event, {{ $rowIndex }}, {{ $d }})"
+                                                x-on:change="saveCell($el, '{{ $emp->employee_code }}', {{ $d }})"
+                                                placeholder="+"
+                                                class="h-6 w-full border-0 bg-transparent px-1 text-center text-[11px] font-medium text-gray-900 placeholder-gray-300 focus:bg-primary-50 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary-500 dark:text-white dark:placeholder-gray-700 dark:focus:bg-primary-900/20" />
+                                        @else
+                                            <input type="text"
+                                                wire:key="cell-input-disabled-{{ $emp->employee_code }}-{{ $d }}"
+                                                disabled
+                                                placeholder="—"
+                                                title="No OT blocks assigned to your account"
+                                                class="h-6 w-full cursor-not-allowed border-0 bg-gray-100/70 px-1 text-center text-[11px] text-gray-400 dark:bg-white/[0.02] dark:text-gray-600" />
+                                        @endif
                                     @endif
                                 </td>
                             @endfor
@@ -575,7 +639,7 @@
                                             by {{ $item['created_by_name'] }} &bull; {{ $item['created_at'] }}
                                         </div>
                                     </div>
-                                    @if ($canEnterOt)
+                                    @if ($canEnterOt && in_array($item['ot_block_id'], $accessibleBlockIds, true))
                                         <button type="button" wire:click="deleteCellEntry({{ $item['id'] }})"
                                             class="rounded-md px-2 py-1 text-xs font-medium text-danger-600 hover:bg-danger-50 dark:text-danger-400 dark:hover:bg-danger-900/20">
                                             Remove
@@ -589,34 +653,40 @@
                     @endif
 
                     @if ($canEnterOt)
-                        <div class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/[0.02]">
-                            <div class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Add OT Entry</div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">Block</label>
-                                    <select wire:model="newBlockId"
-                                        class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
-                                        @foreach ($blocks as $block)
-                                            <option value="{{ $block->id }}">{{ $block->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">Hours</label>
-                                    <input type="number" step="0.5" min="0.5" max="24" wire:model="newHours" wire:keydown.enter="addCellEntry" placeholder="e.g. 4"
-                                        class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white" />
+                        @if ($hasAssignedBlocks)
+                            <div class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/[0.02]">
+                                <div class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Add OT Entry</div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">Block</label>
+                                        <select wire:model="newBlockId"
+                                            class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
+                                            @foreach ($accessibleBlocks as $block)
+                                                <option value="{{ $block->id }}">{{ $block->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">Hours</label>
+                                        <input type="number" step="0.5" min="0.5" max="24" wire:model="newHours" wire:keydown.enter="addCellEntry" placeholder="e.g. 4"
+                                            class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white" />
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        @else
+                            <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-300">
+                                No OT blocks are assigned to your account. Contact an administrator to assign OT blocks before adding entries.
+                            </div>
+                        @endif
                     @endif
                 </div>
 
                 <div class="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-white/10 dark:bg-gray-800/60">
                     <button type="button" wire:click="closeCell"
                         class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-white/10 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-white/10">
-                        {{ $canEnterOt ? 'Done' : 'Close' }}
+                        {{ $canEnterOt && $hasAssignedBlocks ? 'Done' : 'Close' }}
                     </button>
-                    @if ($canEnterOt)
+                    @if ($canEnterOt && $hasAssignedBlocks)
                         <button type="button" wire:click="addCellEntry"
                             class="rounded-lg bg-primary-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-500">
                             Add Entry
@@ -678,7 +748,7 @@
                                             by {{ $entry['created_by_name'] }} &bull; {{ $entry['created_at'] }}
                                         </div>
                                     </div>
-                                    @if ($canEnterOt)
+                                    @if ($canEnterOt && ($entry['ot_block_id'] === null || in_array($entry['ot_block_id'], $accessibleBlockIds, true)))
                                         <button type="button" wire:click="deleteAdjustmentEntry({{ $entry['id'] }})"
                                             class="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-danger-600 hover:bg-danger-50 dark:text-danger-400 dark:hover:bg-danger-900/20">
                                             Remove
@@ -710,7 +780,7 @@
                                         <select wire:model="adjBlockId"
                                             class="h-10 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-xs shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
                                             <option value="">None</option>
-                                            @foreach ($blocks as $block)
+                                            @foreach ($accessibleBlocks as $block)
                                                 <option value="{{ $block->id }}">{{ $block->name }}</option>
                                             @endforeach
                                         </select>

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.12.1';
+    public const CURRENT_VERSION = '2.13.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.13.0',
+                'date' => '2026-11-30',
+                'title' => 'User-Level OT Block Access Assignment & OT Report Enforcement',
+                'type' => 'minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'description' => 'Added per-block user assignment in OT Blocks and restricted OT entry, hotkeys, modals, and OT Entries actions to assigned blocks (while Super Admins retain access to all active blocks).',
+                'highlights' => [
+                    'OT Block User Pivot & Helpers (`OtBlock`, `User`): Created `ot_block_user` pivot table (`2026_11_30_184606_create_ot_block_user_table.php`) and centralized `OtBlock::accessibleQueryFor()`, `accessibleIdsFor()`, `accessibleOptionsFor()`, and `userCanAccess()` checks.',
+                    'OT Blocks Management (`OtBlockResource`): Added a multi-select `Assigned Users` relationship field to the Create/Edit form plus an `Assigned Users` badge column and quick `Assign Users` table row action.',
+                    'OT Report & Entries Enforcement (`ViewOvertimeReport`, `view-overtime-report.blade.php`, `OvertimeEntryResource`, `OvertimeEntryPolicy`): Unassigned blocks are disabled and grayed out in the OT Report block bar, hotkey bar/dispatcher, and cell input when a user has zero assigned blocks; cell/adjustment block dropdowns, entry delete buttons, and `OvertimeEntry` CRUD respect assigned blocks while keeping report filtering and viewing intact.',
+                ],
+            ],
             [
                 'version' => '2.12.1',
                 'date' => '2026-11-30',

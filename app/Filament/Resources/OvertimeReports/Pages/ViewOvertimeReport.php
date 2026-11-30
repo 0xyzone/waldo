@@ -68,7 +68,29 @@ class ViewOvertimeReport extends ViewRecord
     public function mount(int|string $record): void
     {
         parent::mount($record);
-        $this->activeBlockId = $this->getBlocks()->first()?->id;
+        $this->activeBlockId = $this->canEnterOtValues()
+            ? ($this->getAccessibleBlockIds()[0] ?? null)
+            : null;
+    }
+
+    /**
+     * Get the active OT block IDs the current user is allowed to enter/modify.
+     *
+     * @return list<int>
+     */
+    public function getAccessibleBlockIds(): array
+    {
+        return OtBlock::accessibleIdsFor(auth()->user());
+    }
+
+    public function getAccessibleBlocks(): Collection
+    {
+        return OtBlock::accessibleQueryFor(auth()->user())->get();
+    }
+
+    public function canAccessBlock(?int $blockId, bool $requireActive = true): bool
+    {
+        return OtBlock::userCanAccess(auth()->user(), $blockId, $requireActive);
     }
 
     public function getBlockHotkeys(): array
@@ -78,7 +100,9 @@ class ViewOvertimeReport extends ViewRecord
             return [];
         }
 
-        return OtBlockHotkey::forUser($userId)->toArray();
+        return OtBlockHotkey::forUser($userId)
+            ->only($this->getAccessibleBlockIds())
+            ->toArray();
     }
 
     /**
@@ -96,13 +120,17 @@ class ViewOvertimeReport extends ViewRecord
             return ['ok' => false, 'hotkey' => null, 'error' => 'OT Block not found.'];
         }
 
+        if (! $this->canAccessBlock($blockId)) {
+            return ['ok' => false, 'hotkey' => null, 'error' => 'You are not assigned to this OT Block.'];
+        }
+
         return OtBlockHotkey::setForUser($userId, $blockId, $rawHotkey);
     }
 
     public function saveInlineCell(string $employeeCode, int $day, string $value, ?int $blockId = null): void
     {
         $targetBlockId = $blockId ?: $this->activeBlockId;
-        if (! $this->canEnterOtValues() || ! $targetBlockId) {
+        if (! $this->canEnterOtValues() || ! $this->canAccessBlock($targetBlockId)) {
             return;
         }
 
@@ -302,6 +330,7 @@ class ViewOvertimeReport extends ViewRecord
             $day = $entry->ot_date->day;
             $map[$entry->employee_id][$day][] = [
                 'id' => $entry->id,
+                'ot_block_id' => $entry->ot_block_id,
                 'block' => $entry->block?->name ?? '?',
                 'hours' => (float) $entry->hours,
                 'is_special_ot' => (bool) $entry->is_special_ot,
@@ -343,6 +372,7 @@ class ViewOvertimeReport extends ViewRecord
             $map[$emp][$type] += $hours;
             $map[$emp]["{$type}_entries"][] = [
                 'id' => $adj->id,
+                'ot_block_id' => $adj->ot_block_id,
                 'date' => $adj->adjustment_date?->format('d M, Y') ?? '—',
                 'block' => $adj->block?->name,
                 'hours' => $hours,
@@ -360,7 +390,7 @@ class ViewOvertimeReport extends ViewRecord
         $this->editingEmployeeCode = $employeeCode;
         $this->editingEmployeeName = $employeeName;
         $this->editingDay = $day;
-        $this->newBlockId = $this->getBlocks()->first()?->id;
+        $this->newBlockId = $this->getAccessibleBlockIds()[0] ?? null;
         $this->newHours = '';
     }
 
@@ -374,7 +404,7 @@ class ViewOvertimeReport extends ViewRecord
 
     public function addCellEntry(): void
     {
-        if (! $this->canEnterOtValues() || ! $this->editingEmployeeCode || ! $this->editingDay || ! $this->newBlockId) {
+        if (! $this->canEnterOtValues() || ! $this->editingEmployeeCode || ! $this->editingDay || ! $this->canAccessBlock($this->newBlockId)) {
             return;
         }
 
@@ -401,7 +431,12 @@ class ViewOvertimeReport extends ViewRecord
             return;
         }
 
-        OvertimeEntry::where('id', $entryId)->delete();
+        $entry = OvertimeEntry::query()->find($entryId);
+        if (! $entry || ! $this->canAccessBlock($entry->ot_block_id, requireActive: false)) {
+            return;
+        }
+
+        $entry->delete();
     }
 
     public function openAdjustment(string $employeeCode, string $employeeName, string $type): void
@@ -432,6 +467,10 @@ class ViewOvertimeReport extends ViewRecord
             return;
         }
 
+        if ($this->adjBlockId && ! $this->canAccessBlock($this->adjBlockId)) {
+            return;
+        }
+
         $hours = (float) $this->adjHours;
         if ($hours == 0.0 || abs($hours) > 500) {
             return;
@@ -457,8 +496,19 @@ class ViewOvertimeReport extends ViewRecord
             return;
         }
 
-        OvertimeAdjustment::where('id', $adjustmentId)
+        $adjustment = OvertimeAdjustment::query()
+            ->where('id', $adjustmentId)
             ->where('overtime_report_id', $this->record->id)
-            ->delete();
+            ->first();
+
+        if (! $adjustment) {
+            return;
+        }
+
+        if ($adjustment->ot_block_id && ! $this->canAccessBlock($adjustment->ot_block_id, requireActive: false)) {
+            return;
+        }
+
+        $adjustment->delete();
     }
 }

@@ -890,6 +890,14 @@
 - **Problem**: Arrow keys and Enter failed to navigate between cells in `view-overtime-report.blade.php` because `moveCell()` used `this.$el.querySelector(...)` while `this.$el` inside child `<input x-on:keydown="moveCell(...)">` resolves to the `<input>` element itself.
 - **Solution**: Stored `this._rootEl = this.$el` during root `init()` and queried neighbor cells from `this._rootEl || document` inside `moveCell()`.
 
+### 80. User-Level OT Block Assignment & Access Control (v2.13.0)
+- **Purpose**: Restrict OT entry blocks per user while keeping view/filter visibility of existing report totals intact.
+- **Database & Models (`2026_11_30_184606_create_ot_block_user_table.php`, `OtBlock`, `User`)**: Added `ot_block_user` pivot table and centralized allowlist queries (`OtBlock::accessibleQueryFor()`, `accessibleIdsFor()`, `accessibleOptionsFor()`, `userCanAccess()`). `super_admin` (`User::isSuperAdmin()`) keeps full access to all active blocks; non-`super_admin` users are strictly limited to assigned blocks (0 assigned disables entry).
+- **UI & Enforcement (`OtBlockResource`, `ViewOvertimeReport`, `view-overtime-report.blade.php`, `OvertimeEntryResource`, `ManageOvertimeEntries`, `OvertimeEntryPolicy`)**:
+  - `OtBlockResource` exposes an `Assigned Users` form multi-select, `Assigned Users` badge column, and `Assign Users` table row action.
+  - OT Report disables/grays out unassigned block pills, blocks hotkeys/recording for unassigned blocks, disables cell inputs when 0 blocks are assigned, scopes Cell/Adjustment entry modals and hides Remove buttons for unassigned-block entries, and restricts `OvertimeEntryResource` form/actions/policy to assigned blocks.
+
+
 
 
 
