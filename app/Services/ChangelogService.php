@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.11.2';
+    public const CURRENT_VERSION = '2.12.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.12.0',
+                'date' => '2026-11-30',
+                'title' => 'Potential Transfers Resource & Training-to-Transfer Workflow',
+                'type' => 'minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'description' => 'Added the Potential Transfers module under Finance to record employees scheduled for future department/designation transfers pending training, track eligibility status, and convert eligible records into formal EmployeeTransfer records.',
+                'highlights' => [
+                    'Migration & Model (`PotentialTransfer`): Created `potential_transfers` table capturing snapshotted From Dept/Designation, Target Dept/Designation, optional training start & expected transfer dates, workflow statuses (`in_training`, `eligible`, `not_eligible`, `transferred`), Action Log history (`HasActionLogs`), and atomic `convertToTransfer()` conversion.',
+                    'Filament Resource & Tabs (`PotentialTransferResource`): Placed under Finance with warning badge for active/eligible cases, dependent Target Department/Designation form, status tabs (`All`, `In Training`, `Eligible`, `Transferred`, `Not Eligible`), and filters.',
+                    'Workflow Actions & Shield Permissions: Added `Mark Eligible`, `Not Eligible`, and `Convert to Transfer` modal actions protected by `PotentialTransferPolicy` and custom Shield permissions (`MarkEligibility:PotentialTransfer`, `ConvertToTransfer:PotentialTransfer`).',
+                ],
+            ],
             [
                 'version' => '2.11.2',
                 'date' => '2026-11-30',

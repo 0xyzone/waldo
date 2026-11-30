@@ -878,6 +878,15 @@
   - Replaced inline `x-data="{ ... }"` with a static `waldoOtReportSheet()` factory + `wire:ignore` `#ot-sheet-init-config` JSON script and `wire:key="ot-sheet-desktop"` root.
   - Added `wire:ignore` on the Active Block bar, registered/cleaned up the `window` keydown capture listener in `init()`/`destroy()`, added `[data-ot-modal], .fi-modal.fi-modal-open` live checks, marked `saveUserHotkey()` `#[Renderless]`, removed `$this->activeBlockId` overwrite in `saveInlineCell()`, and reused `$daysMeta` in `<tbody>`.
 
+### 78. Potential Transfers Module (v2.12.0)
+- **Purpose**: Tracks employees scheduled for a future department/designation transfer pending training completion (`in_training` -> `eligible` / `not_eligible` -> `transferred`) before creating an actual `EmployeeTransfer` record.
+- **Database & Model (`PotentialTransfer`, `2026_11_30_140228_create_potential_transfers_table.php`)**:
+  - Stores `employee_id`, snapshotted `from_department_id` / `from_designation_id`, target `to_department_id` / `to_designation_id`, optional `training_start_date` and `expected_transfer_date`, `status`, `employee_transfer_id` FK (`employee_transfers.id`), `transferred_at`, `transferred_by`, `created_by`, and `remarks`.
+  - Uses `HasActionLogs` and provides `convertToTransfer(array $data)` (atomic `DB::transaction` with `lockForUpdate()`) to create a formal `EmployeeTransfer` record cleanly.
+- **Filament Resource (`PotentialTransferResource` under Finance)**:
+  - Features workflow tabs (`All`, `In Training`, `Eligible`, `Transferred`, `Not Eligible`), dependent Target Department/Designation filter & form selectors, `Mark Eligible`, `Not Eligible`, and `Convert to Transfer` modal actions, and Shield protection (`PotentialTransferPolicy` + `MarkEligibility` / `ConvertToTransfer` enhanced permissions).
+
+
 
 
 

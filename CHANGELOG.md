@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.12.0] - 2026-11-30
+
+### Added
+- **Potential Transfers Resource & Training-to-Transfer Workflow**:
+  - **Database Migration (`2026_11_30_140228_create_potential_transfers_table.php`)**: Created `potential_transfers` table with employee FK, snapshotted `from_department_id` / `from_designation_id`, target `to_department_id` / `to_designation_id`, optional `training_start_date` and `expected_transfer_date`, `status` (`in_training`, `eligible`, `not_eligible`, `transferred`), `employee_transfer_id` link, audit timestamps/users, and `remarks`.
+  - **Model (`PotentialTransfer.php`, `Employee.php`)**: Added `HasActionLogs`, workflow status labels/colors, relationships, and atomic `convertToTransfer()` transactional helper creating an `EmployeeTransfer` record without mutating the employee record beforehand.
+  - **Filament Resource (`PotentialTransferResource.php`, `PotentialTransferForm.php`, `PotentialTransfersTable.php`, `ManagePotentialTransfers.php`)**: Placed under **Finance** navigation group with status tabs, department/designation filters, `Mark Eligible`, `Not Eligible`, and `Convert to Transfer` actions, read-only lock after transfer conversion, and Shield permissions (`PotentialTransferPolicy` + `MarkEligibility:PotentialTransfer`, `ConvertToTransfer:PotentialTransfer`).
+
 ## [2.11.2] - 2026-11-30
 
 ### Fixed

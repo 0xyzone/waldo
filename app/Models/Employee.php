@@ -209,6 +209,14 @@ class Employee extends Model
     }
 
     /**
+     * Get all potential transfers for the Employee.
+     */
+    public function potentialTransfers(): HasMany
+    {
+        return $this->hasMany(PotentialTransfer::class, 'employee_id', 'employee_code');
+    }
+
+    /**
      * Get the latest suspension record for the Employee.
      */
     public function latestSuspension(): HasOne
