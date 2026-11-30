@@ -126,6 +126,12 @@ class AppServiceProvider extends ServiceProvider
             $dateTimePicker->firstDayOfWeek(7);
         });
 
+        // Inject OT Block Hotkey helper utilities into <head> so Alpine never encounters undefined globals
+        FilamentView::registerRenderHook(
+            'panels::head.end',
+            fn () => view('overtime.partials.hotkey-helper-script'),
+        );
+
         // Inject custom CSS to style employees table rows based on status
         FilamentView::registerRenderHook(
             'panels::body.end',

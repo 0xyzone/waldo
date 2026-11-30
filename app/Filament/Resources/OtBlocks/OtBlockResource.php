@@ -6,7 +6,6 @@ use App\Filament\Resources\OtBlocks\Pages\ManageOtBlocks;
 use App\Models\OtBlock;
 use App\Models\OtBlockHotkey;
 use BackedEnum;
-use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
@@ -18,6 +17,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use UnitEnum;
 
@@ -91,6 +91,7 @@ class OtBlockResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->with(['hotkeys' => fn ($hq) => $hq->where('user_id', auth()->id())]))
             ->defaultSort('sort_order')
             ->columns([
                 TextColumn::make('name')
@@ -98,22 +99,9 @@ class OtBlockResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->badge(),
-                TextColumn::make('my_hotkey')
-                    ->label('My Hotkey')
-                    ->state(function (OtBlock $record): string {
-                        $userId = auth()->id();
-                        if (! $userId) {
-                            return '—';
-                        }
-
-                        $hotkey = OtBlockHotkey::where('user_id', $userId)
-                            ->where('ot_block_id', $record->id)
-                            ->value('hotkey');
-
-                        return $hotkey ? OtBlockHotkey::formatLabel($hotkey) : '—';
-                    })
-                    ->badge()
-                    ->color(fn (string $state): string => $state !== '—' ? 'primary' : 'gray'),
+                ViewColumn::make('my_hotkey')
+                    ->label('My Hotkey (Click to Assign)')
+                    ->view('filament.tables.columns.ot-block-hotkey-cell'),
                 TextColumn::make('sort_order')
                     ->label('Order')
                     ->sortable(),
@@ -125,47 +113,6 @@ class OtBlockResource extends Resource
                     ->label('Entries'),
             ])
             ->recordActions([
-                Action::make('setHotkey')
-                    ->label('Set Hotkey')
-                    ->icon('heroicon-o-bolt')
-                    ->color('primary')
-                    ->modalWidth('md')
-                    ->modalHeading(fn (OtBlock $record): string => "Assign Personal Hotkey — Block {$record->name}")
-                    ->fillForm(fn (OtBlock $record): array => [
-                        'my_hotkey' => auth()->id()
-                            ? OtBlockHotkey::where('user_id', auth()->id())->where('ot_block_id', $record->id)->value('hotkey')
-                            : null,
-                    ])
-                    ->schema([
-                        ViewField::make('my_hotkey')
-                            ->label('My Hotkey (Personal)')
-                            ->view('filament.forms.components.hotkey-recorder'),
-                    ])
-                    ->action(function (OtBlock $record, array $data): void {
-                        $userId = auth()->id();
-                        if (! $userId) {
-                            return;
-                        }
-
-                        $result = OtBlockHotkey::setForUser($userId, $record->id, $data['my_hotkey'] ?? null);
-                        if (! $result['ok']) {
-                            Notification::make()
-                                ->title('Hotkey Conflict')
-                                ->body($result['error'] ?? 'Could not save hotkey.')
-                                ->danger()
-                                ->send();
-
-                            return;
-                        }
-
-                        Notification::make()
-                            ->title('Hotkey Updated')
-                            ->body($result['hotkey']
-                                ? 'Block '.$record->name.' hotkey set to ['.OtBlockHotkey::formatLabel($result['hotkey']).'].'
-                                : 'Cleared hotkey for Block '.$record->name.'.')
-                            ->success()
-                            ->send();
-                    }),
                 EditAction::make()
                     ->using(function (OtBlock $record, array $data): OtBlock {
                         $myHotkey = $data['my_hotkey'] ?? null;

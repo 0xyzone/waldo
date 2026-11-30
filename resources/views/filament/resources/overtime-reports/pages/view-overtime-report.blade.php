@@ -1,6 +1,4 @@
 <x-filament-panels::page>
-    @include('overtime.partials.hotkey-helper-script')
-
     @php
         $daysInMonth = $this->getDaysInMonth();
         $specialDays = $this->getSpecialDays();
@@ -34,11 +32,15 @@
         activeBlockId: @js($this->activeBlockId),
         blockHotkeys: @js($blockHotkeys),
         blockNames: @js($blocks->pluck('name', 'id')),
-        hotkeyModalOpen: false,
+        editingHotkeys: false,
         recordingBlockId: null,
         hotkeyError: '',
         switchedBanner: '',
         switchedTimer: null,
+        formatHotkey(val) {
+            if (!val) return '';
+            return window.WaldoOtHotkeys ? window.WaldoOtHotkeys.formatLabel(val) : String(val).toUpperCase();
+        },
         moveCell(e, row, col) {
             const dirs = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0], Enter: [1, 0] };
             const d = dirs[e.key];
@@ -62,11 +64,11 @@
         handleGlobalKeydown(e) {
             if (!this.canEnterOt) return;
 
-            if (this.hotkeyModalOpen) {
+            if (this.editingHotkeys) {
                 if (this.recordingBlockId === null) {
                     if (e.key === 'Escape') {
                         e.preventDefault();
-                        this.closeHotkeyModal();
+                        this.stopEditingHotkeys();
                     }
                     return;
                 }
@@ -78,6 +80,8 @@
                     this.recordingBlockId = null;
                     return;
                 }
+
+                if (!window.WaldoOtHotkeys) return;
 
                 const parsed = window.WaldoOtHotkeys.normalizeEvent(e);
                 if (parsed.isModifierOnly) return;
@@ -91,7 +95,7 @@
                 const conflictId = this.findBlockForCombo(parsed.combo);
                 if (conflictId !== null && conflictId !== Number(this.recordingBlockId)) {
                     const conflictName = this.blockNames[conflictId] || 'another block';
-                    this.hotkeyError = `Hotkey [${window.WaldoOtHotkeys.formatLabel(parsed.combo)}] is already assigned to Block ${conflictName}.`;
+                    this.hotkeyError = `Hotkey [${this.formatHotkey(parsed.combo)}] is already assigned to Block ${conflictName}.`;
                     return;
                 }
 
@@ -112,6 +116,8 @@
                 return;
             }
 
+            if (!window.WaldoOtHotkeys) return;
+
             const parsed = window.WaldoOtHotkeys.normalizeEvent(e);
             if (parsed.isModifierOnly || !parsed.combo) return;
 
@@ -127,15 +133,15 @@
             clearTimeout(this.switchedTimer);
             this.switchedTimer = setTimeout(() => { this.switchedBanner = ''; }, 1400);
         },
-        openHotkeyModal() {
+        toggleEditingHotkeys() {
             this.recordingBlockId = null;
             this.hotkeyError = '';
-            this.hotkeyModalOpen = true;
+            this.editingHotkeys = !this.editingHotkeys;
         },
-        closeHotkeyModal() {
+        stopEditingHotkeys() {
             this.recordingBlockId = null;
             this.hotkeyError = '';
-            this.hotkeyModalOpen = false;
+            this.editingHotkeys = false;
         },
         startRecording(blockId) {
             this.hotkeyError = '';
@@ -205,39 +211,83 @@
         </div>
 
         @if ($canEnterOt)
-            <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-3.5 py-2 dark:border-white/10 dark:bg-gray-900">
-                <div class="flex flex-wrap items-center gap-3">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Active Block:</span>
-                    <div class="flex flex-wrap items-center gap-2">
-                        @foreach ($blocks as $block)
-                            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition"
-                                :class="Number(activeBlockId) === {{ $block->id }}
-                                    ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-500 dark:bg-primary-900/30 dark:text-primary-300'
-                                    : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10'">
-                                <input type="radio" name="active_block" value="{{ $block->id }}" x-model.number="activeBlockId"
-                                    class="h-3.5 w-3.5 border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-white/20 dark:bg-gray-800" />
-                                <span>{{ $block->name }}</span>
-                                <kbd x-show="blockHotkeys[{{ $block->id }}]"
-                                    x-text="window.WaldoOtHotkeys.formatLabel(blockHotkeys[{{ $block->id }}])"
-                                    class="ml-0.5 rounded border border-gray-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-gray-600 shadow-2xs dark:border-white/20 dark:bg-gray-800 dark:text-gray-300"></kbd>
-                            </label>
-                        @endforeach
+            <div class="shrink-0 rounded-xl border px-3.5 py-2 transition"
+                :class="editingHotkeys
+                    ? 'border-primary-400 bg-primary-50/40 dark:border-primary-600/70 dark:bg-primary-900/15'
+                    : 'border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900'">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+                            x-text="editingHotkeys ? 'Assign Hotkeys:' : 'Active Block:'"></span>
+
+                        <div x-show="!editingHotkeys" class="flex flex-wrap items-center gap-2">
+                            @foreach ($blocks as $block)
+                                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition"
+                                    :class="Number(activeBlockId) === {{ $block->id }}
+                                        ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-500 dark:bg-primary-900/30 dark:text-primary-300'
+                                        : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10'">
+                                    <input type="radio" name="active_block" value="{{ $block->id }}" x-model.number="activeBlockId"
+                                        class="h-3.5 w-3.5 border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-white/20 dark:bg-gray-800" />
+                                    <span>{{ $block->name }}</span>
+                                    <kbd x-show="blockHotkeys[{{ $block->id }}]"
+                                        x-text="formatHotkey(blockHotkeys[{{ $block->id }}])"
+                                        class="ml-0.5 rounded border border-gray-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-gray-600 shadow-2xs dark:border-white/20 dark:bg-gray-800 dark:text-gray-300"></kbd>
+                                </label>
+                            @endforeach
+                        </div>
+
+                        <div x-show="editingHotkeys" x-cloak class="flex flex-wrap items-center gap-2">
+                            @foreach ($blocks as $block)
+                                <div class="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white p-0.5 pl-2.5 dark:border-white/15 dark:bg-gray-800">
+                                    <span class="text-xs font-semibold text-gray-800 dark:text-gray-200">{{ $block->name }}</span>
+                                    <button type="button"
+                                        x-on:click="startRecording({{ $block->id }})"
+                                        class="rounded-md px-2 py-0.5 text-[11px] font-medium transition focus:outline-none"
+                                        :class="Number(recordingBlockId) === {{ $block->id }}
+                                            ? 'animate-pulse bg-primary-600 text-white'
+                                            : (blockHotkeys[{{ $block->id }}]
+                                                ? 'bg-primary-100 font-mono font-bold text-primary-800 hover:bg-primary-200 dark:bg-primary-900/50 dark:text-primary-200'
+                                                : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-white/10 dark:text-gray-400')">
+                                        <span x-show="Number(recordingBlockId) === {{ $block->id }}">Press key...</span>
+                                        <span x-show="Number(recordingBlockId) !== {{ $block->id }} && blockHotkeys[{{ $block->id }}]"
+                                            x-text="formatHotkey(blockHotkeys[{{ $block->id }}])"></span>
+                                        <span x-show="Number(recordingBlockId) !== {{ $block->id }} && !blockHotkeys[{{ $block->id }}]">Record</span>
+                                    </button>
+                                    <button type="button"
+                                        x-show="blockHotkeys[{{ $block->id }}]"
+                                        x-on:click="saveRecordedHotkey({{ $block->id }}, null)"
+                                        title="Clear hotkey"
+                                        class="rounded px-1.5 py-0.5 text-[11px] text-gray-400 hover:bg-danger-50 hover:text-danger-600 dark:hover:bg-danger-900/30 dark:hover:text-danger-400">
+                                        ✕
+                                    </button>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span x-show="switchedBanner && !editingHotkeys" x-transition
+                            class="rounded-full bg-primary-100 px-2.5 py-0.5 text-[11px] font-semibold text-primary-800 dark:bg-primary-900/40 dark:text-primary-300">
+                            Switched &rarr; <span x-text="switchedBanner"></span>
+                        </span>
+                        <span x-show="editingHotkeys" x-cloak class="text-[11px] text-gray-500 dark:text-gray-400">
+                            Click any block button to record &bull; Esc cancels
+                        </span>
+                        <button type="button" x-on:click="toggleEditingHotkeys()"
+                            class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition"
+                            :class="editingHotkeys
+                                ? 'border-primary-600 bg-primary-600 text-white hover:bg-primary-500'
+                                : 'border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/15 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10'">
+                            <svg x-show="!editingHotkeys" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-3.5 w-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />
+                            </svg>
+                            <span x-text="editingHotkeys ? 'Done' : 'Assign Hotkeys'"></span>
+                        </button>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <span x-show="switchedBanner" x-transition
-                        class="rounded-full bg-primary-100 px-2.5 py-0.5 text-[11px] font-semibold text-primary-800 dark:bg-primary-900/40 dark:text-primary-300">
-                        Switched &rarr; <span x-text="switchedBanner"></span>
-                    </span>
-                    <button type="button" x-on:click="openHotkeyModal()"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:border-white/15 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-3.5 w-3.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />
-                        </svg>
-                        Hotkeys
-                    </button>
-                </div>
+                <p x-show="editingHotkeys && hotkeyError" x-text="hotkeyError" x-cloak
+                    class="mt-1.5 text-xs font-medium text-danger-600 dark:text-danger-400"></p>
             </div>
         @endif
 
@@ -381,66 +431,6 @@
                 </button>
             </div>
         </div>
-
-        @if ($canEnterOt)
-            <div x-show="hotkeyModalOpen" x-cloak
-                class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-                <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-gray-900">
-                    <div class="flex items-start justify-between border-b border-gray-200 bg-gray-50 px-5 py-4 dark:border-white/10 dark:bg-gray-800/60">
-                        <div>
-                            <h3 class="text-base font-semibold text-gray-900 dark:text-white">Configure Block Hotkeys (Personal)</h3>
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                Click <strong>Record Key</strong> beside a block and press a key (e.g. <code>a</code>, <code>w</code>, <code>o</code>) or combo (e.g. <code>Alt+A</code>, <code>Ctrl+Shift+A</code>). Digits 0–9 and arrow/navigation keys without Ctrl/Alt are reserved for entering OT hours.
-                            </p>
-                        </div>
-                        <button type="button" x-on:click="closeHotkeyModal()" class="rounded-lg p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-white">✕</button>
-                    </div>
-
-                    <div class="max-h-[65vh] space-y-2.5 overflow-y-auto p-5">
-                        <div x-show="hotkeyError" x-text="hotkeyError"
-                            class="rounded-lg border border-danger-300 bg-danger-50 px-3 py-2 text-xs font-medium text-danger-700 dark:border-danger-700/60 dark:bg-danger-900/30 dark:text-danger-300"></div>
-
-                        @foreach ($blocks as $block)
-                            <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/5">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="font-semibold text-gray-900 dark:text-white">Block {{ $block->name }}</span>
-                                </div>
-
-                                <div class="flex items-center gap-2">
-                                    <button type="button"
-                                        x-on:click="startRecording({{ $block->id }})"
-                                        class="flex h-9 min-w-[165px] items-center justify-center rounded-lg border px-3 text-xs font-medium transition focus:outline-none"
-                                        :class="Number(recordingBlockId) === {{ $block->id }}
-                                            ? 'border-primary-500 bg-primary-50 text-primary-700 ring-2 ring-primary-500/30 dark:bg-primary-900/30 dark:text-primary-200'
-                                            : 'border-gray-300 bg-white text-gray-800 hover:border-gray-400 dark:border-white/15 dark:bg-gray-800 dark:text-white'">
-                                        <span x-show="Number(recordingBlockId) === {{ $block->id }}" class="animate-pulse">Press a key... (Esc cancels)</span>
-                                        <span x-show="Number(recordingBlockId) !== {{ $block->id }} && blockHotkeys[{{ $block->id }}]"
-                                            x-text="window.WaldoOtHotkeys.formatLabel(blockHotkeys[{{ $block->id }}])"
-                                            class="font-mono font-bold"></span>
-                                        <span x-show="Number(recordingBlockId) !== {{ $block->id }} && !blockHotkeys[{{ $block->id }}]"
-                                            class="text-gray-400">Click to record key</span>
-                                    </button>
-
-                                    <button type="button"
-                                        x-show="blockHotkeys[{{ $block->id }}]"
-                                        x-on:click="saveRecordedHotkey({{ $block->id }}, null)"
-                                        class="h-9 rounded-lg border border-gray-300 px-2.5 text-xs font-medium text-danger-600 hover:bg-danger-50 dark:border-white/15 dark:text-danger-400 dark:hover:bg-danger-900/20">
-                                        Clear
-                                    </button>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-
-                    <div class="flex items-center justify-end border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-white/10 dark:bg-gray-800/60">
-                        <button type="button" x-on:click="closeHotkeyModal()"
-                            class="rounded-lg bg-primary-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-500">
-                            Done
-                        </button>
-                    </div>
-                </div>
-            </div>
-        @endif
     </div>
 
     @if ($editingEmployeeCode && $editingDay)
