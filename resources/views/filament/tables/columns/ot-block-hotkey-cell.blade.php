@@ -58,7 +58,6 @@
     }"
     x-on:keydown.window.capture="handleWindowKeydown($event)"
     x-on:click.outside="recording = false"
-    x-on:click.stop
     class="py-1">
     <div class="inline-flex items-center gap-1.5">
         <button type="button"

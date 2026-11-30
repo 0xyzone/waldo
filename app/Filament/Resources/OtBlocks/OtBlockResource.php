@@ -101,7 +101,8 @@ class OtBlockResource extends Resource
                     ->badge(),
                 ViewColumn::make('my_hotkey')
                     ->label('My Hotkey (Click to Assign)')
-                    ->view('filament.tables.columns.ot-block-hotkey-cell'),
+                    ->view('filament.tables.columns.ot-block-hotkey-cell')
+                    ->disabledClick(),
                 TextColumn::make('sort_order')
                     ->label('Order')
                     ->sortable(),
