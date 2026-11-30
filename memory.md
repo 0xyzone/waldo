@@ -872,6 +872,13 @@
   - Removed CSS `transition` on Active Block pills and bar wrapper, added `contain: layout style`, switched radio binding to one-way `:checked` + `x-on:change`, and moved `switchedBanner` to an out-of-flow `absolute right-full` visibility/opacity toggle without `x-transition`.
   - Precomputed `comboToBlockId` map, added `if (e.repeat) return;`, replaced `$wire` modal check with `data-modal-open` dataset check, excluded non-text inputs (e.g. radio buttons) from `isTextInput`, and precomputed `$daysMeta` once per render for the `<thead>` day loop.
 
+### 77. Consistent OT Sheet Hotkey Switching Across Livewire Morphs (v2.11.2)
+- **Problem**: Switching OT blocks with hotkeys became inconsistent and sometimes required a page reload during continuous OT entry because Livewire morphs updated the inline `x-data` attribute when `$activeBlockId` changed on `saveInlineCell`, causing Alpine's `MutationObserver` to re-create `x-data` while existing child directives and keydown listeners held stale `_x_dataStack` closures, and stripping `:class` highlights on un-ignored block pills.
+- **Solution**:
+  - Replaced inline `x-data="{ ... }"` with a static `waldoOtReportSheet()` factory + `wire:ignore` `#ot-sheet-init-config` JSON script and `wire:key="ot-sheet-desktop"` root.
+  - Added `wire:ignore` on the Active Block bar, registered/cleaned up the `window` keydown capture listener in `init()`/`destroy()`, added `[data-ot-modal], .fi-modal.fi-modal-open` live checks, marked `saveUserHotkey()` `#[Renderless]`, removed `$this->activeBlockId` overwrite in `saveInlineCell()`, and reused `$daysMeta` in `<tbody>`.
+
+
 
 
 

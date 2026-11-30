@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.11.1';
+    public const CURRENT_VERSION = '2.11.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.11.2',
+                'date' => '2026-11-30',
+                'title' => 'Reliable OT Sheet Hotkey Block Switching Across Livewire Updates',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Fixed inconsistent hotkey block switching and stale Alpine state after inline cell saves and Livewire morphs in the OT Monthly Report sheet.',
+                'highlights' => [
+                    'Morph-Proof Alpine Controller: Replaced changing inline x-data with static waldoOtReportSheet() factory initialized via wire:ignore JSON config, preventing _x_dataStack teardown during cell saves.',
+                    'Protected Active Block Bar: Added wire:ignore on the Active Block bar so Livewire morphs cannot strip active pill highlights or radio state, and marked saveUserHotkey() #[Renderless].',
+                    'Persistent Keydown Listener & Precomputed Grid: Managed the window capture listener cleanly in init()/destroy() and reused precomputed $daysMeta in tbody.',
+                ],
+            ],
             [
                 'version' => '2.11.1',
                 'date' => '2026-11-30',

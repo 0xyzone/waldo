@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.11.2] - 2026-11-30
+
+### Fixed
+- **Consistent OT Sheet Hotkey Block Switching Across Livewire Updates (`ViewOvertimeReport.php`, `view-overtime-report.blade.php`)**:
+  - Moved the Alpine OT sheet controller out of the inline morphable `x-data` attribute into a static `waldoOtReportSheet()` factory initialized from a `wire:ignore` JSON config block, preventing Livewire morphs from tearing down and desyncing `_x_dataStack` after inline cell saves.
+  - Wrapped the Active Block selector bar in `wire:ignore` so Livewire morphs cannot strip active `:class` pill highlights, `:checked` radio state, or the switch banner.
+  - Added `#[Renderless]` to `saveUserHotkey()`, stopped mutating server `$activeBlockId` inside `saveInlineCell()`, managed the window `keydown` capture listener cleanly inside `init()`/`destroy()` with live DOM modal checks (`[data-ot-modal], .fi-modal.fi-modal-open`), and reused `$daysMeta` in the `<tbody>` day loop instead of repeating 1,550 `Carbon::create` and collection calls per save.
+
 ## [2.11.1] - 2026-11-30
 
 ### Fixed

@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Renderless;
 
 class ViewOvertimeReport extends ViewRecord
 {
@@ -83,6 +84,7 @@ class ViewOvertimeReport extends ViewRecord
     /**
      * @return array{ok: bool, hotkey: ?string, error: ?string}
      */
+    #[Renderless]
     public function saveUserHotkey(int $blockId, ?string $rawHotkey): array
     {
         $userId = auth()->id();
@@ -103,8 +105,6 @@ class ViewOvertimeReport extends ViewRecord
         if (! $this->canEnterOtValues() || ! $targetBlockId) {
             return;
         }
-
-        $this->activeBlockId = $targetBlockId;
 
         $trimmed = trim($value);
         if ($trimmed === '' || (float) $trimmed <= 0) {

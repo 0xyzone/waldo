@@ -10,7 +10,8 @@
             $isSpecial = isset($specialDaysSet[$d]);
             $isSaturday = $dateObj->isSaturday();
             $daysMeta[$d] = [
-                'dateObj' => $dateObj,
+                'padded' => str_pad((string) $d, 2, '0', STR_PAD_LEFT),
+                'weekday' => $dateObj->format('D'),
                 'isSpecial' => $isSpecial,
                 'isSaturday' => $isSaturday,
                 'thClass' => $isSpecial
@@ -18,6 +19,11 @@
                     : ($isSaturday
                         ? 'bg-purple-100/80 text-purple-900 dark:bg-purple-900/40 dark:text-purple-200'
                         : 'bg-gray-50 dark:bg-gray-800'),
+                'tdClass' => $isSpecial
+                    ? 'bg-amber-50/50 dark:bg-amber-900/10'
+                    : ($isSaturday
+                        ? 'bg-purple-50/50 dark:bg-purple-900/10'
+                        : ''),
             ];
         }
         $empData = $this->getEmployeesData();
@@ -31,9 +37,15 @@
         $departments = $this->getDepartments();
         $canEnterOt = $this->canEnterOtValues();
         $blockHotkeys = $canEnterOt ? $this->getBlockHotkeys() : [];
+        $otSheetConfig = [
+            'canEnterOt' => $canEnterOt,
+            'activeBlockId' => $this->activeBlockId,
+            'blockHotkeys' => $blockHotkeys,
+            'blockNames' => $blocks->pluck('name', 'id'),
+        ];
     @endphp
 
-    <div class="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-gray-900 lg:hidden">
+    <div wire:key="ot-sheet-mobile-notice" class="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-gray-900 lg:hidden">
         <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-6 w-6">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25" />
@@ -45,167 +57,214 @@
         </p>
     </div>
 
-    <div x-data="{
-        canEnterOt: @js($canEnterOt),
-        activeBlockId: @js($this->activeBlockId),
-        blockHotkeys: @js($blockHotkeys),
-        comboToBlockId: {},
-        blockNames: @js($blocks->pluck('name', 'id')),
-        editingHotkeys: false,
-        recordingBlockId: null,
-        hotkeyError: '',
-        switchedBanner: '',
-        switchedTimer: null,
-        init() {
-            this.rebuildHotkeyMap();
-        },
-        rebuildHotkeyMap() {
-            const map = {};
-            for (const [bId, hk] of Object.entries(this.blockHotkeys || {})) {
-                if (hk) {
-                    map[hk] = Number(bId);
-                }
-            }
-            this.comboToBlockId = map;
-        },
-        selectBlock(blockId, announce = false) {
-            const id = Number(blockId);
-            if (this.activeBlockId !== id) {
-                this.activeBlockId = id;
-            }
-            if (announce) {
-                const name = this.blockNames[id] || '';
-                this.switchedBanner = name ? `Switched \u2192 Block ${name}` : '';
-                clearTimeout(this.switchedTimer);
-                this.switchedTimer = setTimeout(() => { this.switchedBanner = ''; }, 1400);
-            }
-        },
-        formatHotkey(val) {
-            if (!val) return '';
-            return window.WaldoOtHotkeys ? window.WaldoOtHotkeys.formatLabel(val) : String(val).toUpperCase();
-        },
-        moveCell(e, row, col) {
-            const dirs = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0], Enter: [1, 0] };
-            const d = dirs[e.key];
-            if (!d) return;
-            e.preventDefault();
-            const target = document.querySelector(`input[data-row='${row + d[0]}'][data-col='${col + d[1]}']`);
-            if (target) {
-                target.focus();
-                target.select();
-            } else if (e.key === 'Enter' && e.target) {
-                e.target.dispatchEvent(new Event('change'));
-            }
-        },
-        findBlockForCombo(combo) {
-            if (!combo) return null;
-            const match = this.comboToBlockId[combo];
-            return match !== undefined ? match : null;
-        },
-        handleGlobalKeydown(e) {
-            if (!this.canEnterOt) return;
+    <script type="application/json" id="ot-sheet-init-config" wire:key="ot-sheet-init-config" wire:ignore>{!! json_encode($otSheetConfig, JSON_HEX_TAG) !!}</script>
 
-            if (this.editingHotkeys) {
-                if (this.recordingBlockId === null) {
-                    if (e.key === 'Escape') {
-                        e.preventDefault();
-                        this.stopEditingHotkeys();
+    <script wire:key="ot-sheet-factory" wire:ignore>
+        window.waldoOtReportSheet = window.waldoOtReportSheet || function () {
+            return {
+                canEnterOt: false,
+                activeBlockId: null,
+                blockHotkeys: {},
+                comboToBlockId: {},
+                blockNames: {},
+                editingHotkeys: false,
+                recordingBlockId: null,
+                hotkeyError: '',
+                switchedBanner: '',
+                switchedTimer: null,
+                _boundKeydown: null,
+                init() {
+                    const cfgEl = document.getElementById('ot-sheet-init-config');
+                    if (cfgEl) {
+                        try {
+                            const cfg = JSON.parse(cfgEl.textContent || '{}');
+                            this.canEnterOt = Boolean(cfg.canEnterOt);
+                            this.activeBlockId = cfg.activeBlockId !== null && cfg.activeBlockId !== undefined
+                                ? Number(cfg.activeBlockId)
+                                : null;
+                            this.blockHotkeys = cfg.blockHotkeys || {};
+                            this.blockNames = cfg.blockNames || {};
+                        } catch (err) {
+                            console.error('Failed to parse OT sheet init config:', err);
+                        }
                     }
-                    return;
-                }
+                    this.rebuildHotkeyMap();
 
-                e.preventDefault();
-                e.stopPropagation();
+                    if (!this._boundKeydown) {
+                        this._boundKeydown = (e) => {
+                            if (!this.$el || !this.$el.isConnected) return;
+                            if (this.$el.offsetWidth === 0 && this.$el.offsetHeight === 0) return;
+                            this.handleGlobalKeydown(e);
+                        };
+                        window.addEventListener('keydown', this._boundKeydown, true);
+                    }
+                },
+                destroy() {
+                    if (this._boundKeydown) {
+                        window.removeEventListener('keydown', this._boundKeydown, true);
+                        this._boundKeydown = null;
+                    }
+                    clearTimeout(this.switchedTimer);
+                },
+                rebuildHotkeyMap() {
+                    const map = {};
+                    for (const [bId, hk] of Object.entries(this.blockHotkeys || {})) {
+                        if (hk) {
+                            map[hk] = Number(bId);
+                        }
+                    }
+                    this.comboToBlockId = map;
+                },
+                selectBlock(blockId, announce = false) {
+                    const id = Number(blockId);
+                    if (!id) return;
+                    if (this.activeBlockId !== id) {
+                        this.activeBlockId = id;
+                    }
+                    if (announce) {
+                        const name = this.blockNames[id] || '';
+                        this.switchedBanner = name ? `Switched \u2192 Block ${name}` : '';
+                        clearTimeout(this.switchedTimer);
+                        this.switchedTimer = setTimeout(() => { this.switchedBanner = ''; }, 1400);
+                    }
+                },
+                saveCell(el, empCode, day) {
+                    const val = (el.value || '').trim();
+                    if (val === '') return;
+                    const blockId = Number(this.activeBlockId);
+                    el.value = '';
+                    this.$wire.saveInlineCell(empCode, day, val, blockId);
+                },
+                formatHotkey(val) {
+                    if (!val) return '';
+                    return window.WaldoOtHotkeys ? window.WaldoOtHotkeys.formatLabel(val) : String(val).toUpperCase();
+                },
+                moveCell(e, row, col) {
+                    const dirs = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0], Enter: [1, 0] };
+                    const d = dirs[e.key];
+                    if (!d) return;
+                    e.preventDefault();
+                    const root = this.$el || document;
+                    const target = root.querySelector(`input[data-row='${row + d[0]}'][data-col='${col + d[1]}']`);
+                    if (target) {
+                        target.focus();
+                        target.select();
+                    } else if (e.key === 'Enter' && e.target) {
+                        e.target.dispatchEvent(new Event('change'));
+                    }
+                },
+                findBlockForCombo(combo) {
+                    if (!combo) return null;
+                    const match = this.comboToBlockId[combo];
+                    return match !== undefined ? match : null;
+                },
+                handleGlobalKeydown(e) {
+                    if (!this.canEnterOt || e.isComposing) return;
 
-                if (e.key === 'Escape') {
+                    if (this.editingHotkeys) {
+                        if (this.recordingBlockId === null) {
+                            if (e.key === 'Escape') {
+                                e.preventDefault();
+                                this.stopEditingHotkeys();
+                            }
+                            return;
+                        }
+
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        if (e.key === 'Escape') {
+                            this.recordingBlockId = null;
+                            return;
+                        }
+
+                        if (!window.WaldoOtHotkeys) return;
+
+                        const parsed = window.WaldoOtHotkeys.normalizeEvent(e);
+                        if (parsed.isModifierOnly) return;
+
+                        const err = window.WaldoOtHotkeys.validateCombo(parsed);
+                        if (err) {
+                            this.hotkeyError = err;
+                            return;
+                        }
+
+                        const conflictId = this.findBlockForCombo(parsed.combo);
+                        if (conflictId !== null && conflictId !== Number(this.recordingBlockId)) {
+                            const conflictName = this.blockNames[conflictId] || 'another block';
+                            this.hotkeyError = `Hotkey [${this.formatHotkey(parsed.combo)}] is already assigned to Block ${conflictName}.`;
+                            return;
+                        }
+
+                        this.saveRecordedHotkey(this.recordingBlockId, parsed.combo);
+                        return;
+                    }
+
+                    if (e.repeat) return;
+
+                    const active = document.activeElement;
+                    const isGridCell = active && active.hasAttribute && active.hasAttribute('data-ot-cell');
+                    const isTextInput = active && !isGridCell && (
+                        active.isContentEditable ||
+                        active.tagName === 'TEXTAREA' ||
+                        active.tagName === 'SELECT' ||
+                        (active.tagName === 'INPUT' && !['radio', 'checkbox', 'button', 'submit', 'reset'].includes((active.type || 'text').toLowerCase()))
+                    );
+                    if (isTextInput) {
+                        return;
+                    }
+
+                    if (!window.WaldoOtHotkeys) return;
+
+                    const parsed = window.WaldoOtHotkeys.normalizeEvent(e);
+                    if (parsed.isModifierOnly || !parsed.combo) return;
+
+                    const targetBlockId = this.findBlockForCombo(parsed.combo);
+                    if (targetBlockId === null) return;
+
+                    if (document.querySelector('[data-ot-modal], .fi-modal.fi-modal-open')) {
+                        return;
+                    }
+
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.selectBlock(targetBlockId, true);
+                },
+                toggleEditingHotkeys() {
                     this.recordingBlockId = null;
-                    return;
-                }
+                    this.hotkeyError = '';
+                    this.editingHotkeys = !this.editingHotkeys;
+                },
+                stopEditingHotkeys() {
+                    this.recordingBlockId = null;
+                    this.hotkeyError = '';
+                    this.editingHotkeys = false;
+                },
+                startRecording(blockId) {
+                    this.hotkeyError = '';
+                    this.recordingBlockId = blockId;
+                },
+                async saveRecordedHotkey(blockId, combo) {
+                    this.hotkeyError = '';
+                    const res = await this.$wire.saveUserHotkey(blockId, combo);
+                    if (!res || !res.ok) {
+                        this.hotkeyError = res?.error || 'Could not save hotkey.';
+                        return;
+                    }
+                    if (res.hotkey) {
+                        this.blockHotkeys[blockId] = res.hotkey;
+                    } else {
+                        delete this.blockHotkeys[blockId];
+                    }
+                    this.rebuildHotkeyMap();
+                    this.recordingBlockId = null;
+                },
+            };
+        };
+    </script>
 
-                if (!window.WaldoOtHotkeys) return;
-
-                const parsed = window.WaldoOtHotkeys.normalizeEvent(e);
-                if (parsed.isModifierOnly) return;
-
-                const err = window.WaldoOtHotkeys.validateCombo(parsed);
-                if (err) {
-                    this.hotkeyError = err;
-                    return;
-                }
-
-                const conflictId = this.findBlockForCombo(parsed.combo);
-                if (conflictId !== null && conflictId !== Number(this.recordingBlockId)) {
-                    const conflictName = this.blockNames[conflictId] || 'another block';
-                    this.hotkeyError = `Hotkey [${this.formatHotkey(parsed.combo)}] is already assigned to Block ${conflictName}.`;
-                    return;
-                }
-
-                this.saveRecordedHotkey(this.recordingBlockId, parsed.combo);
-                return;
-            }
-
-            if (e.repeat) return;
-
-            if (this.$el.dataset.modalOpen === '1') {
-                return;
-            }
-
-            const active = document.activeElement;
-            const isGridCell = active && active.hasAttribute && active.hasAttribute('data-ot-cell');
-            const isTextInput = active && !isGridCell && (
-                active.isContentEditable ||
-                active.tagName === 'TEXTAREA' ||
-                active.tagName === 'SELECT' ||
-                (active.tagName === 'INPUT' && !['radio', 'checkbox', 'button', 'submit', 'reset'].includes((active.type || 'text').toLowerCase()))
-            );
-            if (isTextInput) {
-                return;
-            }
-
-            if (!window.WaldoOtHotkeys) return;
-
-            const parsed = window.WaldoOtHotkeys.normalizeEvent(e);
-            if (parsed.isModifierOnly || !parsed.combo) return;
-
-            const targetBlockId = this.findBlockForCombo(parsed.combo);
-            if (targetBlockId === null) return;
-
-            e.preventDefault();
-            e.stopPropagation();
-            this.selectBlock(targetBlockId, true);
-        },
-        toggleEditingHotkeys() {
-            this.recordingBlockId = null;
-            this.hotkeyError = '';
-            this.editingHotkeys = !this.editingHotkeys;
-        },
-        stopEditingHotkeys() {
-            this.recordingBlockId = null;
-            this.hotkeyError = '';
-            this.editingHotkeys = false;
-        },
-        startRecording(blockId) {
-            this.hotkeyError = '';
-            this.recordingBlockId = blockId;
-        },
-        async saveRecordedHotkey(blockId, combo) {
-            this.hotkeyError = '';
-            const res = await $wire.saveUserHotkey(blockId, combo);
-            if (!res || !res.ok) {
-                this.hotkeyError = res?.error || 'Could not save hotkey.';
-                return;
-            }
-            if (res.hotkey) {
-                this.blockHotkeys[blockId] = res.hotkey;
-            } else {
-                delete this.blockHotkeys[blockId];
-            }
-            this.rebuildHotkeyMap();
-            this.recordingBlockId = null;
-        }
-    }"
-        data-modal-open="{{ ($editingEmployeeCode && $editingDay) || $adjEmployeeCode ? '1' : '0' }}"
-        x-on:keydown.window.capture="handleGlobalKeydown($event)"
+    <div wire:key="ot-sheet-desktop"
+        x-data="waldoOtReportSheet()"
         class="hidden lg:flex lg:h-[calc(100vh-13.5rem)] lg:flex-col lg:gap-2.5">
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900">
             <div class="flex flex-wrap items-center gap-2.5">
@@ -254,7 +313,7 @@
         </div>
 
         @if ($canEnterOt)
-            <div style="contain: layout style;" class="shrink-0 rounded-xl border px-3.5 py-2"
+            <div wire:ignore style="contain: layout style;" class="shrink-0 rounded-xl border px-3.5 py-2"
                 :class="editingHotkeys
                     ? 'border-primary-400 bg-primary-50/40 dark:border-primary-600/70 dark:bg-primary-900/15'
                     : 'border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900'">
@@ -336,7 +395,7 @@
             </div>
         @endif
 
-        <div class="min-h-0 flex-1 overflow-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
+        <div style="contain: layout style;" class="min-h-0 flex-1 overflow-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
             <table class="w-full border-collapse text-xs">
                 <thead class="sticky top-0 z-30">
                     <tr class="border-b border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-gray-800">
@@ -346,15 +405,11 @@
                         @for ($d = 1; $d <= $daysInMonth; $d++)
                             @php
                                 $dayMeta = $daysMeta[$d];
-                                $dateObj = $dayMeta['dateObj'];
-                                $isSpecial = $dayMeta['isSpecial'];
-                                $isSaturday = $dayMeta['isSaturday'];
-                                $thClass = $dayMeta['thClass'];
                             @endphp
-                            <th class="min-w-[52px] border-r border-gray-200 px-1 py-1.5 text-center font-semibold dark:border-white/10 {{ $thClass }}">
-                                <span class="block leading-tight">{{ str_pad((string) $d, 2, '0', STR_PAD_LEFT) }}</span>
-                                <span class="block text-[9.5px] font-normal opacity-75">{{ $dateObj->format('D') }}</span>
-                                @if ($isSpecial)
+                            <th class="min-w-[52px] border-r border-gray-200 px-1 py-1.5 text-center font-semibold dark:border-white/10 {{ $dayMeta['thClass'] }}">
+                                <span class="block leading-tight">{{ $dayMeta['padded'] }}</span>
+                                <span class="block text-[9.5px] font-normal opacity-75">{{ $dayMeta['weekday'] }}</span>
+                                @if ($dayMeta['isSpecial'])
                                     <span class="block text-[9px] font-bold">×2</span>
                                 @endif
                             </th>
@@ -394,23 +449,24 @@
                             <td class="border-r border-gray-200 bg-slate-50/70 px-2.5 py-1.5 text-slate-700 dark:border-white/10 dark:bg-slate-800/50 dark:text-slate-300">{{ $emp->department?->name ?? '—' }}</td>
                             @for ($d = 1; $d <= $daysInMonth; $d++)
                                 @php
-                                    $dateObj = \Carbon\Carbon::create($this->record->year, $this->record->month, $d);
-                                    $isSpecial = in_array($d, $specialDays, true);
-                                    $isSaturday = $dateObj->isSaturday();
                                     $cellItems = $empEntries[$d] ?? [];
-                                    $cellDisplay = collect($cellItems)
-                                        ->groupBy('block')
-                                        ->map(function ($items, $blockName) {
-                                            $sum = (float) $items->sum('hours');
-                                            return $blockName.rtrim(rtrim(number_format($sum, 2), '0'), '.');
-                                        })
-                                        ->join(', ');
-                                    $tdBg = $isSpecial
-                                        ? 'bg-amber-50/50 dark:bg-amber-900/10'
-                                        : ($isSaturday ? 'bg-purple-50/50 dark:bg-purple-900/10' : '');
+                                    $cellDisplay = '';
+                                    if (! empty($cellItems)) {
+                                        $blockSums = [];
+                                        foreach ($cellItems as $item) {
+                                            $bName = $item['block'];
+                                            $blockSums[$bName] = ($blockSums[$bName] ?? 0.0) + $item['hours'];
+                                        }
+                                        $parts = [];
+                                        foreach ($blockSums as $bName => $sum) {
+                                            $parts[] = $bName.rtrim(rtrim(number_format((float) $sum, 2), '0'), '.');
+                                        }
+                                        $cellDisplay = implode(', ', $parts);
+                                    }
+                                    $tdBg = $daysMeta[$d]['tdClass'];
                                 @endphp
                                 <td class="border-r border-gray-200 p-0 text-center {{ $canEnterOt ? 'align-top' : 'align-middle' }} dark:border-white/10 {{ $tdBg }}">
-                                    <div @if ($canEnterOt) x-on:click="document.querySelector('input[data-row=\'{{ $rowIndex }}\'][data-col=\'{{ $d }}\']')?.focus()" @endif
+                                    <div @if ($canEnterOt) x-on:click="$el.nextElementSibling?.focus()" @endif
                                         wire:dblclick="openCell('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', {{ $d }})"
                                         title="{{ $cellDisplay ? $cellDisplay.' (Double-click for details/author)' : ($canEnterOt ? 'Click to enter hours • Double-click for details' : 'Double-click for details') }}"
                                         class="cursor-pointer {{ $canEnterOt ? 'border-b border-gray-100 px-1 py-1 text-[11px] dark:border-white/5' : 'flex h-full min-h-[2.25rem] w-full items-center justify-center px-1.5 py-2 text-xs' }} leading-tight hover:bg-gray-100 dark:hover:bg-white/10">
@@ -429,7 +485,7 @@
                                             data-col="{{ $d }}"
                                             x-on:input="$el.value = $el.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')"
                                             x-on:keydown="moveCell($event, {{ $rowIndex }}, {{ $d }})"
-                                            x-on:change="if ($el.value.trim() !== '') { $wire.saveInlineCell('{{ $emp->employee_code }}', {{ $d }}, $el.value, activeBlockId); $el.value = ''; }"
+                                            x-on:change="saveCell($el, '{{ $emp->employee_code }}', {{ $d }})"
                                             placeholder="+"
                                             class="h-6 w-full border-0 bg-transparent px-1 text-center text-[11px] font-medium text-gray-900 placeholder-gray-300 focus:bg-primary-50 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary-500 dark:text-white dark:placeholder-gray-700 dark:focus:bg-primary-900/20" />
                                     @endif
@@ -481,7 +537,7 @@
             $isSpecialDay = in_array($editingDay, $specialDays, true);
             $dateLabel = \Carbon\Carbon::create($this->record->year, $this->record->month, $editingDay)->format('D, d M Y');
         @endphp
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+        <div data-ot-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
             <div class="w-full max-w-md overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-gray-900">
                 <div class="flex items-start justify-between border-b border-gray-200 bg-gray-50 px-5 py-4 dark:border-white/10 dark:bg-gray-800/60">
                     <div>
@@ -573,7 +629,7 @@
             $adjModalEntries = $adjustmentsMap[$adjEmployeeCode]["{$adjType}_entries"] ?? [];
             $isSpecialAdj = $adjType === 'special';
         @endphp
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+        <div data-ot-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
             <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-gray-900">
                 <div class="flex items-start justify-between border-b border-gray-200 bg-gray-50 px-5 py-4 dark:border-white/10 dark:bg-gray-800/60">
                     <div>
