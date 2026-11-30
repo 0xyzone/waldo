@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.11.1] - 2026-11-30
+
+### Fixed
+- **Instant OT Sheet Hotkey Block Switching (`view-overtime-report.blade.php`)**:
+  - Removed `150ms` CSS `transition` delays on the Active Block selector pills and container wrapper so switching active blocks reflects on screen immediately.
+  - Eliminated `x-transition` animations and `x-show` layout reflow on the `switchedBanner` badge by positioning it `absolute right-full` with opacity/visibility toggling inside CSS-contained layout (`contain: layout style`).
+  - Precomputed a direct `comboToBlockId` lookup object (`O(1)`), added an `e.repeat` key-repeat guard, replaced per-keydown `$wire` proxy checks with a `data-modal-open` DOM dataset attribute, and allowed hotkeys even while focus sits on non-text inputs (such as radio pills).
+  - Precomputed `$daysMeta` once per render so the table header avoids repeating `Carbon::create` and `in_array` checks across columns.
+
 ## [2.11.0] - 2026-11-13
 
 ### Added

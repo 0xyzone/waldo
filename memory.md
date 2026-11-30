@@ -866,6 +866,13 @@
   - **Row Action (`CreateRecordLetterAction.php`)**: Added to all 4 resource tables; opens `/letters/generate` in a new tab with `template_id`, `employee_code`, `source_type`, and `source_id` (or shows a warning notification if unlinked).
   - **Generator Pre-fill (`LetterController::generate()`, `generate.blade.php`)**: Loads the source record, pre-selects the employee, and injects/substitutes all record-specific variables.
 
+### 76. OT Sheet Hotkey Block-Switching Performance Fix (v2.11.1)
+- **Problem**: Switching OT blocks with keyboard hotkeys in `view-overtime-report.blade.php` exhibited sluggish visual feedback due to CSS/Alpine transitions, banner show/hide layout reflow above the large employee grid, O(N) hotkey matching, and per-keydown Livewire `$wire` proxy reads.
+- **Solution**:
+  - Removed CSS `transition` on Active Block pills and bar wrapper, added `contain: layout style`, switched radio binding to one-way `:checked` + `x-on:change`, and moved `switchedBanner` to an out-of-flow `absolute right-full` visibility/opacity toggle without `x-transition`.
+  - Precomputed `comboToBlockId` map, added `if (e.repeat) return;`, replaced `$wire` modal check with `data-modal-open` dataset check, excluded non-text inputs (e.g. radio buttons) from `isTextInput`, and precomputed `$daysMeta` once per render for the `<thead>` day loop.
+
+
 
 
 

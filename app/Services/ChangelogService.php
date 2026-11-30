@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.11.0';
+    public const CURRENT_VERSION = '2.11.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.11.1',
+                'date' => '2026-11-30',
+                'title' => 'OT Sheet Hotkey Block-Switching UI Performance Fix',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Eliminated visual lag and layout reflow when switching OT blocks with keyboard hotkeys in the OT Monthly Report sheet.',
+                'highlights' => [
+                    'Instant Active Block Feedback: Removed 150ms CSS/Alpine transitions and switched radio pills to one-way :checked state inside CSS containment (contain: layout style).',
+                    'Zero-Reflow Switch Banner: Positioned the switched banner out of flow (absolute right-full) with opacity/visibility toggles instead of layout-shifting x-show/x-transition.',
+                    'Fast Keydown Dispatch: Precomputed O(1) comboToBlockId map, added e.repeat guard, replaced per-keydown $wire modal checks with data-modal-open, and excluded non-text radio controls.',
+                ],
+            ],
             [
                 'version' => '2.11.0',
                 'date' => '2026-11-13',

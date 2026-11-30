@@ -2,6 +2,24 @@
     @php
         $daysInMonth = $this->getDaysInMonth();
         $specialDays = $this->getSpecialDays();
+        $specialDaysSet = array_flip($specialDays);
+        $monthStart = \Carbon\CarbonImmutable::create($this->record->year, $this->record->month, 1);
+        $daysMeta = [];
+        for ($d = 1; $d <= $daysInMonth; $d++) {
+            $dateObj = $monthStart->day($d);
+            $isSpecial = isset($specialDaysSet[$d]);
+            $isSaturday = $dateObj->isSaturday();
+            $daysMeta[$d] = [
+                'dateObj' => $dateObj,
+                'isSpecial' => $isSpecial,
+                'isSaturday' => $isSaturday,
+                'thClass' => $isSpecial
+                    ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200'
+                    : ($isSaturday
+                        ? 'bg-purple-100/80 text-purple-900 dark:bg-purple-900/40 dark:text-purple-200'
+                        : 'bg-gray-50 dark:bg-gray-800'),
+            ];
+        }
         $empData = $this->getEmployeesData();
         $employees = $empData['items'];
         $totalEmployees = $empData['total'];
@@ -31,12 +49,37 @@
         canEnterOt: @js($canEnterOt),
         activeBlockId: @js($this->activeBlockId),
         blockHotkeys: @js($blockHotkeys),
+        comboToBlockId: {},
         blockNames: @js($blocks->pluck('name', 'id')),
         editingHotkeys: false,
         recordingBlockId: null,
         hotkeyError: '',
         switchedBanner: '',
         switchedTimer: null,
+        init() {
+            this.rebuildHotkeyMap();
+        },
+        rebuildHotkeyMap() {
+            const map = {};
+            for (const [bId, hk] of Object.entries(this.blockHotkeys || {})) {
+                if (hk) {
+                    map[hk] = Number(bId);
+                }
+            }
+            this.comboToBlockId = map;
+        },
+        selectBlock(blockId, announce = false) {
+            const id = Number(blockId);
+            if (this.activeBlockId !== id) {
+                this.activeBlockId = id;
+            }
+            if (announce) {
+                const name = this.blockNames[id] || '';
+                this.switchedBanner = name ? `Switched \u2192 Block ${name}` : '';
+                clearTimeout(this.switchedTimer);
+                this.switchedTimer = setTimeout(() => { this.switchedBanner = ''; }, 1400);
+            }
+        },
         formatHotkey(val) {
             if (!val) return '';
             return window.WaldoOtHotkeys ? window.WaldoOtHotkeys.formatLabel(val) : String(val).toUpperCase();
@@ -56,10 +99,8 @@
         },
         findBlockForCombo(combo) {
             if (!combo) return null;
-            for (const [bId, hk] of Object.entries(this.blockHotkeys)) {
-                if (hk === combo) return Number(bId);
-            }
-            return null;
+            const match = this.comboToBlockId[combo];
+            return match !== undefined ? match : null;
         },
         handleGlobalKeydown(e) {
             if (!this.canEnterOt) return;
@@ -103,16 +144,21 @@
                 return;
             }
 
-            if ($wire.editingEmployeeCode || $wire.adjEmployeeCode) {
+            if (e.repeat) return;
+
+            if (this.$el.dataset.modalOpen === '1') {
                 return;
             }
 
             const active = document.activeElement;
             const isGridCell = active && active.hasAttribute && active.hasAttribute('data-ot-cell');
-            const isOtherInput = active && !isGridCell && (
-                ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable
+            const isTextInput = active && !isGridCell && (
+                active.isContentEditable ||
+                active.tagName === 'TEXTAREA' ||
+                active.tagName === 'SELECT' ||
+                (active.tagName === 'INPUT' && !['radio', 'checkbox', 'button', 'submit', 'reset'].includes((active.type || 'text').toLowerCase()))
             );
-            if (isOtherInput) {
+            if (isTextInput) {
                 return;
             }
 
@@ -126,12 +172,7 @@
 
             e.preventDefault();
             e.stopPropagation();
-            this.activeBlockId = targetBlockId;
-
-            const name = this.blockNames[targetBlockId] || '';
-            this.switchedBanner = `Block ${name}`;
-            clearTimeout(this.switchedTimer);
-            this.switchedTimer = setTimeout(() => { this.switchedBanner = ''; }, 1400);
+            this.selectBlock(targetBlockId, true);
         },
         toggleEditingHotkeys() {
             this.recordingBlockId = null;
@@ -159,9 +200,11 @@
             } else {
                 delete this.blockHotkeys[blockId];
             }
+            this.rebuildHotkeyMap();
             this.recordingBlockId = null;
         }
     }"
+        data-modal-open="{{ ($editingEmployeeCode && $editingDay) || $adjEmployeeCode ? '1' : '0' }}"
         x-on:keydown.window.capture="handleGlobalKeydown($event)"
         class="hidden lg:flex lg:h-[calc(100vh-13.5rem)] lg:flex-col lg:gap-2.5">
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900">
@@ -211,7 +254,7 @@
         </div>
 
         @if ($canEnterOt)
-            <div class="shrink-0 rounded-xl border px-3.5 py-2 transition"
+            <div style="contain: layout style;" class="shrink-0 rounded-xl border px-3.5 py-2"
                 :class="editingHotkeys
                     ? 'border-primary-400 bg-primary-50/40 dark:border-primary-600/70 dark:bg-primary-900/15'
                     : 'border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900'">
@@ -222,11 +265,13 @@
 
                         <div x-show="!editingHotkeys" class="flex flex-wrap items-center gap-2">
                             @foreach ($blocks as $block)
-                                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition"
+                                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium"
                                     :class="Number(activeBlockId) === {{ $block->id }}
                                         ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-500 dark:bg-primary-900/30 dark:text-primary-300'
                                         : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10'">
-                                    <input type="radio" name="active_block" value="{{ $block->id }}" x-model.number="activeBlockId"
+                                    <input type="radio" name="active_block" value="{{ $block->id }}"
+                                        :checked="Number(activeBlockId) === {{ $block->id }}"
+                                        x-on:change="selectBlock({{ $block->id }})"
                                         class="h-3.5 w-3.5 border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-white/20 dark:bg-gray-800" />
                                     <span>{{ $block->name }}</span>
                                     <kbd x-show="blockHotkeys[{{ $block->id }}]"
@@ -265,10 +310,10 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <span x-show="switchedBanner && !editingHotkeys" x-transition
-                            class="rounded-full bg-primary-100 px-2.5 py-0.5 text-[11px] font-semibold text-primary-800 dark:bg-primary-900/40 dark:text-primary-300">
-                            Switched &rarr; <span x-text="switchedBanner"></span>
+                    <div class="relative flex items-center gap-2">
+                        <span x-text="switchedBanner"
+                            :class="(switchedBanner && !editingHotkeys) ? 'opacity-100 visible' : 'opacity-0 invisible'"
+                            class="pointer-events-none absolute right-full mr-2 whitespace-nowrap select-none rounded-full bg-primary-100 px-2.5 py-0.5 text-[11px] font-semibold text-primary-800 dark:bg-primary-900/40 dark:text-primary-300">
                         </span>
                         <span x-show="editingHotkeys" x-cloak class="text-[11px] text-gray-500 dark:text-gray-400">
                             Click any block button to record &bull; Esc cancels
@@ -300,14 +345,11 @@
                         <th class="min-w-[120px] border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Department</th>
                         @for ($d = 1; $d <= $daysInMonth; $d++)
                             @php
-                                $dateObj = \Carbon\Carbon::create($this->record->year, $this->record->month, $d);
-                                $isSpecial = in_array($d, $specialDays, true);
-                                $isSaturday = $dateObj->isSaturday();
-                                $thClass = $isSpecial
-                                    ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200'
-                                    : ($isSaturday
-                                        ? 'bg-purple-100/80 text-purple-900 dark:bg-purple-900/40 dark:text-purple-200'
-                                        : 'bg-gray-50 dark:bg-gray-800');
+                                $dayMeta = $daysMeta[$d];
+                                $dateObj = $dayMeta['dateObj'];
+                                $isSpecial = $dayMeta['isSpecial'];
+                                $isSaturday = $dayMeta['isSaturday'];
+                                $thClass = $dayMeta['thClass'];
                             @endphp
                             <th class="min-w-[52px] border-r border-gray-200 px-1 py-1.5 text-center font-semibold dark:border-white/10 {{ $thClass }}">
                                 <span class="block leading-tight">{{ str_pad((string) $d, 2, '0', STR_PAD_LEFT) }}</span>
