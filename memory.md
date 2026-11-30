@@ -886,6 +886,11 @@
 - **Filament Resource (`PotentialTransferResource` under Finance)**:
   - Features workflow tabs (`All`, `In Training`, `Eligible`, `Transferred`, `Not Eligible`), dependent Target Department/Designation filter & form selectors, `Mark Eligible`, `Not Eligible`, and `Convert to Transfer` modal actions, and Shield protection (`PotentialTransferPolicy` + `MarkEligibility` / `ConvertToTransfer` enhanced permissions).
 
+### 79. OT Sheet Arrow Key Cell Navigation Fix (v2.12.1)
+- **Problem**: Arrow keys and Enter failed to navigate between cells in `view-overtime-report.blade.php` because `moveCell()` used `this.$el.querySelector(...)` while `this.$el` inside child `<input x-on:keydown="moveCell(...)">` resolves to the `<input>` element itself.
+- **Solution**: Stored `this._rootEl = this.$el` during root `init()` and queried neighbor cells from `this._rootEl || document` inside `moveCell()`.
+
+
 
 
 

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.12.0';
+    public const CURRENT_VERSION = '2.12.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.12.1',
+                'date' => '2026-11-30',
+                'title' => 'OT Sheet Arrow Key Cell Navigation Fix',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Restored arrow key and Enter cell-to-cell navigation in the OT Monthly Report sheet.',
+                'highlights' => [
+                    'Scoped Root Fix (`view-overtime-report.blade.php`): Cached the desktop sheet container as `_rootEl` in `init()` and queried neighbor cell inputs from `_rootEl` in `moveCell()` instead of `this.$el`, which resolved to the focused `<input>` during child `x-on:keydown` evaluation.',
+                ],
+            ],
             [
                 'version' => '2.12.0',
                 'date' => '2026-11-30',

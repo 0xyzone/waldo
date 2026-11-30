@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.12.1] - 2026-11-30
+
+### Fixed
+- **OT Sheet Arrow Key & Enter Navigation (`view-overtime-report.blade.php`)**:
+  - Cached the desktop sheet root element as `this._rootEl` inside `waldoOtReportSheet::init()` and updated `moveCell()` to query neighbor cell inputs against `this._rootEl || document` instead of `this.$el` (which resolves to the `<input>` itself inside child `x-on:keydown` listeners).
+
 ## [2.12.0] - 2026-11-30
 
 ### Added

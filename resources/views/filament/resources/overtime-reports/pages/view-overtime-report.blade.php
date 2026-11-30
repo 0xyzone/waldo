@@ -72,8 +72,10 @@
                 hotkeyError: '',
                 switchedBanner: '',
                 switchedTimer: null,
+                _rootEl: null,
                 _boundKeydown: null,
                 init() {
+                    this._rootEl = this.$el;
                     const cfgEl = document.getElementById('ot-sheet-init-config');
                     if (cfgEl) {
                         try {
@@ -92,8 +94,9 @@
 
                     if (!this._boundKeydown) {
                         this._boundKeydown = (e) => {
-                            if (!this.$el || !this.$el.isConnected) return;
-                            if (this.$el.offsetWidth === 0 && this.$el.offsetHeight === 0) return;
+                            const rootEl = this._rootEl;
+                            if (!rootEl || !rootEl.isConnected) return;
+                            if (rootEl.offsetWidth === 0 && rootEl.offsetHeight === 0) return;
                             this.handleGlobalKeydown(e);
                         };
                         window.addEventListener('keydown', this._boundKeydown, true);
@@ -144,7 +147,7 @@
                     const d = dirs[e.key];
                     if (!d) return;
                     e.preventDefault();
-                    const root = this.$el || document;
+                    const root = this._rootEl || document;
                     const target = root.querySelector(`input[data-row='${row + d[0]}'][data-col='${col + d[1]}']`);
                     if (target) {
                         target.focus();
