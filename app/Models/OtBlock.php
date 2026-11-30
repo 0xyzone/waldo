@@ -25,4 +25,9 @@ class OtBlock extends Model
     {
         return $this->hasMany(OvertimeEntry::class, 'ot_block_id');
     }
+
+    public function hotkeys(): HasMany
+    {
+        return $this->hasMany(OtBlockHotkey::class, 'ot_block_id');
+    }
 }

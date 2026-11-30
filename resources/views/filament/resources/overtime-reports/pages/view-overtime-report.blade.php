@@ -1,4 +1,6 @@
 <x-filament-panels::page>
+    @include('overtime.partials.hotkey-helper-script')
+
     @php
         $daysInMonth = $this->getDaysInMonth();
         $specialDays = $this->getSpecialDays();
@@ -12,6 +14,7 @@
         $blocks = $this->getBlocks();
         $departments = $this->getDepartments();
         $canEnterOt = $this->canEnterOtValues();
+        $blockHotkeys = $canEnterOt ? $this->getBlockHotkeys() : [];
     @endphp
 
     <div class="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-gray-900 lg:hidden">
@@ -26,7 +29,135 @@
         </p>
     </div>
 
-    <div class="hidden lg:flex lg:h-[calc(100vh-13.5rem)] lg:flex-col lg:gap-2.5">
+    <div x-data="{
+        canEnterOt: @js($canEnterOt),
+        activeBlockId: @js($this->activeBlockId),
+        blockHotkeys: @js($blockHotkeys),
+        blockNames: @js($blocks->pluck('name', 'id')),
+        hotkeyModalOpen: false,
+        recordingBlockId: null,
+        hotkeyError: '',
+        switchedBanner: '',
+        switchedTimer: null,
+        moveCell(e, row, col) {
+            const dirs = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0], Enter: [1, 0] };
+            const d = dirs[e.key];
+            if (!d) return;
+            e.preventDefault();
+            const target = document.querySelector(`input[data-row='${row + d[0]}'][data-col='${col + d[1]}']`);
+            if (target) {
+                target.focus();
+                target.select();
+            } else if (e.key === 'Enter' && e.target) {
+                e.target.dispatchEvent(new Event('change'));
+            }
+        },
+        findBlockForCombo(combo) {
+            if (!combo) return null;
+            for (const [bId, hk] of Object.entries(this.blockHotkeys)) {
+                if (hk === combo) return Number(bId);
+            }
+            return null;
+        },
+        handleGlobalKeydown(e) {
+            if (!this.canEnterOt) return;
+
+            if (this.hotkeyModalOpen) {
+                if (this.recordingBlockId === null) {
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        this.closeHotkeyModal();
+                    }
+                    return;
+                }
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (e.key === 'Escape') {
+                    this.recordingBlockId = null;
+                    return;
+                }
+
+                const parsed = window.WaldoOtHotkeys.normalizeEvent(e);
+                if (parsed.isModifierOnly) return;
+
+                const err = window.WaldoOtHotkeys.validateCombo(parsed);
+                if (err) {
+                    this.hotkeyError = err;
+                    return;
+                }
+
+                const conflictId = this.findBlockForCombo(parsed.combo);
+                if (conflictId !== null && conflictId !== Number(this.recordingBlockId)) {
+                    const conflictName = this.blockNames[conflictId] || 'another block';
+                    this.hotkeyError = `Hotkey [${window.WaldoOtHotkeys.formatLabel(parsed.combo)}] is already assigned to Block ${conflictName}.`;
+                    return;
+                }
+
+                this.saveRecordedHotkey(this.recordingBlockId, parsed.combo);
+                return;
+            }
+
+            if ($wire.editingEmployeeCode || $wire.adjEmployeeCode) {
+                return;
+            }
+
+            const active = document.activeElement;
+            const isGridCell = active && active.hasAttribute && active.hasAttribute('data-ot-cell');
+            const isOtherInput = active && !isGridCell && (
+                ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable
+            );
+            if (isOtherInput) {
+                return;
+            }
+
+            const parsed = window.WaldoOtHotkeys.normalizeEvent(e);
+            if (parsed.isModifierOnly || !parsed.combo) return;
+
+            const targetBlockId = this.findBlockForCombo(parsed.combo);
+            if (targetBlockId === null) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+            this.activeBlockId = targetBlockId;
+
+            const name = this.blockNames[targetBlockId] || '';
+            this.switchedBanner = `Block ${name}`;
+            clearTimeout(this.switchedTimer);
+            this.switchedTimer = setTimeout(() => { this.switchedBanner = ''; }, 1400);
+        },
+        openHotkeyModal() {
+            this.recordingBlockId = null;
+            this.hotkeyError = '';
+            this.hotkeyModalOpen = true;
+        },
+        closeHotkeyModal() {
+            this.recordingBlockId = null;
+            this.hotkeyError = '';
+            this.hotkeyModalOpen = false;
+        },
+        startRecording(blockId) {
+            this.hotkeyError = '';
+            this.recordingBlockId = blockId;
+        },
+        async saveRecordedHotkey(blockId, combo) {
+            this.hotkeyError = '';
+            const res = await $wire.saveUserHotkey(blockId, combo);
+            if (!res || !res.ok) {
+                this.hotkeyError = res?.error || 'Could not save hotkey.';
+                return;
+            }
+            if (res.hotkey) {
+                this.blockHotkeys[blockId] = res.hotkey;
+            } else {
+                delete this.blockHotkeys[blockId];
+            }
+            this.recordingBlockId = null;
+        }
+    }"
+        x-on:keydown.window.capture="handleGlobalKeydown($event)"
+        class="hidden lg:flex lg:h-[calc(100vh-13.5rem)] lg:flex-col lg:gap-2.5">
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900">
             <div class="flex flex-wrap items-center gap-2.5">
                 <input type="text" wire:model.live.debounce.300ms="search"
@@ -74,30 +205,43 @@
         </div>
 
         @if ($canEnterOt)
-            <div class="flex shrink-0 flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white px-3.5 py-2 dark:border-white/10 dark:bg-gray-900">
-                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Active Block:</span>
-                <div class="flex flex-wrap items-center gap-2">
-                    @foreach ($blocks as $block)
-                        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition {{ (int) $this->activeBlockId === $block->id ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-500 dark:bg-primary-900/30 dark:text-primary-300' : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10' }}">
-                            <input type="radio" name="active_block" value="{{ $block->id }}" wire:model.live="activeBlockId"
-                                class="h-3.5 w-3.5 border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-white/20 dark:bg-gray-800" />
-                            <span>{{ $block->name }}</span>
-                        </label>
-                    @endforeach
+            <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-3.5 py-2 dark:border-white/10 dark:bg-gray-900">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Active Block:</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @foreach ($blocks as $block)
+                            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition"
+                                :class="Number(activeBlockId) === {{ $block->id }}
+                                    ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-500 dark:bg-primary-900/30 dark:text-primary-300'
+                                    : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10'">
+                                <input type="radio" name="active_block" value="{{ $block->id }}" x-model.number="activeBlockId"
+                                    class="h-3.5 w-3.5 border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-white/20 dark:bg-gray-800" />
+                                <span>{{ $block->name }}</span>
+                                <kbd x-show="blockHotkeys[{{ $block->id }}]"
+                                    x-text="window.WaldoOtHotkeys.formatLabel(blockHotkeys[{{ $block->id }}])"
+                                    class="ml-0.5 rounded border border-gray-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-gray-600 shadow-2xs dark:border-white/20 dark:bg-gray-800 dark:text-gray-300"></kbd>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span x-show="switchedBanner" x-transition
+                        class="rounded-full bg-primary-100 px-2.5 py-0.5 text-[11px] font-semibold text-primary-800 dark:bg-primary-900/40 dark:text-primary-300">
+                        Switched &rarr; <span x-text="switchedBanner"></span>
+                    </span>
+                    <button type="button" x-on:click="openHotkeyModal()"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:border-white/15 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-3.5 w-3.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />
+                        </svg>
+                        Hotkeys
+                    </button>
                 </div>
             </div>
         @endif
 
-        <div x-data="{
-            moveCell(e, row, col) {
-                const dirs = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0], Enter: [1, 0] };
-                const d = dirs[e.key];
-                if (!d) return;
-                e.preventDefault();
-                const target = document.querySelector(`input[data-row='${row + d[0]}'][data-col='${col + d[1]}']`);
-                if (target) { target.focus(); target.select(); }
-            }
-        }" class="min-h-0 flex-1 overflow-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
+        <div class="min-h-0 flex-1 overflow-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
             <table class="w-full border-collapse text-xs">
                 <thead class="sticky top-0 z-30">
                     <tr class="border-b border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-gray-800">
@@ -186,12 +330,14 @@
                                     </div>
                                     @if ($canEnterOt)
                                         <input type="text"
+                                            wire:key="cell-input-{{ $emp->employee_code }}-{{ $d }}"
                                             inputmode="decimal"
+                                            data-ot-cell
                                             data-row="{{ $rowIndex }}"
                                             data-col="{{ $d }}"
                                             x-on:input="$el.value = $el.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')"
                                             x-on:keydown="moveCell($event, {{ $rowIndex }}, {{ $d }})"
-                                            x-on:change="if ($el.value.trim() !== '') { $wire.saveInlineCell('{{ $emp->employee_code }}', {{ $d }}, $el.value); $el.value = ''; }"
+                                            x-on:change="if ($el.value.trim() !== '') { $wire.saveInlineCell('{{ $emp->employee_code }}', {{ $d }}, $el.value, activeBlockId); $el.value = ''; }"
                                             placeholder="+"
                                             class="h-6 w-full border-0 bg-transparent px-1 text-center text-[11px] font-medium text-gray-900 placeholder-gray-300 focus:bg-primary-50 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary-500 dark:text-white dark:placeholder-gray-700 dark:focus:bg-primary-900/20" />
                                     @endif
@@ -235,6 +381,66 @@
                 </button>
             </div>
         </div>
+
+        @if ($canEnterOt)
+            <div x-show="hotkeyModalOpen" x-cloak
+                class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+                <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-gray-900">
+                    <div class="flex items-start justify-between border-b border-gray-200 bg-gray-50 px-5 py-4 dark:border-white/10 dark:bg-gray-800/60">
+                        <div>
+                            <h3 class="text-base font-semibold text-gray-900 dark:text-white">Configure Block Hotkeys (Personal)</h3>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                Click <strong>Record Key</strong> beside a block and press a key (e.g. <code>a</code>, <code>w</code>, <code>o</code>) or combo (e.g. <code>Alt+A</code>, <code>Ctrl+Shift+A</code>). Digits 0–9 and arrow/navigation keys without Ctrl/Alt are reserved for entering OT hours.
+                            </p>
+                        </div>
+                        <button type="button" x-on:click="closeHotkeyModal()" class="rounded-lg p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-white">✕</button>
+                    </div>
+
+                    <div class="max-h-[65vh] space-y-2.5 overflow-y-auto p-5">
+                        <div x-show="hotkeyError" x-text="hotkeyError"
+                            class="rounded-lg border border-danger-300 bg-danger-50 px-3 py-2 text-xs font-medium text-danger-700 dark:border-danger-700/60 dark:bg-danger-900/30 dark:text-danger-300"></div>
+
+                        @foreach ($blocks as $block)
+                            <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/5">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="font-semibold text-gray-900 dark:text-white">Block {{ $block->name }}</span>
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <button type="button"
+                                        x-on:click="startRecording({{ $block->id }})"
+                                        class="flex h-9 min-w-[165px] items-center justify-center rounded-lg border px-3 text-xs font-medium transition focus:outline-none"
+                                        :class="Number(recordingBlockId) === {{ $block->id }}
+                                            ? 'border-primary-500 bg-primary-50 text-primary-700 ring-2 ring-primary-500/30 dark:bg-primary-900/30 dark:text-primary-200'
+                                            : 'border-gray-300 bg-white text-gray-800 hover:border-gray-400 dark:border-white/15 dark:bg-gray-800 dark:text-white'">
+                                        <span x-show="Number(recordingBlockId) === {{ $block->id }}" class="animate-pulse">Press a key... (Esc cancels)</span>
+                                        <span x-show="Number(recordingBlockId) !== {{ $block->id }} && blockHotkeys[{{ $block->id }}]"
+                                            x-text="window.WaldoOtHotkeys.formatLabel(blockHotkeys[{{ $block->id }}])"
+                                            class="font-mono font-bold"></span>
+                                        <span x-show="Number(recordingBlockId) !== {{ $block->id }} && !blockHotkeys[{{ $block->id }}]"
+                                            class="text-gray-400">Click to record key</span>
+                                    </button>
+
+                                    <button type="button"
+                                        x-show="blockHotkeys[{{ $block->id }}]"
+                                        x-on:click="saveRecordedHotkey({{ $block->id }}, null)"
+                                        class="h-9 rounded-lg border border-gray-300 px-2.5 text-xs font-medium text-danger-600 hover:bg-danger-50 dark:border-white/15 dark:text-danger-400 dark:hover:bg-danger-900/20">
+                                        Clear
+                                    </button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="flex items-center justify-end border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-white/10 dark:bg-gray-800/60">
+                        <button type="button" x-on:click="closeHotkeyModal()"
+                            class="rounded-lg bg-primary-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-500">
+                            Done
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @endif
     </div>
 
     @if ($editingEmployeeCode && $editingDay)

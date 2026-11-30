@@ -6,6 +6,7 @@ use App\Filament\Resources\OvertimeReports\OvertimeReportResource;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\OtBlock;
+use App\Models\OtBlockHotkey;
 use App\Models\OtSpecialDate;
 use App\Models\OvertimeAdjustment;
 use App\Models\OvertimeEntry;
@@ -69,11 +70,41 @@ class ViewOvertimeReport extends ViewRecord
         $this->activeBlockId = $this->getBlocks()->first()?->id;
     }
 
-    public function saveInlineCell(string $employeeCode, int $day, string $value): void
+    public function getBlockHotkeys(): array
     {
-        if (! $this->canEnterOtValues() || ! $this->activeBlockId) {
+        $userId = auth()->id();
+        if (! $userId) {
+            return [];
+        }
+
+        return OtBlockHotkey::forUser($userId)->toArray();
+    }
+
+    /**
+     * @return array{ok: bool, hotkey: ?string, error: ?string}
+     */
+    public function saveUserHotkey(int $blockId, ?string $rawHotkey): array
+    {
+        $userId = auth()->id();
+        if (! $userId || ! $this->canEnterOtValues()) {
+            return ['ok' => false, 'hotkey' => null, 'error' => 'Permission denied.'];
+        }
+
+        if (! OtBlock::where('id', $blockId)->exists()) {
+            return ['ok' => false, 'hotkey' => null, 'error' => 'OT Block not found.'];
+        }
+
+        return OtBlockHotkey::setForUser($userId, $blockId, $rawHotkey);
+    }
+
+    public function saveInlineCell(string $employeeCode, int $day, string $value, ?int $blockId = null): void
+    {
+        $targetBlockId = $blockId ?: $this->activeBlockId;
+        if (! $this->canEnterOtValues() || ! $targetBlockId) {
             return;
         }
+
+        $this->activeBlockId = $targetBlockId;
 
         $trimmed = trim($value);
         if ($trimmed === '' || (float) $trimmed <= 0) {
@@ -86,7 +117,7 @@ class ViewOvertimeReport extends ViewRecord
         OvertimeEntry::create([
             'employee_id' => $employeeCode,
             'ot_date' => $date,
-            'ot_block_id' => $this->activeBlockId,
+            'ot_block_id' => $targetBlockId,
             'hours' => $hours,
         ]);
     }
