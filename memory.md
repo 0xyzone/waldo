@@ -922,6 +922,8 @@
 - **Header Dropdown (`ViewOvertimeReport::getHeaderActions()`)**: Converted **Download Excel** into a Filament `ActionGroup` button with **Full OT Report (.xlsx)** (`overtime.reports.export-excel`) and **Totals Only (.xlsx)** (`overtime.reports.export-totals-excel`).
 - **Controllers & Native XLSX (`OvertimeReportPrintController`, `routes/web.php`)**: Added `exportTotalsExcel()` / `streamTotalsExcelForPeriod()` and unified `streamXlsxDownload()` using OpenSpout (`Options`, `Writer`, `Row::fromValuesWithStyles`). Totals export outputs 6 columns (`Employee Code`, `Name`, `Department`, `Designation`, `Normal OT (x1.5)`, `Special OT (x2)`) for non-zero employees only while respecting per-user OT Settings exclusions; Full export upgrades `streamDailyExcelForPeriod()` from `.csv` to `.xlsx`.
 
+### 85. Compact & Minimal Sidebar Navigation (v2.15.1)
+- **Change**: Tightened `.fi-sidebar-nav`, `.fi-sidebar-nav-groups`, `.fi-sidebar-group`, `.fi-sidebar-group-btn`, `.fi-sidebar-group-label`, `.fi-sidebar-group-items`, `.fi-sidebar-item-btn`, `.fi-sidebar-item-icon`, and `.fi-sidebar-footer` spacing/padding in `resources/css/filament/kamkaj/theme.css`, and aligned `.sidebar-search-container` sticky offset in `resources/views/filament/components/sidebar-search.blade.php`.
 
 
 

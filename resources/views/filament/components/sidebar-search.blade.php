@@ -1,7 +1,7 @@
 <div
     x-data="sidebarMenuSearch()"
     x-init="init()"
-    class="sidebar-search-container -mx-2 px-2 -mt-4 mb-3 sticky -top-8 z-20 pb-2.5 pt-1.5 transition-all duration-200"
+    class="sidebar-search-container sticky -top-3 z-20 mb-1 pb-1.5 pt-0.5 transition-all duration-200"
     data-sidebar-search-root
 >
     {{-- Expanded Search Bar (when sidebar is open) --}}

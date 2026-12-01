@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.15.1] - 2026-12-01
+
+### Changed
+- **Compact & Minimal Sidebar Navigation (`theme.css`, `sidebar-search.blade.php`)**:
+  - Reduced vertical and horizontal padding and row gaps across `.fi-sidebar-nav`, `.fi-sidebar-nav-groups`, `.fi-sidebar-group`, `.fi-sidebar-group-btn`, `.fi-sidebar-group-label`, `.fi-sidebar-group-items`, `.fi-sidebar-item-btn`, `.fi-sidebar-footer`, and desktop collapsed sidebar buttons.
+  - Scaled `.fi-sidebar-item-icon` to `1.125rem` for a cleaner, more proportional compact layout and adjusted `.sidebar-search-container` sticky offset to align with the tighter `.fi-sidebar-nav` padding.
+
 ## [2.15.0] - 2026-12-01
 
 ### Added
@@ -42,6 +49,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   - **Migration & Models (`2026_11_30_184606_create_ot_block_user_table.php`, `OtBlock.php`, `User.php`)**: Added `ot_block_user` many-to-many table (`ot_block_id`, `user_id`), `User::assignedOtBlocks()`, `User::isSuperAdmin()`, and `OtBlock::accessibleQueryFor()` / `accessibleIdsFor()` / `accessibleOptionsFor()` / `userCanAccess()`.
   - **OT Blocks Resource (`OtBlockResource.php`)**: Added `Assigned Users` multi-select field in the Create/Edit form, `Assigned Users` badge column, and quick `Assign Users` row action in the table.
   - **OT Report & Entries Enforcement (`ViewOvertimeReport.php`, `view-overtime-report.blade.php`, `OvertimeEntryResource.php`, `ManageOvertimeEntries.php`, `OvertimeEntryPolicy.php`)**: Enforced strict allowlist for non-`super_admin` users (`super_admin` retains access to all active blocks). Unassigned blocks are grayed out and disabled in the Active Block bar and hotkey switcher/recorder; inline cell inputs disable cleanly when zero blocks are assigned; Cell/Adjustment modal dropdowns and `OvertimeEntry` form/actions/policy restrict creation, edits, and deletions to assigned blocks while keeping report filter viewing open for all blocks.
+=======
+## [2.12.2] - 2026-12-01
+
+### Changed
+- **Compact & Minimal Sidebar Navigation (`theme.css`, `sidebar-search.blade.php`)**:
+  - Reduced vertical and horizontal padding and row gaps across `.fi-sidebar-nav`, `.fi-sidebar-nav-groups`, `.fi-sidebar-group`, `.fi-sidebar-group-btn`, `.fi-sidebar-group-label`, `.fi-sidebar-group-items`, `.fi-sidebar-item-btn`, `.fi-sidebar-footer`, and desktop collapsed sidebar buttons.
+  - Scaled `.fi-sidebar-item-icon` to `1.125rem` for a cleaner, more proportional compact layout and adjusted `.sidebar-search-container` sticky offset to align with the tighter `.fi-sidebar-nav` padding.
+>>>>>>> 74202c3 (style(nav): make sidebar navigation compact with minimal item and category spacing (v2.12.2))
 
 ## [2.12.1] - 2026-11-30
 
