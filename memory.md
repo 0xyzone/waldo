@@ -909,6 +909,11 @@
   - `OvertimeEntryResource` filters `employee_id` options + validates against exclusions and scopes the table query; `OvertimeEntryPolicy` blocks `view`, `update`, and `delete` for excluded employees.
   - `OvertimeReportService::buildPeriodSummaryData()` and `OvertimeReportPrintController` apply per-user exclusions on `Print Block-wise OT` and daily Excel export while keeping finance and summary exports unfiltered.
 
+### 82. Creator-Only OT Record Removal & Inline Confirmation (v2.14.1)
+- **Purpose**: Prevent users from seeing or triggering Remove/Delete on OT entries or adjustments created by someone else, and require confirmation with immediate UI/data updates before deleting.
+- **Shared Ownership Check (`User::canRemoveOtRecord()`, `OvertimeEntryPolicy::delete()`, `OvertimeEntryResource`)**: `super_admin` (`User::isSuperAdmin()`) can remove any entry; all other users can remove only entries where `created_by === auth()->id()`, the block is accessible, and the employee is not excluded.
+- **OT Report Modals (`ViewOvertimeReport`, `view-overtime-report.blade.php`, `partials/confirm-remove-button.blade.php`)**: Added `can_remove` flags via `canRemoveEntryRecord()` in `getEntriesMap()` / `getAdjustmentsMap()`, enforced checks in `deleteCellEntry()` and `deleteAdjustmentEntry()`, added `wire:key` to modals and entry cards, and added inline `Remove` -> `Confirm / Cancel` confirmation that executes deletion immediately on confirm.
+
 
 
 

@@ -604,7 +604,7 @@
             $isSpecialDay = in_array($editingDay, $specialDays, true);
             $dateLabel = \Carbon\Carbon::create($this->record->year, $this->record->month, $editingDay)->format('D, d M Y');
         @endphp
-        <div data-ot-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+        <div wire:key="ot-cell-modal" data-ot-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
             <div class="w-full max-w-md overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-gray-900">
                 <div class="flex items-start justify-between border-b border-gray-200 bg-gray-50 px-5 py-4 dark:border-white/10 dark:bg-gray-800/60">
                     <div>
@@ -629,7 +629,8 @@
                         <div class="space-y-2">
                             <div class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Logged Entries</div>
                             @foreach ($cellEntries as $item)
-                                <div class="flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">
+                                <div wire:key="cell-entry-{{ $item['id'] }}"
+                                    class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">
                                     <div>
                                         <div class="flex items-center gap-2.5">
                                             <span class="rounded-md bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800 dark:bg-primary-900/40 dark:text-primary-300">Block {{ $item['block'] }}</span>
@@ -639,11 +640,11 @@
                                             by {{ $item['created_by_name'] }} &bull; {{ $item['created_at'] }}
                                         </div>
                                     </div>
-                                    @if ($canEnterOt && in_array($item['ot_block_id'], $accessibleBlockIds, true))
-                                        <button type="button" wire:click="deleteCellEntry({{ $item['id'] }})"
-                                            class="rounded-md px-2 py-1 text-xs font-medium text-danger-600 hover:bg-danger-50 dark:text-danger-400 dark:hover:bg-danger-900/20">
-                                            Remove
-                                        </button>
+                                    @if ($item['can_remove'])
+                                        @include('filament.resources.overtime-reports.pages.partials.confirm-remove-button', [
+                                            'method' => 'deleteCellEntry',
+                                            'recordId' => $item['id'],
+                                        ])
                                     @endif
                                 </div>
                             @endforeach
@@ -702,7 +703,7 @@
             $adjModalEntries = $adjustmentsMap[$adjEmployeeCode]["{$adjType}_entries"] ?? [];
             $isSpecialAdj = $adjType === 'special';
         @endphp
-        <div data-ot-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+        <div wire:key="ot-adj-modal" data-ot-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
             <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-gray-900">
                 <div class="flex items-start justify-between border-b border-gray-200 bg-gray-50 px-5 py-4 dark:border-white/10 dark:bg-gray-800/60">
                     <div>
@@ -726,7 +727,8 @@
                         <div class="space-y-2">
                             <div class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Logged Adjustments</div>
                             @foreach ($adjModalEntries as $entry)
-                                <div class="flex items-start justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">
+                                <div wire:key="adj-entry-{{ $entry['id'] }}"
+                                    class="flex items-start justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">
                                     <div class="space-y-0.5">
                                         <div class="flex flex-wrap items-center gap-2">
                                             <span class="font-semibold {{ $entry['hours'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-danger-600 dark:text-danger-400' }}">
@@ -748,11 +750,11 @@
                                             by {{ $entry['created_by_name'] }} &bull; {{ $entry['created_at'] }}
                                         </div>
                                     </div>
-                                    @if ($canEnterOt && ($entry['ot_block_id'] === null || in_array($entry['ot_block_id'], $accessibleBlockIds, true)))
-                                        <button type="button" wire:click="deleteAdjustmentEntry({{ $entry['id'] }})"
-                                            class="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-danger-600 hover:bg-danger-50 dark:text-danger-400 dark:hover:bg-danger-900/20">
-                                            Remove
-                                        </button>
+                                    @if ($entry['can_remove'])
+                                        @include('filament.resources.overtime-reports.pages.partials.confirm-remove-button', [
+                                            'method' => 'deleteAdjustmentEntry',
+                                            'recordId' => $entry['id'],
+                                        ])
                                     @endif
                                 </div>
                             @endforeach

@@ -43,8 +43,11 @@ class OvertimeEntryPolicy
     {
         return $authUser->can('Delete:OvertimeEntry')
             && $authUser instanceof User
-            && OtBlock::userCanAccess($authUser, $overtimeEntry->ot_block_id, requireActive: false)
-            && ! $authUser->isEmployeeExcludedFromOt($overtimeEntry->employee_id);
+            && $authUser->canRemoveOtRecord(
+                $overtimeEntry->created_by,
+                $overtimeEntry->ot_block_id,
+                $overtimeEntry->employee_id,
+            );
     }
 
     public function deleteAny(AuthUser $authUser): bool

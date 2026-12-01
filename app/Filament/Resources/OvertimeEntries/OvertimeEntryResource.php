@@ -169,8 +169,7 @@ class OvertimeEntryResource extends Resource
                     ->visible(fn (OvertimeEntry $record): bool => (auth()->user()?->can('update', $record) ?? false)
                         && OtBlock::userCanAccess(auth()->user(), $record->ot_block_id)),
                 DeleteAction::make()
-                    ->visible(fn (OvertimeEntry $record): bool => (auth()->user()?->can('delete', $record) ?? false)
-                        && OtBlock::userCanAccess(auth()->user(), $record->ot_block_id, requireActive: false)),
+                    ->visible(fn (OvertimeEntry $record): bool => auth()->user()?->can('delete', $record) ?? false),
             ]);
     }
 

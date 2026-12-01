@@ -88,9 +88,44 @@ class ViewOvertimeReport extends ViewRecord
         return OtBlock::accessibleQueryFor(auth()->user())->get();
     }
 
+    /**
+     * @var list<int>|null
+     */
+    protected ?array $cachedAssignedBlockIdsAll = null;
+
+    protected ?bool $cachedCanEnterOt = null;
+
     public function canAccessBlock(?int $blockId, bool $requireActive = true): bool
     {
         return OtBlock::userCanAccess(auth()->user(), $blockId, $requireActive);
+    }
+
+    public function canRemoveEntryRecord(?int $createdByUserId, ?int $blockId, ?string $employeeCode): bool
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            return false;
+        }
+
+        $this->cachedCanEnterOt ??= $this->canEnterOtValues();
+        if (! $this->cachedCanEnterOt) {
+            return false;
+        }
+
+        $preloadedBlockIds = null;
+        if (! $user->isSuperAdmin() && $blockId !== null) {
+            $this->cachedAssignedBlockIdsAll ??= OtBlock::accessibleIdsFor($user, requireActive: false);
+            $preloadedBlockIds = $this->cachedAssignedBlockIdsAll;
+        }
+
+        return $user->canRemoveOtRecord(
+            $createdByUserId,
+            $blockId,
+            $employeeCode,
+            requireActiveBlock: false,
+            preloadedAccessibleBlockIds: $preloadedBlockIds,
+        );
     }
 
     public function getBlockHotkeys(): array
@@ -354,8 +389,10 @@ class ViewOvertimeReport extends ViewRecord
                 'block' => $entry->block?->name ?? '?',
                 'hours' => (float) $entry->hours,
                 'is_special_ot' => (bool) $entry->is_special_ot,
+                'created_by' => $entry->created_by,
                 'created_by_name' => $entry->creator?->name ?? 'System',
                 'created_at' => $entry->created_at?->format('d M, Y h:i A') ?? '',
+                'can_remove' => $this->canRemoveEntryRecord($entry->created_by, $entry->ot_block_id, $entry->employee_id),
             ];
         }
 
@@ -397,8 +434,10 @@ class ViewOvertimeReport extends ViewRecord
                 'block' => $adj->block?->name,
                 'hours' => $hours,
                 'remarks' => (string) ($adj->remarks ?? ''),
+                'created_by' => $adj->created_by,
                 'created_by_name' => $adj->creator?->name ?? 'System',
                 'created_at' => $adj->created_at?->format('d M, Y h:i A') ?? '',
+                'can_remove' => $this->canRemoveEntryRecord($adj->created_by, $adj->ot_block_id, $adj->employee_id),
             ];
         }
 
@@ -451,12 +490,8 @@ class ViewOvertimeReport extends ViewRecord
 
     public function deleteCellEntry(int $entryId): void
     {
-        if (! $this->canEnterOtValues()) {
-            return;
-        }
-
         $entry = OvertimeEntry::query()->find($entryId);
-        if (! $entry || ! $this->canAccessBlock($entry->ot_block_id, requireActive: false) || $this->isEmployeeExcluded($entry->employee_id)) {
+        if (! $entry || ! $this->canRemoveEntryRecord($entry->created_by, $entry->ot_block_id, $entry->employee_id)) {
             return;
         }
 
@@ -520,20 +555,12 @@ class ViewOvertimeReport extends ViewRecord
 
     public function deleteAdjustmentEntry(int $adjustmentId): void
     {
-        if (! $this->canEnterOtValues()) {
-            return;
-        }
-
         $adjustment = OvertimeAdjustment::query()
             ->where('id', $adjustmentId)
             ->where('overtime_report_id', $this->record->id)
             ->first();
 
-        if (! $adjustment || $this->isEmployeeExcluded($adjustment->employee_id)) {
-            return;
-        }
-
-        if ($adjustment->ot_block_id && ! $this->canAccessBlock($adjustment->ot_block_id, requireActive: false)) {
+        if (! $adjustment || ! $this->canRemoveEntryRecord($adjustment->created_by, $adjustment->ot_block_id, $adjustment->employee_id)) {
             return;
         }
 

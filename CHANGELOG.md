@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.14.1] - 2026-12-01
+
+### Changed
+- **Creator-Only OT Record Removal & Inline Confirmation (`User`, `ViewOvertimeReport`, `view-overtime-report.blade.php`, `OvertimeEntryPolicy`, `OvertimeEntryResource`)**:
+  - Added `User::canRemoveOtRecord()` and `ViewOvertimeReport::canRemoveEntryRecord()` so only the user who created an OT entry or adjustment sees the **Remove** button or is permitted to delete it (`super_admin` retains ability to remove any record).
+  - Replaced direct single-click removal in OT Monthly Report cell and adjustment modals with an inline `Remove` -> `Confirm / Cancel` row confirmation ([confirm-remove-button.blade.php](resources/views/filament/resources/overtime-reports/pages/partials/confirm-remove-button.blade.php)) that immediately executes deletion and refreshes both the modal and underlying sheet totals on confirm.
+  - Enforced the same creator/Super Admin check in `OvertimeEntryPolicy::delete()` and `OvertimeEntryResource` `DeleteAction`.
+
 ## [2.14.0] - 2026-12-01
 
 ### Added

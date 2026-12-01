@@ -313,4 +313,38 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
 
         return $departmentId !== null && in_array((int) $departmentId, $excludedDeptIds, true);
     }
+
+    /**
+     * Determine whether this user may remove an OT entry or adjustment record.
+     * Super Admins may remove any entry; all other users may only remove records they created
+     * for accessible blocks and non-excluded employees.
+     *
+     * @param  list<int>|null  $preloadedAccessibleBlockIds
+     */
+    public function canRemoveOtRecord(?int $createdByUserId, ?int $blockId, Employee|string|null $employee = null, bool $requireActiveBlock = false, ?array $preloadedAccessibleBlockIds = null): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if ($createdByUserId === null || (int) $createdByUserId !== (int) $this->id) {
+            return false;
+        }
+
+        if ($blockId !== null) {
+            $hasBlockAccess = $preloadedAccessibleBlockIds !== null
+                ? in_array($blockId, $preloadedAccessibleBlockIds, true)
+                : OtBlock::userCanAccess($this, $blockId, $requireActiveBlock);
+
+            if (! $hasBlockAccess) {
+                return false;
+            }
+        }
+
+        if ($employee !== null && $this->isEmployeeExcludedFromOt($employee)) {
+            return false;
+        }
+
+        return true;
+    }
 }

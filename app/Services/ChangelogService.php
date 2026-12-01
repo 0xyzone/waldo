@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.14.0';
+    public const CURRENT_VERSION = '2.14.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.14.1',
+                'date' => '2026-12-01',
+                'title' => 'Creator-Only OT Record Removal & Inline Confirmation',
+                'type' => 'patch',
+                'badge' => 'Improvement',
+                'badge_color' => 'info',
+                'description' => 'Restricted OT entry and adjustment removal to the user who created the record (with Super Admin override) and added inline confirmation that deletes and updates immediately.',
+                'highlights' => [
+                    'Ownership Enforcement (`User`, `ViewOvertimeReport`, `OvertimeEntryPolicy`, `OvertimeEntryResource`): Extracted `User::canRemoveOtRecord()` and `ViewOvertimeReport::canRemoveEntryRecord()` so only the creator (or `super_admin`) sees Remove/Delete options or can delete entries and adjustments.',
+                    'Inline Confirmation (`view-overtime-report.blade.php`, `partials/confirm-remove-button.blade.php`): Replaced instant single-click Remove with inline `Remove` -> `Confirm / Cancel` confirmation and `wire:key` bindings so confirmed deletions immediately update both the modal and sheet totals.',
+                ],
+            ],
             [
                 'version' => '2.14.0',
                 'date' => '2026-12-01',
