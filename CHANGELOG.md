@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.15.0] - 2026-12-01
+
+### Added
+- **OT Report Excel Download Options & Native `.xlsx` Export (`ViewOvertimeReport`, `OvertimeReportPrintController`, `routes/web.php`)**:
+  - Replaced the single **Download Excel** action on the OT Monthly Report page with an `ActionGroup` dropdown letting users choose **Full OT Report (.xlsx)** or **Totals Only (.xlsx)**.
+  - Added `/overtime-reports/{report}/export-totals-excel` (`overtime.reports.export-totals-excel`), exporting only employees with non-zero OT/adjustments (respecting OT Settings exclusions) with 6 columns: `Employee Code`, `Name`, `Department`, `Designation`, `Normal OT (x1.5)`, and `Special OT (x2)`.
+  - Upgraded both Full OT Report (`OT_Report_*.xlsx`) and Totals Only (`OT_Totals_*.xlsx`) downloads to native `.xlsx` via OpenSpout with styled headers, column widths, and `0.00` numeric formatting.
+
 ## [2.14.2] - 2026-12-01
 
 ### Changed

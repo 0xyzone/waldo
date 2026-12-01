@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.14.2';
+    public const CURRENT_VERSION = '2.15.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.15.0',
+                'date' => '2026-12-01',
+                'title' => 'OT Report Native Excel (.xlsx) Full vs Totals Download Options',
+                'type' => 'minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'description' => 'Added a Download Excel dropdown on the OT Monthly Report page to export either the Full OT Report or Totals Only with employee details in native .xlsx format.',
+                'highlights' => [
+                    'Download Dropdown (`ViewOvertimeReport`): Replaced the single Download Excel button with an `ActionGroup` dropdown choosing between `Full OT Report (.xlsx)` and `Totals Only (.xlsx)`.',
+                    'Totals Only Route & Export (`OvertimeReportPrintController`, `routes/web.php`): Added `/overtime-reports/{report}/export-totals-excel` exporting non-zero OT/adjustment employees (respecting OT Settings exclusions) with `Employee Code`, `Name`, `Department`, `Designation`, `Normal OT (x1.5)`, and `Special OT (x2)`.',
+                    'Native `.xlsx` Generation (`OvertimeReportPrintController::streamXlsxDownload`): Upgraded both Full OT Report (`OT_Report_*.xlsx`) and Totals Only (`OT_Totals_*.xlsx`) downloads to OpenSpout `.xlsx` workbooks with header styling, column widths, and `0.00` numeric formatting.',
+                ],
+            ],
             [
                 'version' => '2.14.2',
                 'date' => '2026-12-01',

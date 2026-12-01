@@ -114,6 +114,10 @@ Route::get('/overtime-reports/{report}/export-excel', [OvertimeReportPrintContro
     ->name('overtime.reports.export-excel')
     ->middleware('auth');
 
+Route::get('/overtime-reports/{report}/export-totals-excel', [OvertimeReportPrintController::class, 'exportTotalsExcel'])
+    ->name('overtime.reports.export-totals-excel')
+    ->middleware('auth');
+
 Route::prefix('/overtime-summary')->middleware('auth')->group(function () {
     Route::get('/print-blockwise', [OvertimeReportPrintController::class, 'printSummaryBlockwise'])->name('overtime.summary.print-blockwise');
     Route::get('/print-finance', [OvertimeReportPrintController::class, 'printSummaryFinance'])->name('overtime.summary.print-finance');

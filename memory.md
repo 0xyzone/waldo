@@ -918,6 +918,10 @@
 - **Layout & Scroll UX (`view-overtime-report.blade.php`)**: Pinned `Normal Adj.`, `Normal (×1.5)`, `Special Adj.`, `Special (×2)`, and `Total` (`right-[318px]` down to `right-0` with fixed `82px`/`72px` widths, opaque light/dark backgrounds, and inset box-shadow dividers) so only the middle columns (`Department` and daily entry cells) scroll horizontally between left-pinned `Code`/`Name` and right-pinned totals/adjustments.
 - **Keyboard Navigation (`moveCell` / `scrollCellIntoView`)**: Uses `preventScroll: true` on focus and adjusts `sheetScroller` against live sticky-left, sticky-right, and sticky-header bounding rects so arrow/Enter navigation never hides the focused day input underneath pinned columns.
 
+### 84. OT Report Native `.xlsx` Full vs Totals Download Options (v2.15.0)
+- **Header Dropdown (`ViewOvertimeReport::getHeaderActions()`)**: Converted **Download Excel** into a Filament `ActionGroup` button with **Full OT Report (.xlsx)** (`overtime.reports.export-excel`) and **Totals Only (.xlsx)** (`overtime.reports.export-totals-excel`).
+- **Controllers & Native XLSX (`OvertimeReportPrintController`, `routes/web.php`)**: Added `exportTotalsExcel()` / `streamTotalsExcelForPeriod()` and unified `streamXlsxDownload()` using OpenSpout (`Options`, `Writer`, `Row::fromValuesWithStyles`). Totals export outputs 6 columns (`Employee Code`, `Name`, `Department`, `Designation`, `Normal OT (x1.5)`, `Special OT (x2)`) for non-zero employees only while respecting per-user OT Settings exclusions; Full export upgrades `streamDailyExcelForPeriod()` from `.csv` to `.xlsx`.
+
 
 
 

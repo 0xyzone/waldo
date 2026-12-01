@@ -12,6 +12,7 @@ use App\Models\OvertimeAdjustment;
 use App\Models\OvertimeEntry;
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Renderless;
@@ -250,11 +251,20 @@ class ViewOvertimeReport extends ViewRecord
                 ->icon('heroicon-o-printer')
                 ->color('info')
                 ->url(fn () => route('overtime.reports.print-blockwise', $this->record), shouldOpenInNewTab: true),
-            Action::make('exportExcel')
+            ActionGroup::make([
+                Action::make('exportFullExcel')
+                    ->label('Full OT Report (.xlsx)')
+                    ->icon('heroicon-o-table-cells')
+                    ->url(fn (): string => route('overtime.reports.export-excel', $this->record)),
+                Action::make('exportTotalsExcel')
+                    ->label('Totals Only (.xlsx)')
+                    ->icon('heroicon-o-document-chart-bar')
+                    ->url(fn (): string => route('overtime.reports.export-totals-excel', $this->record)),
+            ])
                 ->label('Download Excel')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success')
-                ->url(fn () => route('overtime.reports.export-excel', $this->record)),
+                ->button(),
         ];
     }
 
