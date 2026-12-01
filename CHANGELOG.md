@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.16.1] - 2026-12-02
+
+### Fixed
+- **Terminated Employees Custom Row Actions (`TerminatedEmployeesTable.php`)**:
+  - Replaced the undefined `canUpdate(TerminatedEmployee::class)` call with `auth()->user()?->can('update', $record) ?? false` on `CreateRecordLetterAction::make('terminated')`.
+  - Added the same `update` policy visibility check to `markLetterPrinted` and `markLetterReleased` so users without edit permission do not see these custom actions.
+
 ## [2.16.0] - 2026-12-02
 
 ### Removed

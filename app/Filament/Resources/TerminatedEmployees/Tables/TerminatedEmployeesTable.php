@@ -158,8 +158,10 @@ class TerminatedEmployeesTable
                     }),
             ])
             ->recordActions([
-                CreateRecordLetterAction::make('terminated'),
+                CreateRecordLetterAction::make('terminated')
+                    ->visible(fn (TerminatedEmployee $record): bool => ! $record->is_letter_printed && ! $record->is_letter_released && (auth()->user()?->can('update', $record) ?? false)),
                 Action::make('markLetterPrinted')
+                    ->visible(fn (TerminatedEmployee $record): bool => auth()->user()?->can('update', $record) ?? false)
                     ->label(fn (TerminatedEmployee $record): string => $record->is_letter_printed ? 'Printed' : 'Mark as Printed')
                     ->tooltip(fn (TerminatedEmployee $record): string => $record->is_letter_printed ? 'Letter printed on '.($record->letter_printed_at?->format('M d, Y') ?? 'record').'. Click to revert.' : 'Mark termination letter as Printed')
                     ->icon(fn (TerminatedEmployee $record): string => $record->is_letter_printed ? 'heroicon-s-printer' : 'heroicon-o-printer')
@@ -184,6 +186,7 @@ class TerminatedEmployeesTable
                             ->send();
                     }),
                 Action::make('markLetterReleased')
+                    ->visible(fn (TerminatedEmployee $record): bool => auth()->user()?->can('update', $record) ?? false)
                     ->label(fn (TerminatedEmployee $record): string => $record->is_letter_released ? 'Released' : 'Mark as Released')
                     ->tooltip(fn (TerminatedEmployee $record): string => $record->is_letter_released ? 'Letter released on '.($record->letter_released_at?->format('M d, Y') ?? 'record').'. Click to revert.' : 'Mark termination letter as Released to the employee')
                     ->icon(fn (TerminatedEmployee $record): string => $record->is_letter_released ? 'heroicon-s-check-badge' : 'heroicon-o-paper-airplane')

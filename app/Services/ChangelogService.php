@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.16.0';
+    public const CURRENT_VERSION = '2.16.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.16.1',
+                'date' => '2026-12-02',
+                'title' => 'Terminated Employees Action Authorization & Undefined Function Fix',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Fixed undefined `canUpdate()` call in TerminatedEmployeesTable and hid custom row actions for users without record update permission.',
+                'highlights' => [
+                    'Policy Check Fix (`TerminatedEmployeesTable`): Replaced invalid `canUpdate(TerminatedEmployee::class)` with `auth()->user()?->can(\'update\', $record) ?? false` on `createLetter`, and applied the same visibility check to `markLetterPrinted` and `markLetterReleased`.',
+                ],
+            ],
             [
                 'version' => '2.16.0',
                 'date' => '2026-12-02',
