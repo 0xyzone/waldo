@@ -150,18 +150,6 @@ class ChangelogService
                     'OT Block User Pivot & Helpers (`OtBlock`, `User`): Created `ot_block_user` pivot table (`2026_11_30_184606_create_ot_block_user_table.php`) and centralized `OtBlock::accessibleQueryFor()`, `accessibleIdsFor()`, `accessibleOptionsFor()`, and `userCanAccess()` checks.',
                     'OT Blocks Management (`OtBlockResource`): Added a multi-select `Assigned Users` relationship field to the Create/Edit form plus an `Assigned Users` badge column and quick `Assign Users` table row action.',
                     'OT Report & Entries Enforcement (`ViewOvertimeReport`, `view-overtime-report.blade.php`, `OvertimeEntryResource`, `OvertimeEntryPolicy`): Unassigned blocks are disabled and grayed out in the OT Report block bar, hotkey bar/dispatcher, and cell input when a user has zero assigned blocks; cell/adjustment block dropdowns, entry delete buttons, and `OvertimeEntry` CRUD respect assigned blocks while keeping report filtering and viewing intact.',
-=======
-                'version' => '2.12.2',
-                'date' => '2026-12-01',
-                'title' => 'Compact & Minimal Sidebar Navigation',
-                'type' => 'micro',
-                'badge' => 'UI Enhancement',
-                'badge_color' => 'info',
-                'description' => 'Made the Filament sidebar navigation compact and minimal by tightening padding, gaps, and icon sizing across navigation items and category groups.',
-                'highlights' => [
-                    'Compact Sidebar Spacing (`theme.css`): Reduced `.fi-sidebar-nav` padding and row-gap, `.fi-sidebar-nav-groups` category spacing, `.fi-sidebar-group-btn` / `.fi-sidebar-group-label` padding, and `.fi-sidebar-item-btn` padding, margins, and icon sizes (including collapsed desktop mode).',
-                    'Aligned Sidebar Search (`sidebar-search.blade.php`): Adjusted sticky top offset and margins on `.sidebar-search-container` to match the compact `.fi-sidebar-nav` padding.',
->>>>>>> 74202c3 (style(nav): make sidebar navigation compact with minimal item and category spacing (v2.12.2))
                 ],
             ],
             [
