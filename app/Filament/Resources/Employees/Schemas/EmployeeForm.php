@@ -403,14 +403,6 @@ class EmployeeForm
                                                     ])
                                                     ->default('Release')
                                                     ->native(false),
-                                                Select::make('royalty_status')
-                                                    ->label('Royalty Status')
-                                                    ->options([
-                                                        'Release' => 'Release',
-                                                        'Hold' => 'Hold',
-                                                    ])
-                                                    ->default('Release')
-                                                    ->native(false),
                                                 TextInput::make('point_value')
                                                     ->label('Point Value')
                                                     ->numeric()

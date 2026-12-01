@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.16.0] - 2026-12-02
+
+### Removed
+- **Complete Removal of Royalty Bonus System**:
+  - Deleted all Royalty models (`RoyaltyReport`, `RoyaltyReportItem`, `RoyaltyExemptEmployee`, `RoyaltyHeldBalance`, `RoyaltyHeldRelease`), policies, `RoyaltyCalculationService`, `RoyaltyReportPrintController`, Filament resources/pages (`RoyaltyReportResource`, `RoyaltyExemptEmployeeResource`, `RoyaltyHeldBalanceResource`, `RoyaltyBalanceOverview`, `ManageRoyaltyBonusSettings`), Blade views, `KamkajPanelProvider` navigation group, and `/royalty/*` routes.
+  - Removed royalty configuration, status, relationships, bulk actions, and export fields from `Designation`, `Employee`, `DesignationForm`, `DesignationsTable`, `EmployeeForm`, `EmployeesTable`, and `EmployeeExportService`.
+  - Added and ran `2026_12_02_000633_drop_royalty_tables_and_columns.php` to drop `royalty_held_releases`, `royalty_report_items`, `royalty_reports`, and `royalty_exempt_employees`, plus `designations` (`royalty_annual_budget`, `royalty_monthly_max`, `royalty_monthly_min`, `is_royalty_eligible`) and `employees` (`royalty_status`) columns.
+
 ## [2.15.1] - 2026-12-01
 
 ### Changed

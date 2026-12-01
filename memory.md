@@ -925,6 +925,10 @@
 ### 85. Compact & Minimal Sidebar Navigation (v2.15.1)
 - **Change**: Tightened `.fi-sidebar-nav`, `.fi-sidebar-nav-groups`, `.fi-sidebar-group`, `.fi-sidebar-group-btn`, `.fi-sidebar-group-label`, `.fi-sidebar-group-items`, `.fi-sidebar-item-btn`, `.fi-sidebar-item-icon`, and `.fi-sidebar-footer` spacing/padding in `resources/css/filament/kamkaj/theme.css`, and aligned `.sidebar-search-container` sticky offset in `resources/views/filament/components/sidebar-search.blade.php`.
 
+### 86. Complete Removal of Royalty Bonus System (v2.16.0)
+- **Change**: Removed the entire Royalty Bonus Management module (`RoyaltyReport*`, `RoyaltyExemptEmployee*`, `RoyaltyHeldBalance*`, `RoyaltyHeldRelease`, `RoyaltyBalanceOverview`, `ManageRoyaltyBonusSettings`, `RoyaltyCalculationService`, `RoyaltyReportPrintController`, Blade views, `/royalty/*` routes, and `Royalty Bonus Management` nav group).
+- **Shared Models & Schema (`2026_12_02_000633_drop_royalty_tables_and_columns.php`)**: Removed royalty fields/actions/exports from `Designation`, `Employee`, `DesignationForm`, `DesignationsTable`, `EmployeeForm`, `EmployeesTable`, and `EmployeeExportService`; dropped `royalty_held_releases`, `royalty_report_items`, `royalty_reports`, `royalty_exempt_employees`, `designations` royalty columns, and `employees.royalty_status`.
+
 
 
 

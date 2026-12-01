@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.15.1';
+    public const CURRENT_VERSION = '2.16.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.16.0',
+                'date' => '2026-12-02',
+                'title' => 'Complete Removal of Royalty Bonus System',
+                'type' => 'minor',
+                'badge' => 'Removed',
+                'badge_color' => 'danger',
+                'description' => 'Completely removed the Royalty Bonus Management module, including all models, Filament resources/pages, policies, calculation service, print/export routes & views, and database tables/columns.',
+                'highlights' => [
+                    'Removed Royalty Module (`app/`, `resources/views/`, `routes/web.php`): Deleted `RoyaltyReport`, `RoyaltyReportItem`, `RoyaltyExemptEmployee`, `RoyaltyHeldBalance`, `RoyaltyHeldRelease`, their policies, `RoyaltyCalculationService`, `RoyaltyReportPrintController`, all Royalty Filament resources/pages, Blade views, `KamkajPanelProvider` navigation group, and `/royalty/*` routes.',
+                    'Cleaned Shared Models & Resources (`Designation`, `Employee`, `DesignationForm`, `DesignationsTable`, `EmployeeForm`, `EmployeesTable`, `EmployeeExportService`): Removed all royalty budget/eligibility fields, `royalty_status` field/badges/bulk actions, export column, and relationships.',
+                    'Database Cleanup (`2026_12_02_000633_drop_royalty_tables_and_columns.php`): Dropped `royalty_held_releases`, `royalty_report_items`, `royalty_reports`, and `royalty_exempt_employees` tables, `designations` royalty columns (`royalty_annual_budget`, `royalty_monthly_max`, `royalty_monthly_min`, `is_royalty_eligible`), and `employees.royalty_status`.',
+                ],
+            ],
             [
                 'version' => '2.15.1',
                 'date' => '2026-12-01',

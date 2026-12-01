@@ -12,7 +12,6 @@ use App\Http\Controllers\LetterGlobalVariableController;
 use App\Http\Controllers\OvertimeReportPrintController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReportController;
-use App\Http\Controllers\RoyaltyReportPrintController;
 use App\Http\Controllers\SalaryCalculatorController;
 use App\Http\Controllers\SalaryIncrementRequestPrintController;
 use App\Http\Controllers\TipsEomGomReportPrintController;
@@ -124,28 +123,6 @@ Route::prefix('/overtime-summary')->middleware('auth')->group(function () {
     Route::get('/export-summary-excel', [OvertimeReportPrintController::class, 'exportSummaryExcel'])->name('overtime.summary.export-summary-excel');
     Route::get('/export-daily-excel', [OvertimeReportPrintController::class, 'exportSummaryDailyExcel'])->name('overtime.summary.export-daily-excel');
 });
-
-// Royalty Bonus Reports Print & Export
-Route::prefix('/royalty/reports/{report}')->middleware('auth')->group(function () {
-    Route::get('/print', [RoyaltyReportPrintController::class, 'printReport'])->name('royalty.reports.print');
-    Route::get('/print/{department}', [RoyaltyReportPrintController::class, 'printReport'])->name('royalty.reports.print-dept');
-    Route::get('/export', [RoyaltyReportPrintController::class, 'exportExcel'])->name('royalty.reports.export');
-});
-Route::get('/royalty/held-balances/print', [RoyaltyReportPrintController::class, 'printHeldBalancesList'])
-    ->name('royalty.held-balances.print-list')
-    ->middleware('auth');
-Route::get('/royalty/held-balances/{employee}/print', [RoyaltyReportPrintController::class, 'printEmployeeHeldBalance'])
-    ->name('royalty.held-balances.print-employee')
-    ->middleware('auth');
-Route::get('/royalty/balance-overview/print', [RoyaltyReportPrintController::class, 'printBalanceOverview'])
-    ->name('royalty.balance-overview.print')
-    ->middleware('auth');
-Route::get('/royalty/samples/performance-deduction', [RoyaltyReportPrintController::class, 'downloadPerformanceSample'])
-    ->name('royalty.samples.performance-deduction')
-    ->middleware('auth');
-Route::get('/royalty/balance-overview/export', [RoyaltyReportPrintController::class, 'exportBalanceOverview'])
-    ->name('royalty.balance-overview.export')
-    ->middleware('auth');
 
 // EOM / GOM Monthly Report & HRMS Wish Card
 Route::prefix('/tips/eom-gom-reports/{report}')->middleware('auth')->group(function () {
