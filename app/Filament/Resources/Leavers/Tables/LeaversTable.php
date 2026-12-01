@@ -62,7 +62,8 @@ class LeaversTable
                         'pending' => 'Pending',
                         'cleared' => 'Cleared',
                         'cancelled' => 'Cancelled',
-                    ]),
+                    ])
+                    ->disabled(fn (Leaver $record) => ! auth()->user()->can('update', $record)),
                 IconColumn::make('hold_salary')
                     ->label('Salary')
                     ->icon(fn($record) => $record->hold_salary ? 'heroicon-o-x-circle' : 'heroicon-o-check-circle')
