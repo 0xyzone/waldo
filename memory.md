@@ -914,6 +914,10 @@
 - **Shared Ownership Check (`User::canRemoveOtRecord()`, `OvertimeEntryPolicy::delete()`, `OvertimeEntryResource`)**: `super_admin` (`User::isSuperAdmin()`) can remove any entry; all other users can remove only entries where `created_by === auth()->id()`, the block is accessible, and the employee is not excluded.
 - **OT Report Modals (`ViewOvertimeReport`, `view-overtime-report.blade.php`, `partials/confirm-remove-button.blade.php`)**: Added `can_remove` flags via `canRemoveEntryRecord()` in `getEntriesMap()` / `getAdjustmentsMap()`, enforced checks in `deleteCellEntry()` and `deleteAdjustmentEntry()`, added `wire:key` to modals and entry cards, and added inline `Remove` -> `Confirm / Cancel` confirmation that executes deletion immediately on confirm.
 
+### 83. Pinned Right-Side Summary Columns in OT Monthly Report (v2.14.2)
+- **Layout & Scroll UX (`view-overtime-report.blade.php`)**: Pinned `Normal Adj.`, `Normal (×1.5)`, `Special Adj.`, `Special (×2)`, and `Total` (`right-[318px]` down to `right-0` with fixed `82px`/`72px` widths, opaque light/dark backgrounds, and inset box-shadow dividers) so only the middle columns (`Department` and daily entry cells) scroll horizontally between left-pinned `Code`/`Name` and right-pinned totals/adjustments.
+- **Keyboard Navigation (`moveCell` / `scrollCellIntoView`)**: Uses `preventScroll: true` on focus and adjusts `sheetScroller` against live sticky-left, sticky-right, and sticky-header bounding rects so arrow/Enter navigation never hides the focused day input underneath pinned columns.
+
 
 
 

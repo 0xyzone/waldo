@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.14.2] - 2026-12-01
+
+### Changed
+- **Fixed Right-Side OT Summary Columns (`view-overtime-report.blade.php`)**:
+  - Pinned `Normal Adj.`, `Normal (×1.5)`, `Special Adj.`, `Special (×2)`, and `Total` as opaque sticky right columns with inset divider borders and edge drop shadow so daily OT entry columns scroll smoothly between fixed left identity columns and right summary columns.
+  - Updated `moveCell()` with `scrollCellIntoView()` so arrow/Enter keyboard navigation keeps focused day inputs uncovered inside the middle scroll viewport instead of sliding behind pinned left or right columns.
+
 ## [2.14.1] - 2026-12-01
 
 ### Changed

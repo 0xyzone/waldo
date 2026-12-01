@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.14.1';
+    public const CURRENT_VERSION = '2.14.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.14.2',
+                'date' => '2026-12-01',
+                'title' => 'Pinned Right-Side Summary Columns in OT Monthly Report',
+                'type' => 'patch',
+                'badge' => 'Improvement',
+                'badge_color' => 'info',
+                'description' => 'Fixed Normal Adj. through Total columns on the right side of the OT Monthly Report sheet so only the middle entry columns scroll horizontally.',
+                'highlights' => [
+                    'Sticky Right Columns (`view-overtime-report.blade.php`): Pinned `Normal Adj.`, `Normal (×1.5)`, `Special Adj.`, `Special (×2)`, and `Total` with fixed column widths, opaque backgrounds, inset borders, and a subtle left separator shadow.',
+                    'Keyboard Scroll Visibility (`moveCell` / `scrollCellIntoView`): Updated arrow/Enter navigation to keep focused day cells visible in the unobstructed middle viewport between pinned left and right columns.',
+                ],
+            ],
             [
                 'version' => '2.14.1',
                 'date' => '2026-12-01',

@@ -168,10 +168,38 @@
                     const root = this._rootEl || document;
                     const target = root.querySelector(`input[data-row='${row + d[0]}'][data-col='${col + d[1]}']`);
                     if (target) {
-                        target.focus();
+                        target.focus({ preventScroll: true });
+                        this.scrollCellIntoView(target);
                         target.select();
                     } else if (e.key === 'Enter' && e.target) {
                         e.target.dispatchEvent(new Event('change'));
+                    }
+                },
+                scrollCellIntoView(el) {
+                    const scroller = this.$refs.sheetScroller;
+                    if (!scroller || !el) return;
+                    const cell = el.closest('td') || el;
+                    const cellRect = cell.getBoundingClientRect();
+                    const scrollerRect = scroller.getBoundingClientRect();
+                    const leftSticky = scroller.querySelector('[data-ot-sticky-left]');
+                    const rightSticky = scroller.querySelector('[data-ot-sticky-right]');
+                    const head = scroller.querySelector('thead');
+
+                    const visibleLeft = leftSticky ? Math.max(scrollerRect.left, leftSticky.getBoundingClientRect().right) : scrollerRect.left;
+                    const visibleRight = rightSticky ? Math.min(scrollerRect.right, rightSticky.getBoundingClientRect().left) : scrollerRect.right;
+                    const visibleTop = head ? Math.max(scrollerRect.top, head.getBoundingClientRect().bottom) : scrollerRect.top;
+                    const visibleBottom = scrollerRect.top + scroller.clientHeight;
+
+                    if (cellRect.left < visibleLeft) {
+                        scroller.scrollLeft -= (visibleLeft - cellRect.left + 8);
+                    } else if (cellRect.right > visibleRight) {
+                        scroller.scrollLeft += (cellRect.right - visibleRight + 8);
+                    }
+
+                    if (cellRect.top < visibleTop) {
+                        scroller.scrollTop -= (visibleTop - cellRect.top + 6);
+                    } else if (cellRect.bottom > visibleBottom) {
+                        scroller.scrollTop += (cellRect.bottom - visibleBottom + 6);
                     }
                 },
                 findBlockForCombo(combo) {
@@ -453,12 +481,21 @@
             </div>
         @endif
 
-        <div style="contain: layout style;" class="min-h-0 flex-1 overflow-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
+        @php
+            $stickyEdgeRightClass = 'sticky right-[318px] w-[82px] min-w-[82px] max-w-[82px] whitespace-nowrap [box-shadow:inset_2px_0_0_#cbd5e1,-4px_0_8px_-4px_rgba(0,0,0,0.12)] dark:[box-shadow:inset_2px_0_0_rgba(255,255,255,0.16),-6px_0_12px_-4px_rgba(0,0,0,0.45)]';
+            $stickyColBorderClass = 'whitespace-nowrap [box-shadow:inset_1px_0_0_#e5e7eb] dark:[box-shadow:inset_1px_0_0_rgba(255,255,255,0.1)]';
+            $stickyNormalNetClass = 'sticky right-[236px] w-[82px] min-w-[82px] max-w-[82px] '.$stickyColBorderClass;
+            $stickySpecialAdjClass = 'sticky right-[154px] w-[82px] min-w-[82px] max-w-[82px] '.$stickyColBorderClass;
+            $stickySpecialNetClass = 'sticky right-[72px] w-[82px] min-w-[82px] max-w-[82px] '.$stickyColBorderClass;
+            $stickyTotalClass = 'sticky right-0 w-[72px] min-w-[72px] max-w-[72px] '.$stickyColBorderClass;
+        @endphp
+
+        <div x-ref="sheetScroller" style="contain: layout style;" class="min-h-0 flex-1 overflow-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
             <table class="w-full border-collapse text-xs">
                 <thead class="sticky top-0 z-30">
                     <tr class="border-b border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-gray-800">
                         <th class="sticky left-0 z-40 min-w-[90px] border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Code</th>
-                        <th class="sticky left-[90px] z-40 min-w-[160px] border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Name</th>
+                        <th data-ot-sticky-left class="sticky left-[90px] z-40 min-w-[160px] border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Name</th>
                         <th class="min-w-[120px] border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Department</th>
                         @for ($d = 1; $d <= $daysInMonth; $d++)
                             @php
@@ -472,11 +509,11 @@
                                 @endif
                             </th>
                         @endfor
-                        <th class="min-w-[76px] border-r border-gray-200 bg-blue-50/90 px-2 py-2 text-right font-semibold text-blue-900 dark:border-white/10 dark:bg-blue-950 dark:text-blue-200">Normal Adj.</th>
-                        <th class="min-w-[80px] border-r border-gray-200 bg-blue-100/80 px-2 py-2 text-right font-semibold text-blue-900 dark:border-white/10 dark:bg-blue-900/60 dark:text-blue-100">Normal (×1.5)</th>
-                        <th class="min-w-[76px] border-r border-gray-200 bg-amber-50/90 px-2 py-2 text-right font-semibold text-amber-900 dark:border-white/10 dark:bg-amber-950 dark:text-amber-200">Special Adj.</th>
-                        <th class="min-w-[80px] border-r border-gray-200 bg-amber-100/80 px-2 py-2 text-right font-semibold text-amber-900 dark:border-white/10 dark:bg-amber-900/60 dark:text-amber-100">Special (×2)</th>
-                        <th class="min-w-[70px] bg-gray-100 px-2 py-2 text-right font-bold dark:bg-gray-800">Total</th>
+                        <th data-ot-sticky-right class="{{ $stickyEdgeRightClass }} z-40 border-r border-gray-200 bg-blue-50 px-2 py-2 text-right font-semibold text-blue-900 dark:border-white/10 dark:bg-blue-950 dark:text-blue-200">Normal Adj.</th>
+                        <th class="{{ $stickyNormalNetClass }} z-40 border-r border-gray-200 bg-blue-100 px-2 py-2 text-right font-semibold text-blue-900 dark:border-white/10 dark:bg-[#15284c] dark:text-blue-100">Normal (×1.5)</th>
+                        <th class="{{ $stickySpecialAdjClass }} z-40 border-r border-gray-200 bg-amber-50 px-2 py-2 text-right font-semibold text-amber-900 dark:border-white/10 dark:bg-amber-950 dark:text-amber-200">Special Adj.</th>
+                        <th class="{{ $stickySpecialNetClass }} z-40 border-r border-gray-200 bg-amber-100 px-2 py-2 text-right font-semibold text-amber-900 dark:border-white/10 dark:bg-[#49220e] dark:text-amber-100">Special (×2)</th>
+                        <th class="{{ $stickyTotalClass }} z-40 bg-gray-100 px-2 py-2 text-right font-bold dark:bg-gray-800">Total</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-white/5">
@@ -560,23 +597,23 @@
                             @endfor
                             <td @if ($canEnterOt) wire:click="openAdjustment('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', 'normal')" @else wire:dblclick="openAdjustment('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', 'normal')" @endif
                                 title="{{ $normalCount ? "{$normalCount} Normal OT adjustment(s) • ".($canEnterOt ? 'Click to add/manage' : 'Double-click to view') : ($canEnterOt ? 'Click to add Normal OT adjustment' : 'No Normal OT adjustments') }}"
-                                class="cursor-pointer border-r border-gray-200 bg-blue-50/20 px-2 py-1.5 text-right font-medium hover:bg-blue-100/60 dark:border-white/10 dark:bg-blue-900/5 dark:hover:bg-blue-900/30 {{ $adj['normal'] != 0 ? 'text-blue-700 dark:text-blue-300' : 'text-gray-400' }}">
+                                class="{{ $stickyEdgeRightClass }} z-10 cursor-pointer border-r border-gray-200 bg-[#f6faff] px-2 py-1.5 text-right font-medium hover:bg-blue-100 dark:border-white/10 dark:bg-[#131b2c] dark:hover:bg-blue-950 {{ $adj['normal'] != 0 ? 'text-blue-700 dark:text-blue-300' : 'text-gray-400' }}">
                                 {{ $adj['normal'] != 0 ? ($adj['normal'] > 0 ? '+' : '').number_format($adj['normal'], 2) : '0.00' }}
                                 @if ($normalCount > 0)
                                     <span class="ml-0.5 text-[9.5px] opacity-75">({{ $normalCount }})</span>
                                 @endif
                             </td>
-                            <td class="border-r border-gray-200 bg-blue-50/40 px-2 py-1.5 text-right font-medium dark:border-white/10 dark:bg-blue-900/10">{{ number_format($netNormal, 2) }}</td>
+                            <td class="{{ $stickyNormalNetClass }} z-10 border-r border-gray-200 bg-[#eff6ff] px-2 py-1.5 text-right font-medium dark:border-white/10 dark:bg-[#152036]">{{ number_format($netNormal, 2) }}</td>
                             <td @if ($canEnterOt) wire:click="openAdjustment('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', 'special')" @else wire:dblclick="openAdjustment('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', 'special')" @endif
                                 title="{{ $specialCount ? "{$specialCount} Special OT adjustment(s) • ".($canEnterOt ? 'Click to add/manage' : 'Double-click to view') : ($canEnterOt ? 'Click to add Special OT adjustment' : 'No Special OT adjustments') }}"
-                                class="cursor-pointer border-r border-gray-200 bg-amber-50/20 px-2 py-1.5 text-right font-medium hover:bg-amber-100/60 dark:border-white/10 dark:bg-amber-900/5 dark:hover:bg-amber-900/30 {{ $adj['special'] != 0 ? 'text-amber-700 dark:text-amber-300' : 'text-gray-400' }}">
+                                class="{{ $stickySpecialAdjClass }} z-10 cursor-pointer border-r border-gray-200 bg-[#fffcf5] px-2 py-1.5 text-right font-medium hover:bg-amber-100 dark:border-white/10 dark:bg-[#1a1817] dark:hover:bg-amber-950 {{ $adj['special'] != 0 ? 'text-amber-700 dark:text-amber-300' : 'text-gray-400' }}">
                                 {{ $adj['special'] != 0 ? ($adj['special'] > 0 ? '+' : '').number_format($adj['special'], 2) : '0.00' }}
                                 @if ($specialCount > 0)
                                     <span class="ml-0.5 text-[9.5px] opacity-75">({{ $specialCount }})</span>
                                 @endif
                             </td>
-                            <td class="border-r border-gray-200 bg-amber-50/40 px-2 py-1.5 text-right font-medium text-amber-700 dark:border-white/10 dark:bg-amber-900/10 dark:text-amber-300">{{ number_format($netSpecial, 2) }}</td>
-                            <td class="bg-gray-50 px-2 py-1.5 text-right font-bold dark:bg-gray-800/50">{{ number_format($grandTotal, 2) }}</td>
+                            <td class="{{ $stickySpecialNetClass }} z-10 border-r border-gray-200 bg-[#fffbeb] px-2 py-1.5 text-right font-medium text-amber-700 dark:border-white/10 dark:bg-[#221c15] dark:text-amber-300">{{ number_format($netSpecial, 2) }}</td>
+                            <td class="{{ $stickyTotalClass }} z-10 bg-gray-50 px-2 py-1.5 text-right font-bold dark:bg-[#18202f]">{{ number_format($grandTotal, 2) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
