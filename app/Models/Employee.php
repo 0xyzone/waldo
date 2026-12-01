@@ -333,4 +333,34 @@ class Employee extends Model
     {
         return $this->hasMany(RoyaltyHeldRelease::class, 'employee_code', 'employee_code');
     }
+
+    /**
+     * Restrict an Employee query to records visible to the given user in Overtime screens.
+     */
+    public function scopeVisibleForOtUser(Builder $query, ?User $user): Builder
+    {
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isSuperAdmin()) {
+            return $query;
+        }
+
+        $excludedCodes = $user->getOtDirectlyExcludedEmployeeCodes();
+        $excludedDeptIds = $user->getOtExcludedDepartmentIds();
+
+        if (! empty($excludedCodes)) {
+            $query->whereNotIn('employee_code', $excludedCodes);
+        }
+
+        if (! empty($excludedDeptIds)) {
+            $query->where(function (Builder $q) use ($excludedDeptIds): void {
+                $q->whereNull('department_id')
+                    ->orWhereNotIn('department_id', $excludedDeptIds);
+            });
+        }
+
+        return $query;
+    }
 }

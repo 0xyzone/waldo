@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.13.0';
+    public const CURRENT_VERSION = '2.14.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.14.0',
+                'date' => '2026-12-01',
+                'title' => 'Per-User OT Employee & Department Exclusions (OT Settings)',
+                'type' => 'minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'description' => 'Added an OT Settings page under Overtime to exclude specific employees or entire departments per non-Super Admin user across OT Monthly Reports, OT Entries, and block-wise/daily exports.',
+                'highlights' => [
+                    'OT Exclusion Tables & Helpers (`2026_12_01_112355_create_ot_user_exclusions_tables.php`, `User`, `Employee`): Created `ot_excluded_employee_user` and `ot_excluded_department_user` pivot tables with memoized per-user resolvers and `Employee::scopeVisibleForOtUser()`; `super_admin` always bypasses exclusions.',
+                    'OT Settings Page (`ManageOtSettings`, `manage-ot-settings.blade.php`): Dedicated Overtime settings page (`overtime/settings`) supporting per-user employee/department multi-selects, bulk employee code paste (`Apply Codes` & merge on save), configured exclusions table (`Edit` / `Clear`), and Shield page permissions (`Page:View:ManageOtSettings`, `Page:Save:ManageOtSettings`).',
+                    'OT Reports, Entries, Prints & Exports Enforcement (`ViewOvertimeReport`, `OvertimeEntryResource`, `OvertimeEntryPolicy`, `OvertimeReportService`, `OvertimeReportPrintController`): Hid excluded employees and departments in OT Monthly Reports, blocked excluded employees across Livewire cell/adjustment mutations, scoped `OvertimeEntry` options, validation, table rows, and policies, and filtered `Print Block-wise OT` plus daily Excel exports while keeping finance/summary exports unfiltered.',
+                ],
+            ],
             [
                 'version' => '2.13.0',
                 'date' => '2026-11-30',

@@ -23,17 +23,23 @@ class OvertimeReportService
      *     allBlocks: array<int, string>
      * }
      */
-    public static function buildPeriodSummaryData(int $month, int $year): array
+    public static function buildPeriodSummaryData(int $month, int $year, array $excludedEmployeeCodes = []): array
     {
-        $entries = OvertimeEntry::with('block:id,name')
+        $entriesQuery = OvertimeEntry::with('block:id,name')
             ->whereMonth('ot_date', $month)
-            ->whereYear('ot_date', $year)
-            ->get();
+            ->whereYear('ot_date', $year);
+
+        if (! empty($excludedEmployeeCodes)) {
+            $entriesQuery->whereNotIn('employee_id', $excludedEmployeeCodes);
+        }
+
+        $entries = $entriesQuery->get();
 
         $report = OvertimeReport::where('month', $month)->where('year', $year)->first();
         $adjustments = $report
             ? OvertimeAdjustment::with('block:id,name')
                 ->where('overtime_report_id', $report->id)
+                ->when(! empty($excludedEmployeeCodes), fn ($query) => $query->whereNotIn('employee_id', $excludedEmployeeCodes))
                 ->get()
             : collect();
 

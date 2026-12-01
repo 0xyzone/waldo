@@ -72,7 +72,8 @@ class OvertimeReportPrintController extends Controller
 
     private function renderBlockwiseForPeriod(int $month, int $year): Response
     {
-        $data = OvertimeReportService::buildPeriodSummaryData($month, $year);
+        $excludedCodes = auth()->user()?->getEffectiveOtExcludedEmployeeCodes() ?? [];
+        $data = OvertimeReportService::buildPeriodSummaryData($month, $year, $excludedCodes);
 
         return response()->view('overtime.print-blockwise', $data);
     }
@@ -143,14 +144,25 @@ class OvertimeReportPrintController extends Controller
         $periodSlug = Carbon::create($year, $month, 1)->format('Y_m_F');
         $filename = "OT_Report_{$periodSlug}.csv";
 
-        $entries = OvertimeEntry::with('block')
+        $excludedCodes = auth()->user()?->getEffectiveOtExcludedEmployeeCodes() ?? [];
+
+        $entriesQuery = OvertimeEntry::with('block')
             ->whereMonth('ot_date', $month)
-            ->whereYear('ot_date', $year)
-            ->get();
+            ->whereYear('ot_date', $year);
+
+        if (! empty($excludedCodes)) {
+            $entriesQuery->whereNotIn('employee_id', $excludedCodes);
+        }
+
+        $entries = $entriesQuery->get();
 
         $report = OvertimeReport::where('month', $month)->where('year', $year)->first();
         $adjustments = $report
-            ? OvertimeAdjustment::with('block')->where('overtime_report_id', $report->id)->get()->groupBy('employee_id')
+            ? OvertimeAdjustment::with('block')
+                ->where('overtime_report_id', $report->id)
+                ->when(! empty($excludedCodes), fn ($query) => $query->whereNotIn('employee_id', $excludedCodes))
+                ->get()
+                ->groupBy('employee_id')
             : collect();
 
         $specialDays = OtSpecialDate::whereMonth('date', $month)
@@ -166,6 +178,7 @@ class OvertimeReportPrintController extends Controller
         }
 
         $employees = Employee::with(['department', 'designation'])
+            ->visibleForOtUser(auth()->user())
             ->where('employee_status', 'active')
             ->orderByRaw("CAST(REPLACE(UPPER(employee_code), 'CWD', '') AS UNSIGNED) ASC")
             ->orderBy('employee_code')

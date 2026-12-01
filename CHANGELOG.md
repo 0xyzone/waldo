@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.14.0] - 2026-12-01
+
+### Added
+- **Per-User OT Employee & Department Exclusions (`ManageOtSettings`)**:
+  - **Database & Models (`2026_12_01_112355_create_ot_user_exclusions_tables.php`, `User.php`, `Employee.php`)**: Added `ot_excluded_employee_user` and `ot_excluded_department_user` pivot tables, memoized exclusion helpers on `User` (`getOtDirectlyExcludedEmployeeCodes()`, `getOtExcludedDepartmentIds()`, `getEffectiveOtExcludedEmployeeCodes()`, `isEmployeeExcludedFromOt()`, `clearOtExclusionCache()`), and `Employee::scopeVisibleForOtUser()`. Users with `super_admin` always bypass exclusions.
+  - **OT Settings Page (`ManageOtSettings.php`, `manage-ot-settings.blade.php`)**: Added an **OT Settings** page under **Overtime** (`overtime/settings`) supporting per-user multi-select employee/department exclusions, comma/whitespace/newline employee code paste import (`Apply Codes` & merge on save), configured-users summary table (`Edit` / `Clear`), and Shield page permissions (`Page:View:ManageOtSettings`, `Page:Save:ManageOtSettings`).
+  - **OT Sheet, Entries, Prints & Exports Enforcement (`ViewOvertimeReport.php`, `OvertimeEntryResource.php`, `OvertimeEntryPolicy.php`, `OvertimeReportService.php`, `OvertimeReportPrintController.php`)**: Hidden excluded employees and departments in OT Monthly Reports, blocked excluded employees across all Livewire OT entry/adjustment actions, scoped `OvertimeEntry` form/table/policies, and filtered excluded employees from `Print Block-wise OT` and daily Excel exports while keeping finance/summary reports unfiltered.
+
 ## [2.13.0] - 2026-11-30
 
 ### Added

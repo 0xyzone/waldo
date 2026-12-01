@@ -21,7 +21,9 @@ class OvertimeEntryPolicy
 
     public function view(AuthUser $authUser, OvertimeEntry $overtimeEntry): bool
     {
-        return $authUser->can('View:OvertimeEntry');
+        return $authUser->can('View:OvertimeEntry')
+            && $authUser instanceof User
+            && ! $authUser->isEmployeeExcludedFromOt($overtimeEntry->employee_id);
     }
 
     public function create(AuthUser $authUser): bool
@@ -33,14 +35,16 @@ class OvertimeEntryPolicy
     {
         return $authUser->can('Update:OvertimeEntry')
             && $authUser instanceof User
-            && OtBlock::userCanAccess($authUser, $overtimeEntry->ot_block_id);
+            && OtBlock::userCanAccess($authUser, $overtimeEntry->ot_block_id)
+            && ! $authUser->isEmployeeExcludedFromOt($overtimeEntry->employee_id);
     }
 
     public function delete(AuthUser $authUser, OvertimeEntry $overtimeEntry): bool
     {
         return $authUser->can('Delete:OvertimeEntry')
             && $authUser instanceof User
-            && OtBlock::userCanAccess($authUser, $overtimeEntry->ot_block_id, requireActive: false);
+            && OtBlock::userCanAccess($authUser, $overtimeEntry->ot_block_id, requireActive: false)
+            && ! $authUser->isEmployeeExcludedFromOt($overtimeEntry->employee_id);
     }
 
     public function deleteAny(AuthUser $authUser): bool

@@ -22,6 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class OvertimeEntryResource extends Resource
@@ -71,11 +72,17 @@ class OvertimeEntryResource extends Resource
                     ->relationship(
                         name: 'employee',
                         titleAttribute: 'name',
+                        modifyQueryUsing: fn (Builder $query): Builder => $query->visibleForOtUser(auth()->user()),
                     )
                     ->getOptionLabelFromRecordUsing(fn ($record) => strtoupper($record->employee_code).' | '.$record->name)
                     ->searchable(['name', 'employee_code'])
                     ->preload()
-                    ->required(),
+                    ->required()
+                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                        if ($value && auth()->user()?->isEmployeeExcludedFromOt((string) $value)) {
+                            $fail('You are not allowed to enter overtime for this employee.');
+                        }
+                    }),
                 DatePicker::make('ot_date')
                     ->label('OT Date')
                     ->native(false)
@@ -109,6 +116,10 @@ class OvertimeEntryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereHas(
+                'employee',
+                fn (Builder $employeeQuery): Builder => $employeeQuery->visibleForOtUser(auth()->user()),
+            ))
             ->defaultSort('ot_date', 'desc')
             ->columns([
                 TextColumn::make('ot_date')

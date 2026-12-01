@@ -34,6 +34,18 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public static bool $allowReactivationWithoutOtp = false;
 
     /**
+     * Request-level memoized OT exclusion lists for this user.
+     *
+     * @var list<string>|null
+     */
+    protected ?array $cachedOtExcludedEmployeeCodes = null;
+
+    /**
+     * @var list<int>|null
+     */
+    protected ?array $cachedOtExcludedDepartmentIds = null;
+
+    /**
      * The "booted" method of the model.
      */
     protected static function booted(): void
@@ -174,5 +186,131 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function assignedOtBlocks(): BelongsToMany
     {
         return $this->belongsToMany(OtBlock::class, 'ot_block_user')->withTimestamps();
+    }
+
+    public function otExcludedEmployees(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Employee::class,
+            'ot_excluded_employee_user',
+            'user_id',
+            'employee_code',
+            'id',
+            'employee_code',
+        )->withTimestamps();
+    }
+
+    public function otExcludedDepartments(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Department::class,
+            'ot_excluded_department_user',
+            'user_id',
+            'department_id',
+        )->withTimestamps();
+    }
+
+    public function clearOtExclusionCache(): void
+    {
+        $this->cachedOtExcludedEmployeeCodes = null;
+        $this->cachedOtExcludedDepartmentIds = null;
+    }
+
+    /**
+     * Directly excluded employee codes configured for this user in OT Settings.
+     *
+     * @return list<string>
+     */
+    public function getOtDirectlyExcludedEmployeeCodes(): array
+    {
+        if ($this->isSuperAdmin()) {
+            return [];
+        }
+
+        if ($this->cachedOtExcludedEmployeeCodes === null) {
+            $this->cachedOtExcludedEmployeeCodes = $this->otExcludedEmployees()
+                ->pluck('employees.employee_code')
+                ->map(fn ($code): string => (string) $code)
+                ->values()
+                ->all();
+        }
+
+        return $this->cachedOtExcludedEmployeeCodes;
+    }
+
+    /**
+     * Department IDs excluded for this user in OT Settings.
+     *
+     * @return list<int>
+     */
+    public function getOtExcludedDepartmentIds(): array
+    {
+        if ($this->isSuperAdmin()) {
+            return [];
+        }
+
+        if ($this->cachedOtExcludedDepartmentIds === null) {
+            $this->cachedOtExcludedDepartmentIds = $this->otExcludedDepartments()
+                ->pluck('departments.id')
+                ->map(fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+        }
+
+        return $this->cachedOtExcludedDepartmentIds;
+    }
+
+    /**
+     * All employee codes effectively excluded for this user (direct + excluded departments).
+     *
+     * @return list<string>
+     */
+    public function getEffectiveOtExcludedEmployeeCodes(): array
+    {
+        if ($this->isSuperAdmin()) {
+            return [];
+        }
+
+        $codes = $this->getOtDirectlyExcludedEmployeeCodes();
+        $deptIds = $this->getOtExcludedDepartmentIds();
+
+        if (! empty($deptIds)) {
+            $deptCodes = Employee::query()
+                ->whereIn('department_id', $deptIds)
+                ->pluck('employee_code')
+                ->map(fn ($code): string => (string) $code)
+                ->all();
+
+            $codes = array_merge($codes, $deptCodes);
+        }
+
+        return array_values(array_unique($codes));
+    }
+
+    public function isEmployeeExcludedFromOt(Employee|string|null $employee): bool
+    {
+        if ($this->isSuperAdmin() || $employee === null) {
+            return false;
+        }
+
+        $employeeCode = $employee instanceof Employee ? $employee->employee_code : trim((string) $employee);
+        if ($employeeCode === '') {
+            return false;
+        }
+
+        if (in_array($employeeCode, $this->getOtDirectlyExcludedEmployeeCodes(), true)) {
+            return true;
+        }
+
+        $excludedDeptIds = $this->getOtExcludedDepartmentIds();
+        if (empty($excludedDeptIds)) {
+            return false;
+        }
+
+        $departmentId = $employee instanceof Employee
+            ? $employee->department_id
+            : Employee::query()->where('employee_code', $employeeCode)->value('department_id');
+
+        return $departmentId !== null && in_array((int) $departmentId, $excludedDeptIds, true);
     }
 }

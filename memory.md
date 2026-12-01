@@ -897,6 +897,18 @@
   - `OtBlockResource` exposes an `Assigned Users` form multi-select, `Assigned Users` badge column, and `Assign Users` table row action.
   - OT Report disables/grays out unassigned block pills, blocks hotkeys/recording for unassigned blocks, disables cell inputs when 0 blocks are assigned, scopes Cell/Adjustment entry modals and hides Remove buttons for unassigned-block entries, and restricts `OvertimeEntryResource` form/actions/policy to assigned blocks.
 
+### 81. Per-User OT Employee & Department Exclusions / OT Settings (v2.14.0)
+- **Purpose**: Allow administrators to exclude specific employees or entire departments from a user's OT Monthly Report view, OT entry forms, and daily/block-wise exports (`super_admin` is never excluded).
+- **Database & Models (`2026_12_01_112355_create_ot_user_exclusions_tables.php`, `User`, `Employee`)**:
+  - Added `ot_excluded_employee_user` (`user_id`, `employee_code`) and `ot_excluded_department_user` (`user_id`, `department_id`) tables.
+  - `User` provides memoized `getOtDirectlyExcludedEmployeeCodes()`, `getOtExcludedDepartmentIds()`, `getEffectiveOtExcludedEmployeeCodes()`, `isEmployeeExcludedFromOt()`, and `clearOtExclusionCache()`; `Employee::scopeVisibleForOtUser()` filters queries cleanly while bypassing restrictions for `super_admin`.
+- **OT Settings UI (`ManageOtSettings`, `manage-ot-settings.blade.php`)**:
+  - Dedicated Filament page under **Overtime** (`overtime/settings`) protected by `HasPageShield` (`view`, `save`). Supports non-`super_admin` user selection, multi-select Employee & Department pickers, bulk paste employee code parsing (`Apply Codes` + merge on save), and quick `Edit` / `Clear` table actions.
+- **Enforcement (`ViewOvertimeReport`, `OvertimeEntryResource`, `OvertimeEntryPolicy`, `OvertimeReportService`, `OvertimeReportPrintController`)**:
+  - `ViewOvertimeReport` applies `visibleForOtUser()` to `getEmployeesData()`, hides excluded departments in `getDepartments()`, and rejects excluded employees in `saveInlineCell`, `openCell`, `addCellEntry`, `deleteCellEntry`, `openAdjustment`, `addAdjustmentEntry`, and `deleteAdjustmentEntry`.
+  - `OvertimeEntryResource` filters `employee_id` options + validates against exclusions and scopes the table query; `OvertimeEntryPolicy` blocks `view`, `update`, and `delete` for excluded employees.
+  - `OvertimeReportService::buildPeriodSummaryData()` and `OvertimeReportPrintController` apply per-user exclusions on `Print Block-wise OT` and daily Excel export while keeping finance and summary exports unfiltered.
+
 
 
 

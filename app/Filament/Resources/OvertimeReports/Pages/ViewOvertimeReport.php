@@ -127,10 +127,21 @@ class ViewOvertimeReport extends ViewRecord
         return OtBlockHotkey::setForUser($userId, $blockId, $rawHotkey);
     }
 
+    protected function isEmployeeExcluded(?string $employeeCode): bool
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            return true;
+        }
+
+        return $user->isEmployeeExcludedFromOt($employeeCode);
+    }
+
     public function saveInlineCell(string $employeeCode, int $day, string $value, ?int $blockId = null): void
     {
         $targetBlockId = $blockId ?: $this->activeBlockId;
-        if (! $this->canEnterOtValues() || ! $this->canAccessBlock($targetBlockId)) {
+        if (! $this->canEnterOtValues() || ! $this->canAccessBlock($targetBlockId) || $this->isEmployeeExcluded($employeeCode)) {
             return;
         }
 
@@ -233,13 +244,22 @@ class ViewOvertimeReport extends ViewRecord
 
     public function getDepartments(): Collection
     {
-        return Department::orderBy('name')->get(['id', 'name']);
+        $excludedDeptIds = auth()->user()?->getOtExcludedDepartmentIds() ?? [];
+
+        $query = Department::query()->orderBy('name');
+
+        if (! empty($excludedDeptIds)) {
+            $query->whereNotIn('id', $excludedDeptIds);
+        }
+
+        return $query->get(['id', 'name']);
     }
 
     public function getEmployeesData(): array
     {
         $query = Employee::with('department:id,name')
             ->select(['employee_code', 'name', 'department_id'])
+            ->visibleForOtUser(auth()->user())
             // ->where('employee_status', 'active')
             ->orderByRaw("CAST(REPLACE(UPPER(employee_code), 'CWD', '') AS UNSIGNED) ASC")
             ->orderBy('employee_code');
@@ -387,6 +407,10 @@ class ViewOvertimeReport extends ViewRecord
 
     public function openCell(string $employeeCode, string $employeeName, int $day): void
     {
+        if ($this->isEmployeeExcluded($employeeCode)) {
+            return;
+        }
+
         $this->editingEmployeeCode = $employeeCode;
         $this->editingEmployeeName = $employeeName;
         $this->editingDay = $day;
@@ -404,7 +428,7 @@ class ViewOvertimeReport extends ViewRecord
 
     public function addCellEntry(): void
     {
-        if (! $this->canEnterOtValues() || ! $this->editingEmployeeCode || ! $this->editingDay || ! $this->canAccessBlock($this->newBlockId)) {
+        if (! $this->canEnterOtValues() || ! $this->editingEmployeeCode || ! $this->editingDay || ! $this->canAccessBlock($this->newBlockId) || $this->isEmployeeExcluded($this->editingEmployeeCode)) {
             return;
         }
 
@@ -432,7 +456,7 @@ class ViewOvertimeReport extends ViewRecord
         }
 
         $entry = OvertimeEntry::query()->find($entryId);
-        if (! $entry || ! $this->canAccessBlock($entry->ot_block_id, requireActive: false)) {
+        if (! $entry || ! $this->canAccessBlock($entry->ot_block_id, requireActive: false) || $this->isEmployeeExcluded($entry->employee_id)) {
             return;
         }
 
@@ -441,6 +465,10 @@ class ViewOvertimeReport extends ViewRecord
 
     public function openAdjustment(string $employeeCode, string $employeeName, string $type): void
     {
+        if ($this->isEmployeeExcluded($employeeCode)) {
+            return;
+        }
+
         $this->adjEmployeeCode = $employeeCode;
         $this->adjEmployeeName = $employeeName;
         $this->adjType = $type === 'special' ? 'special' : 'normal';
@@ -463,7 +491,7 @@ class ViewOvertimeReport extends ViewRecord
 
     public function addAdjustmentEntry(): void
     {
-        if (! $this->canEnterOtValues() || ! $this->adjEmployeeCode || ! $this->adjType) {
+        if (! $this->canEnterOtValues() || ! $this->adjEmployeeCode || ! $this->adjType || $this->isEmployeeExcluded($this->adjEmployeeCode)) {
             return;
         }
 
@@ -501,7 +529,7 @@ class ViewOvertimeReport extends ViewRecord
             ->where('overtime_report_id', $this->record->id)
             ->first();
 
-        if (! $adjustment) {
+        if (! $adjustment || $this->isEmployeeExcluded($adjustment->employee_id)) {
             return;
         }
 
