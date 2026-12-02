@@ -929,9 +929,9 @@
 - **Change**: Removed the entire Royalty Bonus Management module (`RoyaltyReport*`, `RoyaltyExemptEmployee*`, `RoyaltyHeldBalance*`, `RoyaltyHeldRelease`, `RoyaltyBalanceOverview`, `ManageRoyaltyBonusSettings`, `RoyaltyCalculationService`, `RoyaltyReportPrintController`, Blade views, `/royalty/*` routes, and `Royalty Bonus Management` nav group).
 - **Shared Models & Schema (`2026_12_02_000633_drop_royalty_tables_and_columns.php`)**: Removed royalty fields/actions/exports from `Designation`, `Employee`, `DesignationForm`, `DesignationsTable`, `EmployeeForm`, `EmployeesTable`, and `EmployeeExportService`; dropped `royalty_held_releases`, `royalty_report_items`, `royalty_reports`, `royalty_exempt_employees`, `designations` royalty columns, and `employees.royalty_status`.
 
-### 87. Terminated Employees Custom Action Visibility Fix (v2.16.1)
+### 87. Terminated Employees Custom Action Visibility Fix (v2.16.1 - v2.16.2)
 - **Problem**: `TerminatedEmployeesTable` called an undefined `canUpdate(TerminatedEmployee::class)` function on `CreateRecordLetterAction::make('terminated')`, and `markLetterPrinted` / `markLetterReleased` lacked update authorization visibility checks.
-- **Solution**: Updated `createLetter`, `markLetterPrinted`, and `markLetterReleased` in `TerminatedEmployeesTable` to check `auth()->user()?->can('update', $record) ?? false`.
+- **Solution**: Updated `createLetter`, `markLetterPrinted`, and `markLetterReleased` in `TerminatedEmployeesTable` to check `Gate::allows('update', $record)` (which cleanly delegates to `TerminatedEmployeePolicy::update` without IDE `Authenticatable::can()` warnings).
 
 
 

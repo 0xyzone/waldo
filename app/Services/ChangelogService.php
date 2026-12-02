@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.16.1';
+    public const CURRENT_VERSION = '2.16.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.16.2',
+                'date' => '2026-12-02',
+                'title' => 'Gate::allows Policy Check in TerminatedEmployeesTable',
+                'type' => 'micro',
+                'badge' => 'Improvement',
+                'badge_color' => 'info',
+                'description' => 'Switched TerminatedEmployeesTable custom row action visibility checks from `auth()->user()?->can(...)` to `Gate::allows(\'update\', $record)` to avoid IDE static-analysis warnings.',
+                'highlights' => [
+                    'Clean Gate Facade Check (`TerminatedEmployeesTable`): Used `Gate::allows(\'update\', $record)` on `createLetter`, `markLetterPrinted`, and `markLetterReleased`.',
+                ],
+            ],
             [
                 'version' => '2.16.1',
                 'date' => '2026-12-02',
