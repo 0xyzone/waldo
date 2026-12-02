@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.16.3] - 2026-12-02
+
+### Changed
+- **Leavers Table Type-Safe Auth & Gate Checks (`LeaversTable.php`)**:
+  - Replaced `auth()->user()->can('update', $record)` with `Gate::denies('update', $record)`.
+  - Added `LeaversTable::isHrOrSuperAdmin()` (`$user instanceof User && $user->hasRole(['super_admin', 'HR'])`) for `hold_tips`, `createLetter`, and `Offboard` visibility checks to eliminate Intelephense `P1013` warnings.
+
 ## [2.16.2] - 2026-12-02
 
 ### Changed

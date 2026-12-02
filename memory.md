@@ -933,6 +933,9 @@
 - **Problem**: `TerminatedEmployeesTable` called an undefined `canUpdate(TerminatedEmployee::class)` function on `CreateRecordLetterAction::make('terminated')`, and `markLetterPrinted` / `markLetterReleased` lacked update authorization visibility checks.
 - **Solution**: Updated `createLetter`, `markLetterPrinted`, and `markLetterReleased` in `TerminatedEmployeesTable` to check `Gate::allows('update', $record)` (which cleanly delegates to `TerminatedEmployeePolicy::update` without IDE `Authenticatable::can()` warnings).
 
+### 88. Type-Safe Auth & Gate Checks in LeaversTable (v2.16.3)
+- **Change**: Replaced `auth()->user()->can('update', $record)` with `Gate::denies('update', $record)` and consolidated `Auth::user()->hasRole(['super_admin', 'HR'])` into `LeaversTable::isHrOrSuperAdmin()` (`$user instanceof User`) to eliminate Intelephense `P1013` diagnostics.
+
 
 
 

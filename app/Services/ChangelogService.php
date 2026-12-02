@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.16.2';
+    public const CURRENT_VERSION = '2.16.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.16.3',
+                'date' => '2026-12-02',
+                'title' => 'Type-Safe Auth & Gate Checks in LeaversTable',
+                'type' => 'micro',
+                'badge' => 'Improvement',
+                'badge_color' => 'info',
+                'description' => 'Replaced `auth()->user()->can()` and `Auth::user()->hasRole()` calls in LeaversTable with `Gate::denies()` and a type-narrowed `isHrOrSuperAdmin()` helper to eliminate Intelephense diagnostics.',
+                'highlights' => [
+                    'Clean Auth & Gate Checks (`LeaversTable`): Used `Gate::denies(\'update\', $record)` on the status column and added `isHrOrSuperAdmin()` (`$user instanceof User`) for `hold_tips`, `createLetter`, and `Offboard`.',
+                ],
+            ],
             [
                 'version' => '2.16.2',
                 'date' => '2026-12-02',

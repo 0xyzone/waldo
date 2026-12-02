@@ -7,6 +7,7 @@ use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
 use App\Models\Leaver;
+use App\Models\User;
 use App\Services\LeaverExportService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -28,9 +29,17 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class LeaversTable
 {
+    private static function isHrOrSuperAdmin(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->hasRole(['super_admin', 'HR']);
+    }
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -63,18 +72,18 @@ class LeaversTable
                         'cleared' => 'Cleared',
                         'cancelled' => 'Cancelled',
                     ])
-                    ->disabled(fn (Leaver $record) => ! auth()->user()->can('update', $record)),
+                    ->disabled(fn (Leaver $record) => Gate::denies('update', $record)),
                 IconColumn::make('hold_salary')
                     ->label('Salary')
-                    ->icon(fn($record) => $record->hold_salary ? 'heroicon-o-x-circle' : 'heroicon-o-check-circle')
+                    ->icon(fn ($record) => $record->hold_salary ? 'heroicon-o-x-circle' : 'heroicon-o-check-circle')
                     ->tooltip(fn ($record) => $record->hold_salary ? 'Hold Salary' : 'Release Salary')
-                    ->color(fn($record) => $record->hold_salary ? 'danger' : 'success'),
+                    ->color(fn ($record) => $record->hold_salary ? 'danger' : 'success'),
                 IconColumn::make('hold_tips')
                     ->label('Tips')
-                    ->icon(fn($record) => $record->hold_tips ? 'heroicon-o-x-circle' : 'heroicon-o-check-circle')
+                    ->icon(fn ($record) => $record->hold_tips ? 'heroicon-o-x-circle' : 'heroicon-o-check-circle')
                     ->tooltip(fn ($record) => $record->hold_tips ? 'Hold Tips' : 'Release Tips')
-                    ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR']))
-                    ->color(fn($record) => $record->hold_tips ? 'danger' : 'success'),
+                    ->visible(fn (): bool => self::isHrOrSuperAdmin())
+                    ->color(fn ($record) => $record->hold_tips ? 'danger' : 'success'),
                 IconColumn::make('publish_cl')
                     ->label('Publish CL')
                     ->boolean(),
@@ -183,14 +192,14 @@ class LeaversTable
             ])
             ->recordActions([
                 CreateRecordLetterAction::make('leaver')
-                    ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR'])),
+                    ->visible(fn (): bool => self::isHrOrSuperAdmin()),
                 Action::make('Offboard')
                     ->button()
                     ->color(fn ($record) => $record->offboarded == true ? 'gray' : 'danger')
                     ->label(fn ($record) => $record->offboarded == true ? 'Offboarded!' : 'Offboard')
                     ->requiresConfirmation()
                     ->disabled(fn ($record) => $record->offboarded)
-                    ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR']))
+                    ->visible(fn (): bool => self::isHrOrSuperAdmin())
                     ->action(function ($record) {
                         $record->offboarded = true;
                         $record->save();
