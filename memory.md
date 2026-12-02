@@ -4,6 +4,7 @@
 1. **No Dummy/Temporary Data**: Never create fake, mock, dummy, or temporary records in the database for testing, seeding, or demonstration purposes. Always utilize real existing records when needed.
 2. **No Test Execution**: Do not run unit, feature, or integration tests (`php artisan test`, `phpunit`, etc.) unless explicitly commanded by the user.
 3. **Continuous Documentation Updates**: Whenever modifications, new features, or architectural adjustments are made to the codebase, keep this `memory.md` updated with high-level overviews and structural context.
+4. **Never Use `auth()->user()`**: Never use `auth()->user()` (or `auth()->id()`) under any condition. Always use alternatives such as `Gate::allows(...)` / `Gate::denies(...)`, `Auth::id()`, or `Auth::user()` narrowed with `$user instanceof App\Models\User` to keep static analysis (Intelephense) clean.
 
 ---
 

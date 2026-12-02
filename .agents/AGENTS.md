@@ -6,6 +6,9 @@
 - **NEVER create dummy or test data in the database**: Do not insert dummy, mock, or temporary records (employees, candidates, users, etc.) into the application database for demonstration or testing purposes.
 - **NEVER run `php artisan test` or tests with `RefreshDatabase`**: The test suite must never be run with commands that wipe/refresh the live MySQL database. Never execute `php artisan test` against the application database.
 
+## Coding Standards & Static Analysis Rules
+- **NEVER use `auth()->user()` (or `auth()->id()`) under any condition**: Always use type-safe alternatives such as `Gate::allows(...)` / `Gate::denies(...)`, `Auth::id()`, or `Auth::user()` narrowed with `$user instanceof \App\Models\User` (e.g., via a `currentUser(): ?User` helper) to avoid Intelephense `Undefined method 'user'` / `Authenticatable::can()` diagnostics.
+
 ---
 
 ## Project Knowledge & Architecture Reference
