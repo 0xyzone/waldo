@@ -439,14 +439,20 @@
     <div wire:key="ot-sheet-desktop"
         x-data="waldoOtReportSheet()"
         class="hidden lg:flex lg:h-[calc(100vh-13.5rem)] lg:flex-col lg:gap-2.5">
-        <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900">
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200/90 bg-white/95 p-3 shadow-xs dark:border-white/10 dark:bg-gray-900/95">
             <div class="flex flex-wrap items-center gap-2.5">
-                <input type="text" wire:model.live.debounce.300ms="search"
-                    placeholder="Search code (e.g. 834), name..."
-                    class="h-9 w-56 rounded-lg border border-gray-300 bg-white px-3 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white" />
+                <div class="relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
+                        class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500">
+                        <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd" />
+                    </svg>
+                    <input type="text" wire:model.live.debounce.300ms="search"
+                        placeholder="Search code (e.g. 834), name..."
+                        class="h-9 w-56 rounded-lg border border-gray-300 bg-white pl-8 pr-3 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white" />
+                </div>
 
                 <select wire:model.live="departmentId"
-                    class="h-9 rounded-lg border border-gray-300 bg-white px-2.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
+                    class="h-9 rounded-lg border border-gray-300 bg-white pl-3 pr-9 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
                     <option value="">All Departments</option>
                     @foreach ($departments as $dept)
                         <option value="{{ $dept->id }}">{{ $dept->name }}</option>
@@ -454,7 +460,7 @@
                 </select>
 
                 <select wire:model.live="blockId"
-                    class="h-9 rounded-lg border border-gray-300 bg-white px-2.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
+                    class="h-9 rounded-lg border border-gray-300 bg-white pl-3 pr-9 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
                     <option value="">All Blocks</option>
                     @foreach ($blocks as $block)
                         <option value="{{ $block->id }}">Block {{ $block->name }}</option>
@@ -462,7 +468,7 @@
                 </select>
 
                 <select wire:model.live="otFilter"
-                    class="h-9 rounded-lg border border-gray-300 bg-white px-2.5 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
+                    class="h-9 rounded-lg border border-gray-300 bg-white pl-3 pr-9 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
                     <option value="all">All Employees</option>
                     <option value="with_ot">With OT Only</option>
                     <option value="without_ot">Without OT Only</option>
@@ -681,7 +687,7 @@
                                         data-special="{{ $daysMeta[$d]['isSpecial'] ? '1' : '0' }}"
                                         data-block-sums='@json($cellBlocks ?? [])'
                                         title="{{ $cellDisplay ? $cellDisplay.' (Double-click for details/author)' : ($canEnterOt && $hasAssignedBlocks ? 'Click to enter hours • Double-click for details' : 'Double-click for details') }}"
-                                        class="cursor-pointer {{ $canEnterOt ? 'border-b border-gray-100 px-1 py-1 text-[11px] dark:border-white/5' : 'flex h-full min-h-[2.25rem] w-full items-center justify-center px-1.5 py-2 text-xs' }} leading-tight hover:bg-gray-100 dark:hover:bg-white/10">
+                                        class="cursor-pointer {{ $canEnterOt ? 'border-b border-dashed border-gray-200/70 px-1 py-1 text-[11px] dark:border-white/[0.06]' : 'flex h-full min-h-[2.25rem] w-full items-center justify-center px-1.5 py-2 text-xs' }} leading-tight transition-colors hover:bg-gray-100/80 dark:hover:bg-white/[0.06]">
                                         @if ($cellDisplay !== '')
                                             <span class="font-semibold text-primary-700 dark:text-primary-300">{{ $cellDisplay }}</span>
                                         @else
@@ -696,13 +702,14 @@
                                                 data-row="{{ $rowIndex }}"
                                                 data-col="{{ $d }}"
                                                 placeholder="+"
-                                                class="h-6 w-full border-0 bg-transparent px-1 text-center text-[11px] font-medium text-gray-900 placeholder-gray-300 focus:bg-primary-50 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary-500 dark:text-white dark:placeholder-gray-700 dark:focus:bg-primary-900/20" />
+                                                class="h-6 w-full border-0 bg-transparent px-1 text-center text-[11px] font-medium text-gray-900 placeholder-gray-300/80 focus:bg-primary-50/90 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary-500 dark:text-white dark:placeholder-gray-600/70 dark:focus:bg-primary-900/25" />
                                         @else
                                             <input type="text"
+                                                data-ot-cell
                                                 disabled
                                                 placeholder="—"
                                                 title="No OT blocks assigned to your account"
-                                                class="h-6 w-full cursor-not-allowed border-0 bg-gray-100/70 px-1 text-center text-[11px] text-gray-400 dark:bg-white/[0.02] dark:text-gray-600" />
+                                                class="h-6 w-full cursor-not-allowed border-0 bg-gray-100/60 px-1 text-center text-[11px] text-gray-400 dark:bg-white/[0.02] dark:text-gray-600" />
                                         @endif
                                     @endif
                                 </td>

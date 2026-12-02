@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.17.4] - 2026-12-02
+
+### Fixed & Changed
+- **Global Native `<select>` Arrow Alignment & OT Sheet Grid Polish (`theme.css`, `view-overtime-report.blade.php`)**:
+  - Styled all standalone `select:not(.fi-input-wrp select):not([multiple])` controls globally with `appearance: none`, a crisp SVG chevron, `background-position: right 0.75rem center`, `padding-right: 2.35rem`, and matching dark/light surfaces and focus rings.
+  - Excluded `[data-ot-cell]` inputs from the global standalone `input` pill border rule so OT Sheet daily cells render as clean, flat spreadsheet cells instead of dark oval boxes.
+  - Added a search icon inside the OT Sheet search input and refined cell dividers (`border-dashed`) for a cleaner grid look.
+
 ## [2.17.3] - 2026-12-02
 
 ### Fixed

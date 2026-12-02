@@ -581,15 +581,28 @@ a,
 
 /* Global Select / Dropdown Arrow Alignment & Right Padding */
 select.fi-select-input,
-.fi-select-input .fi-select-input-btn {
-    background-position: right 0.875rem center !important;
-    padding-right: 2.5rem !important;
+.fi-select-input .fi-select-input-btn,
+select:not(.fi-input-wrp select):not([multiple]) {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.65' d='m6 8 4 4 4-4'/%3E%3C/svg%3E") !important;
+    background-position: right 0.75rem center !important;
+    background-repeat: no-repeat !important;
+    background-size: 1.15rem 1.15rem !important;
+    padding-right: 2.35rem !important;
+}
+
+:is(.dark, :root.dark) select.fi-select-input,
+:is(.dark, :root.dark) .fi-select-input .fi-select-input-btn,
+:is(.dark, :root.dark) select:not(.fi-input-wrp select):not([multiple]) {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.65' d='m6 8 4 4 4-4'/%3E%3C/svg%3E") !important;
 }
 
 [dir="rtl"] select.fi-select-input,
-[dir="rtl"] .fi-select-input .fi-select-input-btn {
-    background-position: left 0.875rem center !important;
-    padding-left: 2.5rem !important;
+[dir="rtl"] .fi-select-input .fi-select-input-btn,
+[dir="rtl"] select:not(.fi-input-wrp select):not([multiple]) {
+    background-position: left 0.75rem center !important;
+    padding-left: 2.35rem !important;
     padding-right: 0.75rem !important;
 }
 
@@ -597,9 +610,10 @@ select.fi-select-input,
     inset-inline-end: 2.35rem !important;
 }
 
-/* Standalone inputs/textareas outside fi-input-wrp */
-input:not(.fi-input-wrp input):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
-textarea:not(.fi-input-wrp textarea) {
+/* Standalone inputs/textareas/selects outside fi-input-wrp */
+input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+textarea:not(.fi-input-wrp textarea),
+select:not(.fi-input-wrp select) {
     font-family: var(--font-sans) !important;
     border-radius: var(--radius-control) !important;
     border: 1px solid var(--surface-border) !important;
@@ -610,31 +624,33 @@ textarea:not(.fi-input-wrp textarea) {
     transition: all var(--duration-fast) var(--ease-spring) !important;
 }
 
-input:not(.fi-input-wrp input):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="py-"]):not([class*="pt-"]):not([class*="pb-"]):not([class*="p-"]),
+input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="py-"]):not([class*="pt-"]):not([class*="pb-"]):not([class*="p-"]),
 textarea:not(.fi-input-wrp textarea):not([class*="py-"]):not([class*="pt-"]):not([class*="pb-"]):not([class*="p-"]) {
     padding-top: 0.55rem !important;
     padding-bottom: 0.55rem !important;
 }
 
-input:not(.fi-input-wrp input):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="pl-"]):not([class*="px-"]):not([class*="ps-"]):not([class*="p-"]),
+input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="pl-"]):not([class*="px-"]):not([class*="ps-"]):not([class*="p-"]),
 textarea:not(.fi-input-wrp textarea):not([class*="pl-"]):not([class*="px-"]):not([class*="ps-"]):not([class*="p-"]) {
     padding-left: 0.875rem !important;
 }
 
-input:not(.fi-input-wrp input):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="pr-"]):not([class*="px-"]):not([class*="pe-"]):not([class*="p-"]),
+input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="pr-"]):not([class*="px-"]):not([class*="pe-"]):not([class*="p-"]),
 textarea:not(.fi-input-wrp textarea):not([class*="pr-"]):not([class*="px-"]):not([class*="pe-"]):not([class*="p-"]) {
     padding-right: 0.875rem !important;
 }
 
-:is(.dark, :root.dark) input:not(.fi-input-wrp input):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
-:is(.dark, :root.dark) textarea:not(.fi-input-wrp textarea) {
+:is(.dark, :root.dark) input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+:is(.dark, :root.dark) textarea:not(.fi-input-wrp textarea),
+:is(.dark, :root.dark) select:not(.fi-input-wrp select) {
     background-color: #0c101c !important;
     border-color: var(--surface-border) !important;
     color: var(--text-primary) !important;
 }
 
-input:not(.fi-input-wrp input):focus,
-textarea:not(.fi-input-wrp textarea):focus {
+input:not(.fi-input-wrp input):not([data-ot-cell]):focus,
+textarea:not(.fi-input-wrp textarea):focus,
+select:not(.fi-input-wrp select):focus {
     border-color: var(--brand-orange-500) !important;
     outline: none !important;
     box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16) !important;

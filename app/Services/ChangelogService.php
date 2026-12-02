@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.3';
+    public const CURRENT_VERSION = '2.17.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.4',
+                'date' => '2026-12-02',
+                'title' => 'Global Native Select Arrow Fix & Cleaner OT Sheet Grid UI',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Fixed dropdown chevron alignment on all native `<select>` controls globally and refined the OT Monthly Report grid to look like a clean, modern spreadsheet.',
+                'highlights' => [
+                    'Native Select Arrow Fix (`theme.css`): Applied `appearance: none`, a custom chevron SVG, `background-position: right 0.75rem center`, and `padding-right: 2.35rem` to all standalone `select:not(.fi-input-wrp select):not([multiple])` elements globally.',
+                    'Clean OT Sheet Grid (`theme.css`, `view-overtime-report.blade.php`): Excluded `[data-ot-cell]` inputs from the global rounded pill input border so OT grid cells render as flat, borderless spreadsheet cells; added a search icon to the OT Sheet search box and dashed cell dividers.',
+                ],
+            ],
             [
                 'version' => '2.17.3',
                 'date' => '2026-12-02',

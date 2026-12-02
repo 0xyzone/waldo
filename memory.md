@@ -950,8 +950,9 @@
 - **Backend (`ViewOvertimeReport`)**: Replaced `whereMonth`/`whereYear` + `pluck()->whereIn()` with `whereBetween` + `whereExists`; moved grid aggregations to lean `DB::table` queries (`getEntriesMap`, `getAdjustmentsMap`) and modal details to `getEditingCellEntries()` / `getAdjustmentModalEntries()`; memoized request lookups; defaulted `$perPage` to `25`; marked `saveInlineCell()` `#[Renderless]` returning `bool`.
 - **Frontend (`view-overtime-report.blade.php`)**: Replaced per-cell Alpine/Livewire listeners and input `wire:key`s with 5 delegated listeners on `<tbody>` (`contain: layout style`), added `25 / 50 / 100` `perPage` selector, and added `applyOptimisticCellUpdate()` so entered hours and row totals reflect at 0ms on blur/cell switch.
 
-### 92. Global Dropdown Arrow Padding Fix (v2.17.3)
-- **Change**: Updated `resources/css/filament/kamkaj/theme.css` to use `background-color: transparent !important` on `.fi-input-wrp select` (preserving Filament's SVG chevron), set `background-position: right 0.875rem center !important` and `padding-right: 2.5rem !important` on `select.fi-select-input` and `.fi-select-input .fi-select-input-btn`, and shifted `.fi-select-input-value-remove-btn` to `inset-inline-end: 2.35rem !important`.
+### 92. Global Dropdown Arrow Padding Fix & OT Sheet Grid UI Polish (v2.17.3 - v2.17.4)
+- **Global Selects (`theme.css`)**: Used `background-color: transparent !important` on `.fi-input-wrp select`, set `background-position: right 0.75rem center !important` + `padding-right: 2.35rem !important` on `select.fi-select-input`, `.fi-select-input .fi-select-input-btn`, and standalone `select:not(.fi-input-wrp select):not([multiple])` (with `appearance: none` + custom SVG chevron), and shifted `.fi-select-input-value-remove-btn` to `inset-inline-end: 2.35rem !important`.
+- **OT Sheet Grid (`theme.css`, `view-overtime-report.blade.php`)**: Excluded `[data-ot-cell]` from global standalone `input` pill borders so daily OT cells render flat and clean, added a search icon to the filter search box, and refined cell dividers.
 
 
 
