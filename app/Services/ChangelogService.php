@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.1';
+    public const CURRENT_VERSION = '2.17.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.2',
+                'date' => '2026-12-02',
+                'title' => 'Instant Optimistic UI Updates for Inline OT Cell Entry',
+                'type' => 'micro',
+                'badge' => 'Performance',
+                'badge_color' => 'info',
+                'description' => 'Made inline OT hour entry reflect immediately in the cell display and row totals on blur/cell switch without waiting for a Livewire round-trip.',
+                'highlights' => [
+                    'Non-Blocking Save (`ViewOvertimeReport::saveInlineCell`): Marked `#[Renderless]` returning `bool`, eliminating full-grid HTML re-renders and DOM morphs on every cell entry (automatically refreshing only if a save fails).',
+                    '0ms Optimistic Cell & Total Updates (`view-overtime-report.blade.php`): Added `applyOptimisticCellUpdate()` to immediately update the cell block badge (`data-block-sums`), `Normal (×1.5)` / `Special (×2)`, and `Total` columns on blur/Enter, and fixed `Enter` event bubbling on delegated grid listeners.',
+                ],
+            ],
             [
                 'version' => '2.17.1',
                 'date' => '2026-12-02',

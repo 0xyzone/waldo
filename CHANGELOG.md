@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.17.2] - 2026-12-02
+
+### Changed
+- **Instant Optimistic UI for Inline OT Entry (`ViewOvertimeReport.php`, `view-overtime-report.blade.php`)**:
+  - Marked `ViewOvertimeReport::saveInlineCell()` as `#[Renderless]` returning `bool`, preventing full-grid Livewire re-renders and DOM morphs during rapid cell-to-cell entry.
+  - Added `applyOptimisticCellUpdate()` to immediately update the cell's block display (`data-block-sums`) and the row's `Normal (×1.5)` / `Special (×2)` and `Total` cells on blur or cell switch (refreshing only if the background save returns `false` or errors), and enabled `bubbles: true` on delegated `Enter` change events.
+
 ## [2.17.1] - 2026-12-02
 
 ### Changed

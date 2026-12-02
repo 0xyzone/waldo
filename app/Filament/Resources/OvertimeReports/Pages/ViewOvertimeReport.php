@@ -253,16 +253,17 @@ class ViewOvertimeReport extends ViewRecord
         return $user->isEmployeeExcludedFromOt($employeeCode);
     }
 
-    public function saveInlineCell(string $employeeCode, int $day, string $value, ?int $blockId = null): void
+    #[Renderless]
+    public function saveInlineCell(string $employeeCode, int $day, string $value, ?int $blockId = null): bool
     {
         $targetBlockId = $blockId ?: $this->activeBlockId;
         if (! $this->canEnterOtValues() || ! $this->canAccessBlock($targetBlockId) || $this->isEmployeeExcluded($employeeCode)) {
-            return;
+            return false;
         }
 
         $trimmed = trim($value);
         if ($trimmed === '' || (float) $trimmed <= 0) {
-            return;
+            return false;
         }
 
         $hours = min(24.0, (float) $trimmed);
@@ -274,6 +275,8 @@ class ViewOvertimeReport extends ViewRecord
             'ot_block_id' => $targetBlockId,
             'hours' => $hours,
         ]);
+
+        return true;
     }
 
     public function updatedSearch(): void

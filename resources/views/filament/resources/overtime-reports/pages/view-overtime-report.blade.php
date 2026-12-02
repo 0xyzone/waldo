@@ -145,6 +145,58 @@
                         this.switchedTimer = setTimeout(() => { this.switchedBanner = ''; }, 1400);
                     }
                 },
+                formatCellHours(val) {
+                    const num = Number(val);
+                    if (!Number.isFinite(num)) return '0';
+                    return num.toFixed(2).replace(/\.?0+$/, '');
+                },
+                applyOptimisticCellUpdate(inputEl, blockId, hours) {
+                    const td = inputEl.closest('td');
+                    const displayEl = td?.querySelector('[data-ot-cell-display]');
+                    if (displayEl) {
+                        let sums = {};
+                        try {
+                            sums = JSON.parse(displayEl.dataset.blockSums || '{}');
+                            if (!sums || typeof sums !== 'object' || Array.isArray(sums)) sums = {};
+                        } catch (_) {
+                            sums = {};
+                        }
+                        const blockName = String(this.blockNames[blockId] || '?');
+                        sums[blockName] = Number(sums[blockName] || 0) + hours;
+                        displayEl.dataset.blockSums = JSON.stringify(sums);
+
+                        const parts = Object.entries(sums).map(([b, sum]) => `${b}${this.formatCellHours(sum)}`);
+                        const cellText = parts.join(', ');
+                        displayEl.innerHTML = '';
+                        const span = document.createElement('span');
+                        if (cellText !== '') {
+                            span.className = 'font-semibold text-primary-700 dark:text-primary-300';
+                            span.textContent = cellText;
+                            displayEl.title = `${cellText} (Double-click for details/author)`;
+                        } else {
+                            span.className = 'text-gray-300 dark:text-gray-700';
+                            span.textContent = '—';
+                        }
+                        displayEl.appendChild(span);
+                    }
+
+                    const tr = inputEl.closest('tr[data-emp-code]');
+                    if (tr) {
+                        const isSpecial = displayEl?.dataset.special === '1';
+                        const netEl = tr.querySelector(isSpecial ? 'td[data-ot-special]' : 'td[data-ot-normal]');
+                        if (netEl) {
+                            const nextNet = Number(netEl.dataset.val || 0) + hours;
+                            netEl.dataset.val = String(nextNet);
+                            netEl.textContent = nextNet.toFixed(2);
+                        }
+                        const totalEl = tr.querySelector('td[data-ot-total]');
+                        if (totalEl) {
+                            const nextTotal = Number(totalEl.dataset.val || 0) + hours;
+                            totalEl.dataset.val = String(nextTotal);
+                            totalEl.textContent = nextTotal.toFixed(2);
+                        }
+                    }
+                },
                 saveCell(el, empCode, day) {
                     const val = (el.value || '').trim();
                     if (val === '') return;
@@ -153,8 +205,23 @@
                         el.value = '';
                         return;
                     }
+                    const parsed = parseFloat(val);
+                    if (!Number.isFinite(parsed) || parsed <= 0) {
+                        el.value = '';
+                        return;
+                    }
+                    const hours = Math.min(24.0, parsed);
                     el.value = '';
-                    this.$wire.saveInlineCell(empCode, day, val, blockId);
+                    this.applyOptimisticCellUpdate(el, blockId, hours);
+                    this.$wire.saveInlineCell(empCode, day, val, blockId)
+                        .then((ok) => {
+                            if (ok === false) {
+                                this.$wire.$refresh();
+                            }
+                        })
+                        .catch(() => {
+                            this.$wire.$refresh();
+                        });
                 },
                 handleGridClick(e) {
                     const displayEl = e.target.closest('[data-ot-cell-display]');
@@ -224,7 +291,7 @@
                         this.scrollCellIntoView(target);
                         target.select();
                     } else if (e.key === 'Enter' && e.target) {
-                        e.target.dispatchEvent(new Event('change'));
+                        e.target.dispatchEvent(new Event('change', { bubbles: true }));
                     }
                 },
                 scrollCellIntoView(el) {
@@ -611,6 +678,8 @@
                                 <td class="border-r border-gray-200 p-0 text-center {{ $canEnterOt ? 'align-top' : 'align-middle' }} dark:border-white/10 {{ $tdBg }}">
                                     <div data-ot-cell-display
                                         data-day="{{ $d }}"
+                                        data-special="{{ $daysMeta[$d]['isSpecial'] ? '1' : '0' }}"
+                                        data-block-sums='@json($cellBlocks ?? [])'
                                         title="{{ $cellDisplay ? $cellDisplay.' (Double-click for details/author)' : ($canEnterOt && $hasAssignedBlocks ? 'Click to enter hours • Double-click for details' : 'Double-click for details') }}"
                                         class="cursor-pointer {{ $canEnterOt ? 'border-b border-gray-100 px-1 py-1 text-[11px] dark:border-white/5' : 'flex h-full min-h-[2.25rem] w-full items-center justify-center px-1.5 py-2 text-xs' }} leading-tight hover:bg-gray-100 dark:hover:bg-white/10">
                                         @if ($cellDisplay !== '')
@@ -647,7 +716,7 @@
                                     <span class="ml-0.5 text-[9.5px] opacity-75">({{ $normalCount }})</span>
                                 @endif
                             </td>
-                            <td class="{{ $stickyNormalNetClass }} z-10 border-r border-gray-200 bg-[#eff6ff] px-2 py-1.5 text-right font-medium dark:border-white/10 dark:bg-[#152036]">{{ number_format($netNormal, 2) }}</td>
+                            <td data-ot-normal data-val="{{ $netNormal }}" class="{{ $stickyNormalNetClass }} z-10 border-r border-gray-200 bg-[#eff6ff] px-2 py-1.5 text-right font-medium dark:border-white/10 dark:bg-[#152036]">{{ number_format($netNormal, 2) }}</td>
                             <td data-ot-adj="special"
                                 data-ot-adj-click="{{ $canEnterOt ? '1' : '0' }}"
                                 title="{{ $specialCount ? "{$specialCount} Special OT adjustment(s) • ".($canEnterOt ? 'Click to add/manage' : 'Double-click to view') : ($canEnterOt ? 'Click to add Special OT adjustment' : 'No Special OT adjustments') }}"
@@ -657,8 +726,8 @@
                                     <span class="ml-0.5 text-[9.5px] opacity-75">({{ $specialCount }})</span>
                                 @endif
                             </td>
-                            <td class="{{ $stickySpecialNetClass }} z-10 border-r border-gray-200 bg-[#fffbeb] px-2 py-1.5 text-right font-medium text-amber-700 dark:border-white/10 dark:bg-[#221c15] dark:text-amber-300">{{ number_format($netSpecial, 2) }}</td>
-                            <td class="{{ $stickyTotalClass }} z-10 bg-gray-50 px-2 py-1.5 text-right font-bold dark:bg-[#18202f]">{{ number_format($grandTotal, 2) }}</td>
+                            <td data-ot-special data-val="{{ $netSpecial }}" class="{{ $stickySpecialNetClass }} z-10 border-r border-gray-200 bg-[#fffbeb] px-2 py-1.5 text-right font-medium text-amber-700 dark:border-white/10 dark:bg-[#221c15] dark:text-amber-300">{{ number_format($netSpecial, 2) }}</td>
+                            <td data-ot-total data-val="{{ $grandTotal }}" class="{{ $stickyTotalClass }} z-10 bg-gray-50 px-2 py-1.5 text-right font-bold dark:bg-[#18202f]">{{ number_format($grandTotal, 2) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
