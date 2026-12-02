@@ -274,6 +274,7 @@ class ViewOvertimeReport extends ViewRecord
                 ->label('Download Excel')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success')
+                ->visible(fn (): bool => $this->currentUser()?->hasRole(['super_admin', 'HR', 'Finance']) ?? false)
                 ->button(),
         ];
     }
