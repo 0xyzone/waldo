@@ -573,10 +573,28 @@ a,
 .fi-input-wrp input,
 .fi-input-wrp textarea,
 .fi-input-wrp select {
-    background: transparent !important;
+    background-color: transparent !important;
     border: none !important;
     box-shadow: none !important;
     outline: none !important;
+}
+
+/* Global Select / Dropdown Arrow Alignment & Right Padding */
+select.fi-select-input,
+.fi-select-input .fi-select-input-btn {
+    background-position: right 0.875rem center !important;
+    padding-right: 2.5rem !important;
+}
+
+[dir="rtl"] select.fi-select-input,
+[dir="rtl"] .fi-select-input .fi-select-input-btn {
+    background-position: left 0.875rem center !important;
+    padding-left: 2.5rem !important;
+    padding-right: 0.75rem !important;
+}
+
+.fi-select-input .fi-select-input-value-remove-btn {
+    inset-inline-end: 2.35rem !important;
 }
 
 /* Standalone inputs/textareas outside fi-input-wrp */

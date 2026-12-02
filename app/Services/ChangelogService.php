@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.2';
+    public const CURRENT_VERSION = '2.17.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.3',
+                'date' => '2026-12-02',
+                'title' => 'Global Dropdown Arrow Padding & Alignment Fix',
+                'type' => 'micro',
+                'badge' => 'UI Fix',
+                'badge_color' => 'info',
+                'description' => 'Fixed dropdown chevron arrow positioning and right padding across all Filament select fields globally.',
+                'highlights' => [
+                    'Select Arrow Spacing (`theme.css`): Switched `.fi-input-wrp select` from `background: transparent` to `background-color: transparent` so Filament\'s chevron SVG is preserved, set `background-position: right 0.875rem center` and `padding-right: 2.5rem` on `select.fi-select-input` and `.fi-select-input-btn` (plus RTL support), and shifted `.fi-select-input-value-remove-btn` to `inset-inline-end: 2.35rem`.',
+                ],
+            ],
             [
                 'version' => '2.17.2',
                 'date' => '2026-12-02',

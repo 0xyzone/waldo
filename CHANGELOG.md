@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.17.3] - 2026-12-02
+
+### Fixed
+- **Global Dropdown Arrow Alignment (`theme.css`)**:
+  - Replaced `background: transparent !important` with `background-color: transparent !important` on `.fi-input-wrp select` so Filament's dropdown chevron `background-image` is not stripped.
+  - Set `background-position: right 0.875rem center !important` and `padding-right: 2.5rem !important` on `select.fi-select-input` and `.fi-select-input .fi-select-input-btn` (with RTL mirror), and adjusted `.fi-select-input-value-remove-btn` to `inset-inline-end: 2.35rem !important`.
+
 ## [2.17.2] - 2026-12-02
 
 ### Changed
