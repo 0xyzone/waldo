@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.16.4';
+    public const CURRENT_VERSION = '2.17.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.0',
+                'date' => '2026-12-02',
+                'title' => 'Per-User Other OT Blocks Visibility Toggle in OT Settings',
+                'type' => 'minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'description' => 'Added a per-user toggle in OT Settings to control whether a selected user can view OT data from unassigned blocks on the OT Monthly Report view page.',
+                'highlights' => [
+                    'Migration & User Model (`2026_12_02_225543_add_can_view_other_ot_blocks_to_users_table.php`, `User`): Added `can_view_other_ot_blocks` boolean column (default `true`) and `User::canViewOtherOtBlocks()` helper (Super Admins always bypass).',
+                    'OT Settings UI (`ManageOtSettings`, `manage-ot-settings.blade.php`): Added the `Allow Viewing Other Blocks Data in OT Report` toggle, persisted on Save / reset on Clear, included restricted users in the Configured User Exclusions list, and added an `Other Blocks: Hidden` badge.',
+                    'OT Report View Enforcement (`ViewOvertimeReport`): When disabled for the current user, `getBlocks()`, `getEmployeesData()` (`blockId` and `otFilter`), `getEntriesMap()`, and `getAdjustmentsMap()` restrict visible blocks, entries, adjustments, and totals strictly to the user\'s assigned OT blocks.',
+                ],
+            ],
             [
                 'version' => '2.16.4',
                 'date' => '2026-12-02',

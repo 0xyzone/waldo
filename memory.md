@@ -940,6 +940,11 @@
 ### 89. Type-Safe Auth Helper in ViewOvertimeReport (v2.16.4)
 - **Change**: Added `ViewOvertimeReport::currentUser(): ?User` (`Auth::user() instanceof User`) and replaced `auth()->user()` / `auth()->id()` calls with `$this->currentUser()` and `Auth::id()` to eliminate Intelephense `Undefined method 'user'` diagnostics.
 
+### 90. Per-User Other OT Blocks Visibility Toggle (v2.17.0)
+- **Schema & Model (`2026_12_02_225543_add_can_view_other_ot_blocks_to_users_table.php`, `User`)**: Added `users.can_view_other_ot_blocks` (default `true`) and `User::canViewOtherOtBlocks()` (`super_admin` always `true`).
+- **OT Settings (`ManageOtSettings`, `manage-ot-settings.blade.php`)**: Added **Allow Viewing Other Blocks Data in OT Report** toggle, synced on `save()`/`loadUserExclusions()`/`clearUserExclusions()`, included `can_view_other_ot_blocks = false` users in `getConfiguredExclusionsProperty()`, and rendered `Other Blocks: Hidden` badge.
+- **OT Report View (`ViewOvertimeReport`)**: Scoped `getBlocks()`, `getEmployeesData()` (`blockId`, `otFilter`), `getEntriesMap()`, and `getAdjustmentsMap()` to `getVisibleBlockIdsForReport()` (assigned blocks only) when `! $this->canViewOtherBlocks()`.
+
 
 
 

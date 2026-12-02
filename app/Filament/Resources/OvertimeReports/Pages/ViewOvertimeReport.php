@@ -110,6 +110,27 @@ class ViewOvertimeReport extends ViewRecord
         return OtBlock::userCanAccess($this->currentUser(), $blockId, $requireActive);
     }
 
+    public function canViewOtherBlocks(): bool
+    {
+        return $this->currentUser()?->canViewOtherOtBlocks() ?? false;
+    }
+
+    /**
+     * Block IDs visible in OT Report data queries, or null when unrestricted.
+     *
+     * @return list<int>|null
+     */
+    protected function getVisibleBlockIdsForReport(): ?array
+    {
+        if ($this->canViewOtherBlocks()) {
+            return null;
+        }
+
+        $this->cachedAssignedBlockIdsAll ??= OtBlock::accessibleIdsFor($this->currentUser(), requireActive: false);
+
+        return $this->cachedAssignedBlockIdsAll;
+    }
+
     public function canRemoveEntryRecord(?int $createdByUserId, ?int $blockId, ?string $employeeCode): bool
     {
         $user = $this->currentUser();
@@ -295,6 +316,10 @@ class ViewOvertimeReport extends ViewRecord
 
     public function getBlocks(): Collection
     {
+        if (! $this->canViewOtherBlocks()) {
+            return $this->getAccessibleBlocks();
+        }
+
         return OtBlock::where('is_active', true)->orderBy('sort_order')->get();
     }
 
@@ -338,30 +363,41 @@ class ViewOvertimeReport extends ViewRecord
             $query->where('department_id', (int) $this->departmentId);
         }
 
+        $visibleBlockIds = $this->getVisibleBlockIdsForReport();
+
         if (filled($this->blockId)) {
-            $empCodesWithBlock = OvertimeEntry::whereMonth('ot_date', $this->record->month)
-                ->whereYear('ot_date', $this->record->year)
-                ->where('ot_block_id', (int) $this->blockId)
-                ->distinct()
-                ->pluck('employee_id');
+            $selectedBlockId = (int) $this->blockId;
+            if ($visibleBlockIds !== null && ! in_array($selectedBlockId, $visibleBlockIds, true)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $empCodesWithBlock = OvertimeEntry::whereMonth('ot_date', $this->record->month)
+                    ->whereYear('ot_date', $this->record->year)
+                    ->where('ot_block_id', $selectedBlockId)
+                    ->distinct()
+                    ->pluck('employee_id');
 
-            $empCodesWithAdjBlock = OvertimeAdjustment::where('overtime_report_id', $this->record->id)
-                ->where('ot_block_id', (int) $this->blockId)
-                ->distinct()
-                ->pluck('employee_id');
+                $empCodesWithAdjBlock = OvertimeAdjustment::where('overtime_report_id', $this->record->id)
+                    ->where('ot_block_id', $selectedBlockId)
+                    ->distinct()
+                    ->pluck('employee_id');
 
-            $query->whereIn('employee_code', $empCodesWithBlock->merge($empCodesWithAdjBlock)->unique()->toArray());
+                $query->whereIn('employee_code', $empCodesWithBlock->merge($empCodesWithAdjBlock)->unique()->toArray());
+            }
         }
 
         if ($this->otFilter !== 'all') {
-            $empCodesWithOt = OvertimeEntry::whereMonth('ot_date', $this->record->month)
-                ->whereYear('ot_date', $this->record->year)
-                ->distinct()
-                ->pluck('employee_id');
+            $otEntryQuery = OvertimeEntry::whereMonth('ot_date', $this->record->month)
+                ->whereYear('ot_date', $this->record->year);
 
-            $empCodesWithAdj = OvertimeAdjustment::where('overtime_report_id', $this->record->id)
-                ->distinct()
-                ->pluck('employee_id');
+            $otAdjQuery = OvertimeAdjustment::where('overtime_report_id', $this->record->id);
+
+            if ($visibleBlockIds !== null) {
+                $otEntryQuery->whereIn('ot_block_id', $visibleBlockIds);
+                $otAdjQuery->whereIn('ot_block_id', $visibleBlockIds);
+            }
+
+            $empCodesWithOt = $otEntryQuery->distinct()->pluck('employee_id');
+            $empCodesWithAdj = $otAdjQuery->distinct()->pluck('employee_id');
 
             $mergedOtCodes = $empCodesWithOt->merge($empCodesWithAdj)->unique()->toArray();
 
@@ -395,11 +431,18 @@ class ViewOvertimeReport extends ViewRecord
             return [];
         }
 
-        $entries = OvertimeEntry::with(['block:id,name', 'creator:id,name'])
+        $visibleBlockIds = $this->getVisibleBlockIdsForReport();
+
+        $entriesQuery = OvertimeEntry::with(['block:id,name', 'creator:id,name'])
             ->whereMonth('ot_date', $this->record->month)
             ->whereYear('ot_date', $this->record->year)
-            ->whereIn('employee_id', $employeeCodes)
-            ->get();
+            ->whereIn('employee_id', $employeeCodes);
+
+        if ($visibleBlockIds !== null) {
+            $entriesQuery->whereIn('ot_block_id', $visibleBlockIds);
+        }
+
+        $entries = $entriesQuery->get();
 
         $map = [];
         foreach ($entries as $entry) {
@@ -426,9 +469,17 @@ class ViewOvertimeReport extends ViewRecord
             return [];
         }
 
-        $adjustments = OvertimeAdjustment::with(['block:id,name', 'creator:id,name'])
+        $visibleBlockIds = $this->getVisibleBlockIdsForReport();
+
+        $adjustmentsQuery = OvertimeAdjustment::with(['block:id,name', 'creator:id,name'])
             ->where('overtime_report_id', $this->record->id)
-            ->whereIn('employee_id', $employeeCodes)
+            ->whereIn('employee_id', $employeeCodes);
+
+        if ($visibleBlockIds !== null) {
+            $adjustmentsQuery->whereIn('ot_block_id', $visibleBlockIds);
+        }
+
+        $adjustments = $adjustmentsQuery
             ->orderBy('adjustment_date', 'desc')
             ->orderBy('id', 'desc')
             ->get();

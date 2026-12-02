@@ -45,6 +45,11 @@
                                             Blocks: {{ $configuredUser->assignedOtBlocks->pluck('name')->join(', ') }}
                                         </span>
                                     @endif
+                                    @if (! ($configuredUser->can_view_other_ot_blocks ?? true))
+                                        <span class="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                            Other Blocks: Hidden
+                                        </span>
+                                    @endif
                                 </div>
 
                                 @if ($configuredUser->otExcludedDepartments->isNotEmpty())

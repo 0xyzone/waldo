@@ -21,7 +21,7 @@ use Laravel\Sanctum\HasApiTokens;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'username', 'email', 'phone', 'avatar_url', 'password', 'must_change_password', 'is_active', 'read_receipts_enabled', 'online_status_enabled', 'last_active_at'])]
+#[Fillable(['name', 'username', 'email', 'phone', 'avatar_url', 'password', 'must_change_password', 'is_active', 'can_view_other_ot_blocks', 'read_receipts_enabled', 'online_status_enabled', 'last_active_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerifyEmail
 {
@@ -90,6 +90,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
             'password' => 'hashed',
             'must_change_password' => 'boolean',
             'is_active' => 'boolean',
+            'can_view_other_ot_blocks' => 'boolean',
             'read_receipts_enabled' => 'boolean',
             'online_status_enabled' => 'boolean',
             'last_active_at' => 'datetime',
@@ -186,6 +187,18 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function assignedOtBlocks(): BelongsToMany
     {
         return $this->belongsToMany(OtBlock::class, 'ot_block_user')->withTimestamps();
+    }
+
+    /**
+     * Whether this user can view OT entries, adjustments, and totals from unassigned blocks in the OT Report view.
+     */
+    public function canViewOtherOtBlocks(): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        return (bool) ($this->can_view_other_ot_blocks ?? true);
     }
 
     public function otExcludedEmployees(): BelongsToMany

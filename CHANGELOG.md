@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.17.0] - 2026-12-02
+
+### Added
+- **Per-User Other OT Blocks Visibility Toggle (`ManageOtSettings`, `ViewOvertimeReport`, `User`)**:
+  - **Database & Model (`2026_12_02_225543_add_can_view_other_ot_blocks_to_users_table.php`, `User.php`)**: Added `can_view_other_ot_blocks` boolean column (default `true`) and `User::canViewOtherOtBlocks()` (`super_admin` always returns `true`).
+  - **OT Settings (`ManageOtSettings.php`, `manage-ot-settings.blade.php`)**: Added the **Allow Viewing Other Blocks Data in OT Report** toggle for the selected user, saved/loaded/cleared alongside exclusions, and displayed an `Other Blocks: Hidden` badge in the Configured User Exclusions list.
+  - **OT Report View (`ViewOvertimeReport.php`)**: When disabled for the current user, scoped the Block filter dropdown (`getBlocks()`), `blockId` / `otFilter` employee filtering (`getEmployeesData()`), daily entries (`getEntriesMap()`), and adjustments (`getAdjustmentsMap()`) strictly to the user's assigned OT blocks.
+
 ## [2.16.4] - 2026-12-02
 
 ### Changed
