@@ -156,6 +156,58 @@
                     el.value = '';
                     this.$wire.saveInlineCell(empCode, day, val, blockId);
                 },
+                handleGridClick(e) {
+                    const displayEl = e.target.closest('[data-ot-cell-display]');
+                    if (displayEl) {
+                        displayEl.nextElementSibling?.focus();
+                        return;
+                    }
+                    const adjEl = e.target.closest('[data-ot-adj][data-ot-adj-click="1"]');
+                    if (adjEl) {
+                        const tr = adjEl.closest('tr[data-emp-code]');
+                        if (tr) {
+                            this.$wire.openAdjustment(tr.dataset.empCode, tr.dataset.empName || '', adjEl.dataset.otAdj);
+                        }
+                    }
+                },
+                handleGridDblClick(e) {
+                    const displayEl = e.target.closest('[data-ot-cell-display]');
+                    if (displayEl) {
+                        const tr = displayEl.closest('tr[data-emp-code]');
+                        if (tr) {
+                            this.$wire.openCell(tr.dataset.empCode, tr.dataset.empName || '', Number(displayEl.dataset.day));
+                        }
+                        return;
+                    }
+                    const adjEl = e.target.closest('[data-ot-adj][data-ot-adj-click="0"]');
+                    if (adjEl) {
+                        const tr = adjEl.closest('tr[data-emp-code]');
+                        if (tr) {
+                            this.$wire.openAdjustment(tr.dataset.empCode, tr.dataset.empName || '', adjEl.dataset.otAdj);
+                        }
+                    }
+                },
+                handleGridInput(e) {
+                    const input = e.target.closest('input[data-ot-cell]');
+                    if (!input) return;
+                    const sanitized = input.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+                    if (input.value !== sanitized) {
+                        input.value = sanitized;
+                    }
+                },
+                handleGridKeydown(e) {
+                    const input = e.target.closest('input[data-ot-cell]');
+                    if (!input) return;
+                    this.moveCell(e, Number(input.dataset.row), Number(input.dataset.col));
+                },
+                handleGridChange(e) {
+                    const input = e.target.closest('input[data-ot-cell]');
+                    if (!input) return;
+                    const tr = input.closest('tr[data-emp-code]');
+                    if (tr) {
+                        this.saveCell(input, tr.dataset.empCode, Number(input.dataset.col));
+                    }
+                },
                 formatHotkey(val) {
                     if (!val) return '';
                     return window.WaldoOtHotkeys ? window.WaldoOtHotkeys.formatLabel(val) : String(val).toUpperCase();
@@ -516,44 +568,40 @@
                         <th class="{{ $stickyTotalClass }} z-40 bg-gray-100 px-2 py-2 text-right font-bold dark:bg-gray-800">Total</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                <tbody class="divide-y divide-gray-100 dark:divide-white/5"
+                    style="contain: layout style;"
+                    x-on:click="handleGridClick($event)"
+                    x-on:dblclick="handleGridDblClick($event)"
+                    x-on:input="handleGridInput($event)"
+                    x-on:keydown="handleGridKeydown($event)"
+                    x-on:change="handleGridChange($event)">
                     @foreach ($employees as $rowIndex => $emp)
                         @php
-                            $empEntries = $entriesMap[$emp->employee_code] ?? [];
-                            $normalTotal = 0.0;
-                            $specialTotal = 0.0;
-                            foreach ($empEntries as $dayItems) {
-                                foreach ($dayItems as $item) {
-                                    if ($item['is_special_ot']) {
-                                        $specialTotal += $item['hours'];
-                                    } else {
-                                        $normalTotal += $item['hours'];
-                                    }
-                                }
-                            }
-                            $adj = $adjustmentsMap[$emp->employee_code] ?? ['normal' => 0.0, 'special' => 0.0, 'normal_entries' => [], 'special_entries' => []];
+                            $empEntries = $entriesMap[$emp->employee_code] ?? ['normal' => 0.0, 'special' => 0.0, 'days' => []];
+                            $normalTotal = $empEntries['normal'];
+                            $specialTotal = $empEntries['special'];
+                            $empDays = $empEntries['days'];
+                            $adj = $adjustmentsMap[$emp->employee_code] ?? ['normal' => 0.0, 'special' => 0.0, 'normal_count' => 0, 'special_count' => 0];
                             $netNormal = $normalTotal + $adj['normal'];
                             $netSpecial = $specialTotal + $adj['special'];
                             $grandTotal = $netNormal + $netSpecial;
-                            $normalCount = count($adj['normal_entries']);
-                            $specialCount = count($adj['special_entries']);
+                            $normalCount = $adj['normal_count'];
+                            $specialCount = $adj['special_count'];
                         @endphp
-                        <tr wire:key="emp-{{ $emp->employee_code }}" class="hover:bg-gray-50/70 dark:hover:bg-white/5">
+                        <tr wire:key="emp-{{ $emp->employee_code }}"
+                            data-emp-code="{{ $emp->employee_code }}"
+                            data-emp-name="{{ $emp->name }}"
+                            class="hover:bg-gray-50/70 dark:hover:bg-white/5">
                             <td class="sticky left-0 z-10 border-r border-gray-200 bg-slate-50 px-2.5 py-1.5 font-mono text-slate-800 dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-200">{{ $emp->employee_code }}</td>
                             <td class="sticky left-[90px] z-10 border-r border-gray-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-900 dark:border-white/10 dark:bg-slate-800/80 dark:text-white">{{ $emp->name }}</td>
                             <td class="border-r border-gray-200 bg-slate-50/70 px-2.5 py-1.5 text-slate-700 dark:border-white/10 dark:bg-slate-800/50 dark:text-slate-300">{{ $emp->department?->name ?? '—' }}</td>
                             @for ($d = 1; $d <= $daysInMonth; $d++)
                                 @php
-                                    $cellItems = $empEntries[$d] ?? [];
+                                    $cellBlocks = $empDays[$d] ?? null;
                                     $cellDisplay = '';
-                                    if (! empty($cellItems)) {
-                                        $blockSums = [];
-                                        foreach ($cellItems as $item) {
-                                            $bName = $item['block'];
-                                            $blockSums[$bName] = ($blockSums[$bName] ?? 0.0) + $item['hours'];
-                                        }
+                                    if ($cellBlocks !== null) {
                                         $parts = [];
-                                        foreach ($blockSums as $bName => $sum) {
+                                        foreach ($cellBlocks as $bName => $sum) {
                                             $parts[] = $bName.rtrim(rtrim(number_format((float) $sum, 2), '0'), '.');
                                         }
                                         $cellDisplay = implode(', ', $parts);
@@ -561,8 +609,8 @@
                                     $tdBg = $daysMeta[$d]['tdClass'];
                                 @endphp
                                 <td class="border-r border-gray-200 p-0 text-center {{ $canEnterOt ? 'align-top' : 'align-middle' }} dark:border-white/10 {{ $tdBg }}">
-                                    <div @if ($canEnterOt && $hasAssignedBlocks) x-on:click="$el.nextElementSibling?.focus()" @endif
-                                        wire:dblclick="openCell('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', {{ $d }})"
+                                    <div data-ot-cell-display
+                                        data-day="{{ $d }}"
                                         title="{{ $cellDisplay ? $cellDisplay.' (Double-click for details/author)' : ($canEnterOt && $hasAssignedBlocks ? 'Click to enter hours • Double-click for details' : 'Double-click for details') }}"
                                         class="cursor-pointer {{ $canEnterOt ? 'border-b border-gray-100 px-1 py-1 text-[11px] dark:border-white/5' : 'flex h-full min-h-[2.25rem] w-full items-center justify-center px-1.5 py-2 text-xs' }} leading-tight hover:bg-gray-100 dark:hover:bg-white/10">
                                         @if ($cellDisplay !== '')
@@ -574,19 +622,14 @@
                                     @if ($canEnterOt)
                                         @if ($hasAssignedBlocks)
                                             <input type="text"
-                                                wire:key="cell-input-{{ $emp->employee_code }}-{{ $d }}"
                                                 inputmode="decimal"
                                                 data-ot-cell
                                                 data-row="{{ $rowIndex }}"
                                                 data-col="{{ $d }}"
-                                                x-on:input="$el.value = $el.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')"
-                                                x-on:keydown="moveCell($event, {{ $rowIndex }}, {{ $d }})"
-                                                x-on:change="saveCell($el, '{{ $emp->employee_code }}', {{ $d }})"
                                                 placeholder="+"
                                                 class="h-6 w-full border-0 bg-transparent px-1 text-center text-[11px] font-medium text-gray-900 placeholder-gray-300 focus:bg-primary-50 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary-500 dark:text-white dark:placeholder-gray-700 dark:focus:bg-primary-900/20" />
                                         @else
                                             <input type="text"
-                                                wire:key="cell-input-disabled-{{ $emp->employee_code }}-{{ $d }}"
                                                 disabled
                                                 placeholder="—"
                                                 title="No OT blocks assigned to your account"
@@ -595,7 +638,8 @@
                                     @endif
                                 </td>
                             @endfor
-                            <td @if ($canEnterOt) wire:click="openAdjustment('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', 'normal')" @else wire:dblclick="openAdjustment('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', 'normal')" @endif
+                            <td data-ot-adj="normal"
+                                data-ot-adj-click="{{ $canEnterOt ? '1' : '0' }}"
                                 title="{{ $normalCount ? "{$normalCount} Normal OT adjustment(s) • ".($canEnterOt ? 'Click to add/manage' : 'Double-click to view') : ($canEnterOt ? 'Click to add Normal OT adjustment' : 'No Normal OT adjustments') }}"
                                 class="{{ $stickyEdgeRightClass }} z-10 cursor-pointer border-r border-gray-200 bg-[#f6faff] px-2 py-1.5 text-right font-medium hover:bg-blue-100 dark:border-white/10 dark:bg-[#131b2c] dark:hover:bg-blue-950 {{ $adj['normal'] != 0 ? 'text-blue-700 dark:text-blue-300' : 'text-gray-400' }}">
                                 {{ $adj['normal'] != 0 ? ($adj['normal'] > 0 ? '+' : '').number_format($adj['normal'], 2) : '0.00' }}
@@ -604,7 +648,8 @@
                                 @endif
                             </td>
                             <td class="{{ $stickyNormalNetClass }} z-10 border-r border-gray-200 bg-[#eff6ff] px-2 py-1.5 text-right font-medium dark:border-white/10 dark:bg-[#152036]">{{ number_format($netNormal, 2) }}</td>
-                            <td @if ($canEnterOt) wire:click="openAdjustment('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', 'special')" @else wire:dblclick="openAdjustment('{{ $emp->employee_code }}', '{{ addslashes($emp->name) }}', 'special')" @endif
+                            <td data-ot-adj="special"
+                                data-ot-adj-click="{{ $canEnterOt ? '1' : '0' }}"
                                 title="{{ $specialCount ? "{$specialCount} Special OT adjustment(s) • ".($canEnterOt ? 'Click to add/manage' : 'Double-click to view') : ($canEnterOt ? 'Click to add Special OT adjustment' : 'No Special OT adjustments') }}"
                                 class="{{ $stickySpecialAdjClass }} z-10 cursor-pointer border-r border-gray-200 bg-[#fffcf5] px-2 py-1.5 text-right font-medium hover:bg-amber-100 dark:border-white/10 dark:bg-[#1a1817] dark:hover:bg-amber-950 {{ $adj['special'] != 0 ? 'text-amber-700 dark:text-amber-300' : 'text-gray-400' }}">
                                 {{ $adj['special'] != 0 ? ($adj['special'] > 0 ? '+' : '').number_format($adj['special'], 2) : '0.00' }}
@@ -620,8 +665,19 @@
             </table>
         </div>
 
-        <div class="flex shrink-0 items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs text-gray-600 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
-            <span>Showing page <strong>{{ $this->page }}</strong> of <strong>{{ $totalPages }}</strong> ({{ number_format($totalEmployees) }} employees)</span>
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs text-gray-600 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
+            <div class="flex items-center gap-3">
+                <span>Showing page <strong>{{ $this->page }}</strong> of <strong>{{ $totalPages }}</strong> ({{ number_format($totalEmployees) }} employees)</span>
+                <label class="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
+                    <span>Rows:</span>
+                    <select wire:model.live="perPage"
+                        class="rounded-md border border-gray-300 bg-white px-2 py-0.5 text-xs font-medium text-gray-700 focus:border-primary-500 focus:outline-none dark:border-white/10 dark:bg-gray-800 dark:text-gray-200">
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </label>
+            </div>
             <div class="flex items-center gap-2">
                 <button type="button" wire:click="previousPage" @disabled($this->page <= 1)
                     class="rounded-lg border border-gray-300 px-3 py-1 font-medium hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:hover:bg-white/5">
@@ -637,8 +693,8 @@
 
     @if ($editingEmployeeCode && $editingDay)
         @php
-            $cellEntries = $entriesMap[$editingEmployeeCode][$editingDay] ?? [];
-            $isSpecialDay = in_array($editingDay, $specialDays, true);
+            $cellEntries = $this->getEditingCellEntries();
+            $isSpecialDay = isset($specialDaysSet[$editingDay]);
             $dateLabel = \Carbon\Carbon::create($this->record->year, $this->record->month, $editingDay)->format('D, d M Y');
         @endphp
         <div wire:key="ot-cell-modal" data-ot-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
@@ -737,7 +793,7 @@
 
     @if ($adjEmployeeCode && $adjType)
         @php
-            $adjModalEntries = $adjustmentsMap[$adjEmployeeCode]["{$adjType}_entries"] ?? [];
+            $adjModalEntries = $this->getAdjustmentModalEntries();
             $isSpecialAdj = $adjType === 'special';
         @endphp
         <div wire:key="ot-adj-modal" data-ot-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">

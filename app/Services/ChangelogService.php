@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.0';
+    public const CURRENT_VERSION = '2.17.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.1',
+                'date' => '2026-12-02',
+                'title' => 'OT Monthly Report View Performance Optimization',
+                'type' => 'micro',
+                'badge' => 'Performance',
+                'badge_color' => 'info',
+                'description' => 'Optimized database queries, indexes, and Livewire/Alpine DOM rendering in the OT Monthly Report view page for fast load and entry under high data volume.',
+                'highlights' => [
+                    'Composite Indexes (`2026_12_02_230614_add_performance_indexes_to_overtime_tables.php`): Added composite indexes on `overtime_entries` (`ot_date`, `employee_id`, `ot_block_id`) and `overtime_adjustments` (`overtime_report_id`, `employee_id`, `ot_block_id`).',
+                    'Sargable Queries & Lazy Modal Details (`ViewOvertimeReport`): Replaced `whereMonth`/`whereYear` scans with `whereBetween` + `whereExists` subqueries, switched grid data (`getEntriesMap`, `getAdjustmentsMap`) to lean `DB::table` aggregations without eager-loading `creator`/`block` models or running per-entry policy checks, memoized per-request lookups, and moved modal detail loading to `getEditingCellEntries()` / `getAdjustmentModalEntries()`.',
+                    'Delegated Grid Events & Pagination (`view-overtime-report.blade.php`): Replaced ~7,750 per-cell Alpine/Livewire listeners and ~1,550 input `wire:key` trackers with 5 delegated listeners on `<tbody>` (`contain: layout style`), and defaulted pagination to 25 rows with a `25 / 50 / 100` selector.',
+                ],
+            ],
             [
                 'version' => '2.17.0',
                 'date' => '2026-12-02',

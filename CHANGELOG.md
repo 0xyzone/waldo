@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.17.1] - 2026-12-02
+
+### Changed
+- **OT Monthly Report View Performance Optimization (`ViewOvertimeReport.php`, `view-overtime-report.blade.php`, `2026_12_02_230614_add_performance_indexes_to_overtime_tables.php`)**:
+  - Added composite database indexes on `overtime_entries` and `overtime_adjustments` covering date/report, employee, and block columns.
+  - Replaced non-sargable `whereMonth`/`whereYear` queries and `pluck()->whereIn()` PHP merges with index-friendly `whereBetween` and `whereExists` SQL subqueries.
+  - Switched grid data loading (`getEntriesMap`, `getAdjustmentsMap`) to lean `DB::table` aggregations and moved `creator`/`can_remove` hydration to on-demand modal methods (`getEditingCellEntries`, `getAdjustmentModalEntries`).
+  - Added request-level memoization for month range, block names, special days, departments, and `canEnterOtValues()`.
+  - Replaced ~7,750 per-cell Alpine/Livewire event listeners and per-input `wire:key` attributes with 5 delegated listeners on `<tbody>` (`contain: layout style`), and defaulted pagination to 25 rows with a `25 / 50 / 100` selector.
+
 ## [2.17.0] - 2026-12-02
 
 ### Added

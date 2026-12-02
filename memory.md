@@ -945,6 +945,11 @@
 - **OT Settings (`ManageOtSettings`, `manage-ot-settings.blade.php`)**: Added **Allow Viewing Other Blocks Data in OT Report** toggle, synced on `save()`/`loadUserExclusions()`/`clearUserExclusions()`, included `can_view_other_ot_blocks = false` users in `getConfiguredExclusionsProperty()`, and rendered `Other Blocks: Hidden` badge.
 - **OT Report View (`ViewOvertimeReport`)**: Scoped `getBlocks()`, `getEmployeesData()` (`blockId`, `otFilter`), `getEntriesMap()`, and `getAdjustmentsMap()` to `getVisibleBlockIdsForReport()` (assigned blocks only) when `! $this->canViewOtherBlocks()`.
 
+### 91. OT Monthly Report View Performance Optimization (v2.17.1)
+- **Database (`2026_12_02_230614_add_performance_indexes_to_overtime_tables.php`)**: Added composite indexes on `overtime_entries` (`ot_date`, `employee_id`, `ot_block_id` and `ot_date`, `ot_block_id`, `employee_id`) and `overtime_adjustments` (`overtime_report_id`, `employee_id`, `ot_block_id` and `overtime_report_id`, `ot_block_id`, `employee_id`).
+- **Backend (`ViewOvertimeReport`)**: Replaced `whereMonth`/`whereYear` + `pluck()->whereIn()` with `whereBetween` + `whereExists`; moved grid aggregations to lean `DB::table` queries (`getEntriesMap`, `getAdjustmentsMap`) and modal details to `getEditingCellEntries()` / `getAdjustmentModalEntries()`; memoized request lookups; defaulted `$perPage` to `25`.
+- **Frontend (`view-overtime-report.blade.php`)**: Replaced per-cell Alpine/Livewire listeners and input `wire:key`s with 5 delegated listeners on `<tbody>` (`contain: layout style`) and added `25 / 50 / 100` `perPage` selector.
+
 
 
 
