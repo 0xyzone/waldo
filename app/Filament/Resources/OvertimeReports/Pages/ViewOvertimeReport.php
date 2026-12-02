@@ -34,6 +34,11 @@ class ViewOvertimeReport extends ViewRecord
 
     public string $otFilter = 'all';
 
+    /**
+     * @var list<string>
+     */
+    public array $employeeStatuses = [];
+
     public ?int $activeBlockId = null;
 
     public int $page = 1;
@@ -299,6 +304,11 @@ class ViewOvertimeReport extends ViewRecord
         $this->page = 1;
     }
 
+    public function updatedEmployeeStatuses(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedPerPage(): void
     {
         if (! in_array($this->perPage, [25, 50, 100], true)) {
@@ -313,7 +323,23 @@ class ViewOvertimeReport extends ViewRecord
         $this->departmentId = '';
         $this->blockId = '';
         $this->otFilter = 'all';
+        $this->employeeStatuses = [];
         $this->page = 1;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getEmployeeStatusOptions(): array
+    {
+        return [
+            'Active',
+            'Inactive',
+            'Suspended',
+            'Resigned',
+            'Resigning This Month',
+            'Terminated',
+        ];
     }
 
     public function previousPage(): void
@@ -432,6 +458,17 @@ class ViewOvertimeReport extends ViewRecord
 
         if (filled($this->departmentId)) {
             $query->where('department_id', (int) $this->departmentId);
+        }
+
+        if (! empty($this->employeeStatuses)) {
+            $statuses = [];
+            foreach ($this->employeeStatuses as $status) {
+                $statuses[] = $status;
+                if ($status === 'Resigning This Month') {
+                    $statuses[] = 'Resigning this month';
+                }
+            }
+            $query->whereIn('employee_status', array_values(array_unique($statuses)));
         }
 
         $visibleBlockIds = $this->getVisibleBlockIdsForReport();

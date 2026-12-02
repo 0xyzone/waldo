@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.4';
+    public const CURRENT_VERSION = '2.17.5';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.5',
+                'date' => '2026-12-02',
+                'title' => 'Multi-Select Employee Status Filter in OT Monthly Report',
+                'type' => 'micro',
+                'badge' => 'UI Enhancement',
+                'badge_color' => 'info',
+                'description' => 'Added a multi-select Employee Status filter dropdown to the OT Monthly Report view page.',
+                'highlights' => [
+                    'Multi-Select Status Filter (`ViewOvertimeReport`, `view-overtime-report.blade.php`): Added `$employeeStatuses` array filter with checkbox dropdown (`Active`, `Inactive`, `Suspended`, `Resigned`, `Resigning This Month`, `Terminated`), count badge, quick Clear action, and Reset support.',
+                ],
+            ],
             [
                 'version' => '2.17.4',
                 'date' => '2026-12-02',

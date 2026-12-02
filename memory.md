@@ -954,6 +954,9 @@
 - **Global Selects (`theme.css`)**: Used `background-color: transparent !important` on `.fi-input-wrp select`, set `background-position: right 0.75rem center !important` + `padding-right: 2.35rem !important` on `select.fi-select-input`, `.fi-select-input .fi-select-input-btn`, and standalone `select:not(.fi-input-wrp select):not([multiple])` (with `appearance: none` + custom SVG chevron), and shifted `.fi-select-input-value-remove-btn` to `inset-inline-end: 2.35rem !important`.
 - **OT Sheet Grid (`theme.css`, `view-overtime-report.blade.php`)**: Excluded `[data-ot-cell]` from global standalone `input` pill borders so daily OT cells render flat and clean, added a search icon to the filter search box, and refined cell dividers.
 
+### 93. Multi-Select Employee Status Filter in OT Monthly Report (v2.17.5)
+- **Change**: Added `$employeeStatuses` (`ViewOvertimeReport`) and a multi-select checkbox dropdown (`Active`, `Inactive`, `Suspended`, `Resigned`, `Resigning This Month`, `Terminated`) in `view-overtime-report.blade.php` with `updatedEmployeeStatuses()`, `resetFilters()`, and `whereIn('employee_status', ...)` filtering.
+
 
 
 

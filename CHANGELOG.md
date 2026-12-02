@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.17.5] - 2026-12-02
+
+### Added
+- **Multi-Select Employee Status Filter (`ViewOvertimeReport.php`, `view-overtime-report.blade.php`)**:
+  - Added a multi-select **Employee Status** dropdown filter (`Active`, `Inactive`, `Suspended`, `Resigned`, `Resigning This Month`, `Terminated`) with live `wire:model.live` checkbox selection, active count badge, quick Clear action, and Reset integration.
+
 ## [2.17.4] - 2026-12-02
 
 ### Fixed & Changed

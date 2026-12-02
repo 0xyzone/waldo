@@ -474,7 +474,60 @@
                     <option value="without_ot">Without OT Only</option>
                 </select>
 
-                @if ($this->search !== '' || $this->departmentId !== '' || $this->blockId !== '' || $this->otFilter !== 'all')
+                @php
+                    $statusOptions = $this->getEmployeeStatusOptions();
+                    $selectedStatusesCount = count($this->employeeStatuses);
+                @endphp
+                <div class="relative" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape.window="open = false">
+                    <button type="button"
+                        x-on:click="open = !open"
+                        class="flex h-9 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-[13px] font-medium text-gray-800 shadow-xs transition hover:border-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-white/10 dark:bg-[#0c101c] dark:text-slate-100 dark:hover:border-white/20">
+                        <span>
+                            @if ($selectedStatusesCount === 0)
+                                All Statuses
+                            @elseif ($selectedStatusesCount === 1)
+                                Status: {{ $this->employeeStatuses[0] }}
+                            @else
+                                Statuses ({{ $selectedStatusesCount }})
+                            @endif
+                        </span>
+                        @if ($selectedStatusesCount > 0)
+                            <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-500/15 px-1 text-[10px] font-bold text-primary-600 dark:text-primary-400">{{ $selectedStatusesCount }}</span>
+                        @endif
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-slate-400 transition-transform duration-150" x-bind:class="open ? 'rotate-180' : ''">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" d="m6 8 4 4 4-4" />
+                        </svg>
+                    </button>
+
+                    <div x-show="open"
+                        x-cloak
+                        x-transition.opacity.duration.120ms
+                        class="absolute left-0 z-50 mt-1.5 w-56 rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#161e30]">
+                        <div class="mb-1 flex items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                            <span>Employee Status</span>
+                            @if ($selectedStatusesCount > 0)
+                                <button type="button" wire:click="$set('employeeStatuses', [])"
+                                    class="text-primary-600 hover:underline dark:text-primary-400">
+                                    Clear
+                                </button>
+                            @endif
+                        </div>
+                        <div class="space-y-0.5">
+                            @foreach ($statusOptions as $statusOption)
+                                <label wire:key="ot-status-opt-{{ Str::slug($statusOption) }}"
+                                    class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-orange-50/80 dark:text-gray-200 dark:hover:bg-orange-500/10">
+                                    <input type="checkbox"
+                                        wire:model.live="employeeStatuses"
+                                        value="{{ $statusOption }}"
+                                        class="h-3.5 w-3.5 rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-white/20 dark:bg-gray-800" />
+                                    <span>{{ $statusOption }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                @if ($this->search !== '' || $this->departmentId !== '' || $this->blockId !== '' || $this->otFilter !== 'all' || ! empty($this->employeeStatuses))
                     <button type="button" wire:click="resetFilters"
                         class="h-9 rounded-lg border border-gray-300 px-3 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-white/15 dark:text-gray-300 dark:hover:bg-white/5">
                         Reset
