@@ -10,11 +10,13 @@ use App\Models\OtBlockHotkey;
 use App\Models\OtSpecialDate;
 use App\Models\OvertimeAdjustment;
 use App\Models\OvertimeEntry;
+use App\Models\User;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Renderless;
 
 class ViewOvertimeReport extends ViewRecord
@@ -74,6 +76,13 @@ class ViewOvertimeReport extends ViewRecord
             : null;
     }
 
+    private function currentUser(): ?User
+    {
+        $user = Auth::user();
+
+        return $user instanceof User ? $user : null;
+    }
+
     /**
      * Get the active OT block IDs the current user is allowed to enter/modify.
      *
@@ -81,12 +90,12 @@ class ViewOvertimeReport extends ViewRecord
      */
     public function getAccessibleBlockIds(): array
     {
-        return OtBlock::accessibleIdsFor(auth()->user());
+        return OtBlock::accessibleIdsFor($this->currentUser());
     }
 
     public function getAccessibleBlocks(): Collection
     {
-        return OtBlock::accessibleQueryFor(auth()->user())->get();
+        return OtBlock::accessibleQueryFor($this->currentUser())->get();
     }
 
     /**
@@ -98,12 +107,12 @@ class ViewOvertimeReport extends ViewRecord
 
     public function canAccessBlock(?int $blockId, bool $requireActive = true): bool
     {
-        return OtBlock::userCanAccess(auth()->user(), $blockId, $requireActive);
+        return OtBlock::userCanAccess($this->currentUser(), $blockId, $requireActive);
     }
 
     public function canRemoveEntryRecord(?int $createdByUserId, ?int $blockId, ?string $employeeCode): bool
     {
-        $user = auth()->user();
+        $user = $this->currentUser();
 
         if (! $user) {
             return false;
@@ -131,7 +140,7 @@ class ViewOvertimeReport extends ViewRecord
 
     public function getBlockHotkeys(): array
     {
-        $userId = auth()->id();
+        $userId = Auth::id();
         if (! $userId) {
             return [];
         }
@@ -147,7 +156,7 @@ class ViewOvertimeReport extends ViewRecord
     #[Renderless]
     public function saveUserHotkey(int $blockId, ?string $rawHotkey): array
     {
-        $userId = auth()->id();
+        $userId = Auth::id();
         if (! $userId || ! $this->canEnterOtValues()) {
             return ['ok' => false, 'hotkey' => null, 'error' => 'Permission denied.'];
         }
@@ -165,7 +174,7 @@ class ViewOvertimeReport extends ViewRecord
 
     protected function isEmployeeExcluded(?string $employeeCode): bool
     {
-        $user = auth()->user();
+        $user = $this->currentUser();
 
         if (! $user) {
             return true;
@@ -250,7 +259,8 @@ class ViewOvertimeReport extends ViewRecord
                 ->label('Print Block-wise OT')
                 ->icon('heroicon-o-printer')
                 ->color('info')
-                ->url(fn () => route('overtime.reports.print-blockwise', $this->record), shouldOpenInNewTab: true),
+                ->url(fn () => route('overtime.reports.print-blockwise', $this->record), shouldOpenInNewTab: true)
+                ->visible(fn (): bool => $this->currentUser()?->hasRole(['super_admin', 'HR', 'Finance']) ?? false),
             ActionGroup::make([
                 Action::make('exportFullExcel')
                     ->label('Full OT Report (.xlsx)')
@@ -289,7 +299,7 @@ class ViewOvertimeReport extends ViewRecord
 
     public function getDepartments(): Collection
     {
-        $excludedDeptIds = auth()->user()?->getOtExcludedDepartmentIds() ?? [];
+        $excludedDeptIds = $this->currentUser()?->getOtExcludedDepartmentIds() ?? [];
 
         $query = Department::query()->orderBy('name');
 
@@ -304,7 +314,7 @@ class ViewOvertimeReport extends ViewRecord
     {
         $query = Employee::with('department:id,name')
             ->select(['employee_code', 'name', 'department_id'])
-            ->visibleForOtUser(auth()->user())
+            ->visibleForOtUser($this->currentUser())
             // ->where('employee_status', 'active')
             ->orderByRaw("CAST(REPLACE(UPPER(employee_code), 'CWD', '') AS UNSIGNED) ASC")
             ->orderBy('employee_code');

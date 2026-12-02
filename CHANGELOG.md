@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.16.4] - 2026-12-02
+
+### Changed
+- **Overtime Report Type-Safe Auth (`ViewOvertimeReport.php`)**:
+  - Added `ViewOvertimeReport::currentUser(): ?User` (`Auth::user() instanceof User`) and replaced all `auth()->user()` / `auth()->id()` calls with `$this->currentUser()` / `Auth::id()` to eliminate Intelephense `Undefined method 'user'` diagnostics.
+
 ## [2.16.3] - 2026-12-02
 
 ### Changed

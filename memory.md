@@ -936,6 +936,9 @@
 ### 88. Type-Safe Auth & Gate Checks in LeaversTable (v2.16.3)
 - **Change**: Replaced `auth()->user()->can('update', $record)` with `Gate::denies('update', $record)` and consolidated `Auth::user()->hasRole(['super_admin', 'HR'])` into `LeaversTable::isHrOrSuperAdmin()` (`$user instanceof User`) to eliminate Intelephense `P1013` diagnostics.
 
+### 89. Type-Safe Auth Helper in ViewOvertimeReport (v2.16.4)
+- **Change**: Added `ViewOvertimeReport::currentUser(): ?User` (`Auth::user() instanceof User`) and replaced `auth()->user()` / `auth()->id()` calls with `$this->currentUser()` and `Auth::id()` to eliminate Intelephense `Undefined method 'user'` diagnostics.
+
 
 
 

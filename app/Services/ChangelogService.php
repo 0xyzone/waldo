@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.16.3';
+    public const CURRENT_VERSION = '2.16.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.16.4',
+                'date' => '2026-12-02',
+                'title' => 'Type-Safe Auth Helper in ViewOvertimeReport',
+                'type' => 'micro',
+                'badge' => 'Improvement',
+                'badge_color' => 'info',
+                'description' => 'Replaced `auth()->user()` and `auth()->id()` calls in ViewOvertimeReport with a type-narrowed `currentUser(): ?User` helper and `Auth::id()` to eliminate Intelephense `Undefined method \'user\'` diagnostics.',
+                'highlights' => [
+                    'Type-Safe Auth (`ViewOvertimeReport`): Added `currentUser(): ?User` using `Auth::user() instanceof User` and replaced `auth()->id()` with `Auth::id()`.',
+                ],
+            ],
             [
                 'version' => '2.16.3',
                 'date' => '2026-12-02',
