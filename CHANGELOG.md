@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.20.1] - 2026-12-03
+
+### Fixed & Changed
+- **OT Monthly Reports List Totals & UI (`OvertimeReportResource.php`)**:
+  - Added `OvertimeReportResource::getPeriodStats()` (memoized per record) combining `overtime_entries` (`whereBetween`) and `overtime_adjustments` (`overtime_report_id`) while respecting the user's OT exclusions and `canViewOtherOtBlocks()` visibility.
+  - Upgraded the table UI with `Staff` count, `Normal (×1.5)`, `Special (×2)`, and `Total OT Hours` badges alongside HR/Finance validation columns, `Period` calendar icon + notes description, `Year` filter, `year`/`month` descending sort, striped rows, and a compact `Open Sheet` button.
+
 ## [2.20.0] - 2026-12-03
 
 ### Added

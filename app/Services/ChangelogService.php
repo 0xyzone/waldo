@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.20.0';
+    public const CURRENT_VERSION = '2.20.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.20.1',
+                'date' => '2026-12-03',
+                'title' => 'OT Monthly Reports List Totals Fix & Table UI Upgrade',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Fixed the Total OT Hours calculation on the OT Monthly Reports list page to include OT adjustments and respect per-user exclusions/block visibility, and upgraded the table UI.',
+                'highlights' => [
+                    'Accurate Totals (`OvertimeReportResource::getPeriodStats`): Included `overtime_adjustments` (normal and special) alongside `overtime_entries` using index-friendly `whereBetween`, while respecting the current user\'s OT exclusions and `canViewOtherOtBlocks()` setting.',
+                    'Upgraded List UI (`OvertimeReportResource::table`): Added `Staff` count, `Normal (×1.5)`, `Special (×2)`, and `Total OT Hours` color-coded badges alongside HR/Finance validation columns, `Period` calendar icon & notes description, `Year` filter, `year`/`month` descending sort, and compact `Open Sheet` button.',
+                ],
+            ],
             [
                 'version' => '2.20.0',
                 'date' => '2026-12-03',
