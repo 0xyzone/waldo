@@ -78,6 +78,55 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         return $this->avatar_url ? asset('storage/'.$this->avatar_url) : null;
     }
 
+    public function getAvatarInitials(): string
+    {
+        $words = preg_split('/\s+/u', trim((string) $this->name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (count($words) >= 2) {
+            return mb_strtoupper(mb_substr($words[0], 0, 1).mb_substr($words[count($words) - 1], 0, 1));
+        }
+
+        if (count($words) === 1) {
+            return mb_strtoupper(mb_substr($words[0], 0, 2));
+        }
+
+        return 'U';
+    }
+
+    /**
+     * Generate a local SVG initials monogram data URI when no uploaded avatar is present.
+     */
+    public function getDefaultAvatarDataUri(): string
+    {
+        $palettes = [
+            ['#ea580c', '#f59e0b'],
+            ['#4f46e5', '#3b82f6'],
+            ['#059669', '#14b8a6'],
+            ['#7c3aed', '#a855f7'],
+            ['#e11d48', '#f43f5e'],
+            ['#0284c7', '#06b6d4'],
+            ['#334155', '#64748b'],
+        ];
+
+        $seed = abs(crc32((string) ($this->id ?? $this->email ?? $this->name)));
+        [$startColor, $endColor] = $palettes[$seed % count($palettes)];
+        $initials = htmlspecialchars($this->getAvatarInitials(), ENT_QUOTES | ENT_XML1, 'UTF-8');
+
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">'
+            .'<defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">'
+            ."<stop offset=\"0%\" stop-color=\"{$startColor}\"/>"
+            ."<stop offset=\"100%\" stop-color=\"{$endColor}\"/>"
+            .'</linearGradient></defs>'
+            .'<rect width="80" height="80" rx="40" fill="url(#g)"/>'
+            .'<circle cx="40" cy="40" r="38" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>'
+            .'<text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" '
+            .'fill="#ffffff" font-family="Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif" '
+            .'font-size="30" font-weight="700" letter-spacing="0.03em">'.$initials.'</text>'
+            .'</svg>';
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
+    }
+
     /**
      * Get the attributes that should be cast.
      *

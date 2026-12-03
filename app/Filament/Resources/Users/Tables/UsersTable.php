@@ -70,7 +70,8 @@ class UsersTable
                 ImageColumn::make('avatar_url')
                     ->label('Avatar')
                     ->circular()
-                    ->disk('public'),
+                    ->disk('public')
+                    ->defaultImageUrl(fn (User $record): string => $record->getDefaultAvatarDataUri()),
                 TextColumn::make('name')
                     ->label('Name')
                     ->searchable()

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.9';
+    public const CURRENT_VERSION = '2.17.10';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.10',
+                'date' => '2026-12-03',
+                'title' => 'Initials Monogram Fallback Avatars in Users Table',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Replaced blank gaps in the Users table Avatar column with circular gradient initials monograms when a user has no uploaded profile image.',
+                'highlights' => [
+                    'User Avatar Fallback (`User::getAvatarInitials()`, `User::getDefaultAvatarDataUri()`, `UsersTable`): Generates deterministic inline SVG initials badges (`data:image/svg+xml;base64,...`) locally with zero external network calls via `ImageColumn::defaultImageUrl()`.',
+                ],
+            ],
             [
                 'version' => '2.17.9',
                 'date' => '2026-12-03',

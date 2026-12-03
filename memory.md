@@ -971,6 +971,9 @@
 ### 97. Dedicated Left-Side Impersonate Column in Users Table (v2.17.9)
 - **Change (`UsersTable`)**: Added a dedicated clickable `TextColumn::make('impersonate')` badge action column at index 0 (before `#` and `Avatar`) invoking `Impersonate::make()->livewire($livewire)->backTo(...)->redirectTo(Dashboard::getUrl())->impersonate($record)` via `callTableColumnAction`, removed `Impersonate::make()` from `recordActions`, and added type-safe `canAccessImpersonateAction()` / `canImpersonateUser()` helpers using `Auth::user()` / `Auth::id()`.
 
+### 98. Users Table Circular Initials Monogram Avatars (v2.17.10)
+- **Change (`User`, `UsersTable`)**: Added `User::getAvatarInitials()` and `User::getDefaultAvatarDataUri()` producing offline-safe inline SVG gradient monogram `data:image/svg+xml;base64,...` URIs, and configured `ImageColumn::make('avatar_url')->defaultImageUrl(...)` so missing or unset user avatars render circular monogram circles instead of empty cells.
+
 
 
 
