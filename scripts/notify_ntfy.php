@@ -46,7 +46,6 @@ $payload = [
     'message' => $body,
     'priority' => $priority,
     'tags' => $tags,
-    'click' => 'https://waldo/kamkaj',
 ];
 
 $payloadJson = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

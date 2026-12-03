@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.7';
+    public const CURRENT_VERSION = '2.17.8';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.8',
+                'date' => '2026-12-03',
+                'title' => 'Open ntfy Notifications Directly Inside the ntfy App',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Removed the hardcoded web click redirect URL from task alert payloads so tapping an ntfy push notification opens it directly in the ntfy app.',
+                'highlights' => [
+                    'ntfy Payload Fix (`scripts/notify_ntfy.php`): Removed `click => https://waldo/kamkaj` from the JSON notification payload so ntfy uses its native topic/notification view when tapped.',
+                ],
+            ],
             [
                 'version' => '2.17.7',
                 'date' => '2026-12-03',

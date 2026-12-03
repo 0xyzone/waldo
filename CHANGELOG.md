@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.17.8] - 2026-12-03
+
+### Fixed
+- **ntfy Push Notification Click Behavior (`scripts/notify_ntfy.php`)**:
+  - Removed `'click' => 'https://waldo/kamkaj'` from the ntfy JSON payload so tapping a task alert opens the notification directly inside the ntfy app instead of redirecting to `https://waldo/kamkaj` in a browser.
+
 ## [2.17.7] - 2026-12-03
 
 ### Changed

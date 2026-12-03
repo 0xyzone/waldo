@@ -964,6 +964,10 @@
 ### 95. Impersonation Banner UI Polish (v2.17.7)
 - **Change (`resources/views/vendor/filament-impersonate/components/banner.blade.php`, `resources/views/auth/deactivated.blade.php`)**: Customized the published `filament-impersonate` banner component to match Kamkaj's Light/Dark frosted aesthetic (`#0b0f19`/`#141926` dark, `#fffbeb` light, `IMPERSONATING` pill, target identity + metadata, `from <Admin>` badge, orange gradient **Leave** button) and aligned `auth.deactivated`'s top bar with the same design.
 
+### 96. Fix ntfy Notification Opening Behavior (v2.17.8)
+- **Cause**: `scripts/notify_ntfy.php` set `'click' => 'https://waldo/kamkaj'`, causing mobile/desktop ntfy alerts to open a browser to `https://waldo/kamkaj` instead of opening inside the ntfy app.
+- **Fix**: Removed the `click` field from `scripts/notify_ntfy.php` payload so tapping a push alert opens directly in the ntfy app pointing to that notification.
+
 
 
 
