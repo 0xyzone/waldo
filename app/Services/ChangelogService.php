@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.8';
+    public const CURRENT_VERSION = '2.17.9';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.9',
+                'date' => '2026-12-03',
+                'title' => 'Dedicated Left-Side Impersonate Column in Users Table',
+                'type' => 'micro',
+                'badge' => 'UI Enhancement',
+                'badge_color' => 'info',
+                'description' => 'Moved the Impersonate trigger into its own dedicated first column at the far left of the Users table while keeping other record actions on the right.',
+                'highlights' => [
+                    'Users Table (`UsersTable`): Replaced the trailing row action with a left-aligned `Impersonate` badge column before `#` and `Avatar` using `canAccessImpersonateAction()` / `canImpersonateUser()`, preventing self-impersonation and keeping `Reactivate`, `Deactivate`, `Edit`, and `Delete` on the right.',
+                ],
+            ],
             [
                 'version' => '2.17.8',
                 'date' => '2026-12-03',

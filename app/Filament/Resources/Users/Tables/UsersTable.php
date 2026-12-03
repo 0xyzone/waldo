@@ -26,11 +26,14 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
+use Livewire\Component;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use STS\FilamentImpersonate\Actions\Impersonate;
+use STS\FilamentImpersonate\Facades\Impersonation;
 
 class UsersTable
 {
@@ -38,6 +41,30 @@ class UsersTable
     {
         return $table
             ->columns([
+                TextColumn::make('impersonate')
+                    ->label('Impersonate')
+                    ->state(fn (User $record): ?string => static::canImpersonateUser($record) ? 'Impersonate' : null)
+                    ->badge()
+                    ->color('warning')
+                    ->icon('impersonate-icon')
+                    ->alignCenter()
+                    ->tooltip(fn (User $record): ?string => static::canImpersonateUser($record) ? "Impersonate {$record->name}" : null)
+                    ->disabledClick(fn (User $record): bool => ! static::canImpersonateUser($record))
+                    ->visible(fn (): bool => static::canAccessImpersonateAction())
+                    ->extraHeaderAttributes(['class' => 'w-1 whitespace-nowrap'])
+                    ->extraCellAttributes(['class' => 'w-1 whitespace-nowrap'])
+                    ->extraAttributes(fn (User $record): array => static::canImpersonateUser($record) ? ['class' => 'cursor-pointer hover:opacity-85 transition'] : [])
+                    ->action(function (User $record, Component $livewire): void {
+                        if (! static::canAccessImpersonateAction() || ! static::canImpersonateUser($record)) {
+                            return;
+                        }
+
+                        Impersonate::make()
+                            ->livewire($livewire)
+                            ->backTo(request()->header('referer') ?: UserResource::getUrl('index'))
+                            ->redirectTo(Dashboard::getUrl())
+                            ->impersonate($record);
+                    }),
                 TextColumn::make('#')
                     ->rowIndex(),
                 ImageColumn::make('avatar_url')
@@ -245,9 +272,6 @@ class UsersTable
                     }),
                 EditAction::make(),
                 DeleteAction::make(),
-                Impersonate::make()
-                    ->redirectTo(Dashboard::getUrl())
-                    ->visible(fn (): bool => UserResource::canShield('Impersonate') || (auth()->user()?->hasRole('super_admin') ?? false)),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -315,5 +339,22 @@ class UsersTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function canAccessImpersonateAction(): bool
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        return (UserResource::canShield('Impersonate') || $user->hasRole('super_admin'))
+            && ! Impersonation::isImpersonating();
+    }
+
+    public static function canImpersonateUser(User $record): bool
+    {
+        return static::canAccessImpersonateAction() && $record->id !== Auth::id();
     }
 }

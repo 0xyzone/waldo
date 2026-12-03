@@ -968,6 +968,9 @@
 - **Cause**: `scripts/notify_ntfy.php` set `'click' => 'https://waldo/kamkaj'`, causing mobile/desktop ntfy alerts to open a browser to `https://waldo/kamkaj` instead of opening inside the ntfy app.
 - **Fix**: Removed the `click` field from `scripts/notify_ntfy.php` payload so tapping a push alert opens directly in the ntfy app pointing to that notification.
 
+### 97. Dedicated Left-Side Impersonate Column in Users Table (v2.17.9)
+- **Change (`UsersTable`)**: Added a dedicated clickable `TextColumn::make('impersonate')` badge action column at index 0 (before `#` and `Avatar`) invoking `Impersonate::make()->livewire($livewire)->backTo(...)->redirectTo(Dashboard::getUrl())->impersonate($record)` via `callTableColumnAction`, removed `Impersonate::make()` from `recordActions`, and added type-safe `canAccessImpersonateAction()` / `canImpersonateUser()` helpers using `Auth::user()` / `Auth::id()`.
+
 
 
 
