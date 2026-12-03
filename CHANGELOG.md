@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.20.0] - 2026-12-03
+
+### Added
+- **Server-to-Server Release Migration & Maintenance Mode (`System Settings > Server Migration`, `super_admin` only)**:
+  - Added file-backed state management (`ServerMigrationStateService`), pure-PHP chunked MySQL & storage exporter (`ServerMigrationExportService`), and pre-flight parity + rollback + pull orchestrator (`ServerMigrationImportService`).
+  - Added token-authenticated `/api/server-migration/*` endpoints (`VerifyServerMigrationToken`, `ServerMigrationApiController`) to inspect manifest/parity, lock Old App, stream compressed table chunks and byte-range files with SHA-256 checksums, and mark post-migration completion.
+  - Added `CheckServerMigrationMaintenance` middleware across `web`, `api`, and Filament panel routes plus custom `resources/views/errors/migration-maintenance.blade.php` 503 page (blocks regular users, guest logins, and APIs while keeping active `super_admin` sessions & emergency `/server-migration/bypass/{token}` operational; stays locked after completion until manually turned off).
+  - Built step-by-step live pull UI (`ServerMigration`, `server-migration.blade.php`) with Source Mode pairing token generator, pre-flight schema & `APP_KEY` check, live progress loop, rollback history, and full CLI commands (`server-migration:pair` / `migration:pair`, `server-migration:pull`, `server-migration:unlock`, `server-migration:rollback`).
+
 ## [2.19.0] - 2026-12-03
 
 ### Added

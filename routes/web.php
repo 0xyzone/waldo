@@ -14,6 +14,7 @@ use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalaryCalculatorController;
 use App\Http\Controllers\SalaryIncrementRequestPrintController;
+use App\Http\Controllers\ServerMigrationBypassController;
 use App\Http\Controllers\TipsEomGomReportPrintController;
 use App\Http\Controllers\TipsReportPrintController;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,10 @@ Route::get('/account-deactivated', [AccountDeactivatedController::class, 'index'
     ->name('account.deactivated');
 Route::get('/account-deactivated/check', [AccountDeactivatedController::class, 'check'])
     ->name('account.deactivated.check');
+
+// Super Admin Emergency Bypass during Server Migration Maintenance
+Route::get('/server-migration/bypass/{token}', ServerMigrationBypassController::class)
+    ->name('server-migration.bypass');
 
 // Standalone Interactive Salary & OT Calculator
 Route::get('/salary-calculator', [SalaryCalculatorController::class, 'index'])

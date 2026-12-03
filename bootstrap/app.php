@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CheckServerMigrationMaintenance;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\NormalizeAmpersandQueryParameters;
 use App\Http\Middleware\SanitizeSocketIdHeader;
@@ -24,8 +25,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(NormalizeAmpersandQueryParameters::class);
         $middleware->prepend(SanitizeSocketIdHeader::class);
         $middleware->web(append: [
+            CheckServerMigrationMaintenance::class,
             UpdateUserLastActive::class,
             EnsureUserIsActive::class,
+        ]);
+
+        $middleware->api(prepend: [
+            CheckServerMigrationMaintenance::class,
         ]);
 
         $middleware->alias([

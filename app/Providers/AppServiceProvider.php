@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Events\MessageSent;
+use App\Http\Middleware\CheckServerMigrationMaintenance;
 use App\Http\Requests\Auth\CustomEmailVerificationRequest;
 use App\Listeners\SendWebPushOnChatMessage;
 use App\Listeners\SendWebPushOnDatabaseNotification;
@@ -41,6 +42,12 @@ class AppServiceProvider extends ServiceProvider
             EmailVerificationRequest::class,
             CustomEmailVerificationRequest::class
         );
+
+        $this->app->booting(function (): void {
+            foreach (Filament::getPanels() as $panel) {
+                $panel->middleware([CheckServerMigrationMaintenance::class], isPersistent: true);
+            }
+        });
     }
 
     /**

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.19.0';
+    public const CURRENT_VERSION = '2.20.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.20.0',
+                'date' => '2026-12-03',
+                'title' => 'Server-to-Server Release Migration & Maintenance Lock',
+                'type' => 'minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'description' => 'Added a super_admin Server Migration module enabling one-click chunked migration of database tables, active sessions, and storage files from an old production server to a new server with automatic Maintenance Mode.',
+                'highlights' => [
+                    'Direct Pull Server Migration (`ServerMigration`, `ServerMigrationImportService`, `ServerMigrationExportService`): Pulls all MySQL tables (pure-PHP chunked streaming with binary safety & SHA-256 verification), active login sessions, and uploaded/private/Google storage files from an Old Server into a New Server without modifying Old Server data.',
+                    'Pre-Flight Parity & Automatic Rollback Safety: Checks schema migrations, table columns, storage symlink, ZipArchive, and `APP_KEY` parity before migrating, and automatically saves a local pre-migration rollback snapshot (`rollback_*.zip`) on the New Server with one-click restore.',
+                    'Automatic Maintenance Mode & Bypass Recovery (`CheckServerMigrationMaintenance`, `migration-maintenance.blade.php`): Locks the Old Server behind a custom 503 Migration Maintenance screen (with optional post-migration New Server link) for all non-`super_admin` users, guest logins, and APIs, keeping it locked until manually disabled, with emergency bypass URLs and CLI tools.',
+                    'Headless CLI Parity (`server-migration:pair` / `migration:pair`, `server-migration:pull`, `server-migration:unlock`, `server-migration:rollback`): Full CLI support for automating fresh installs with zero pre-existing users.',
+                ],
+            ],
             [
                 'version' => '2.19.0',
                 'date' => '2026-12-03',

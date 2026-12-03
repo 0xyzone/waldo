@@ -984,6 +984,11 @@
 - **Custom Pickers (`CleanDatePicker`, `CleanTimePicker`)**: Created reusable Filament `Field` components and Blade views (`resources/views/filament/forms/components/clean-date-picker.blade.php`, `clean-time-picker.blade.php`) using Alpine + Filament `x-float.teleport` popovers for crisp modal-safe Calendar selection and 12-hour `AM/PM` Hour/Minute/Stepper Time selection.
 - **Resource, Table & Dashboard Widget**: Scaffolded `IdCardHolderDistributionResource` (`Purchase & Store`, sort `5`), modal Create/Edit dialogs with active `Employee` selector & preview card, Status tabs, Date Range / Department / Managers-Only filters, `Sum` quantity footer, Shield policy `IdCardHolderDistributionPolicy`, and ID Holder stats/link inside `PurchaseStoreOverviewWidget`.
 
+### 101. Server-to-Server Release Migration & Maintenance Lock (v2.20.0)
+- **Services (`ServerMigrationStateService`, `ServerMigrationExportService`, `ServerMigrationImportService`)**: File-backed state in `storage/framework/server-migration-maintenance.json` & `storage/app/private/server-migrations/`, pure-PHP chunked MySQL table exporter (with binary column base64 + gzip + SHA-256), byte-range storage copier (`public`, `private` excluding `livewire-tmp`/`server-migrations`, `google`), active non-expired `sessions` transfer, schema & `APP_KEY` pre-flight check, and automatic pre-migration `rollback_*.zip` snapshot/restore.
+- **Maintenance Lock & Bypass (`CheckServerMigrationMaintenance`, `ServerMigrationBypassController`, `migration-maintenance.blade.php`)**: Attached to `web`, `api`, and Filament panels via `AppServiceProvider::register()` `$app->booting()`, returning HTTP `503` custom Maintenance Page to all non-`super_admin` users, guest `/kamkaj/login`, and external APIs while keeping active `super_admin` sessions, `/api/server-migration/*`, and `/server-migration/bypass/{token}` functional until manually unlocked.
+- **UI & CLI (`ServerMigration` Filament page + `server-migration:pair`/`pull`/`unlock`/`rollback`)**: Interactive browser-driven step loop (zero queue worker required) and full headless CLI tools under `System Settings -> Server Migration` (`super_admin` only).
+
 
 
 
