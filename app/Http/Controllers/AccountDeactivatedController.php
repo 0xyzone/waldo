@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use STS\FilamentImpersonate\Facades\Impersonation;
 
 class AccountDeactivatedController extends Controller
 {
@@ -27,9 +28,14 @@ class AccountDeactivatedController extends Controller
             ->orWhere('email', 'sumnsth@gmail.com')
             ->first();
 
+        $isImpersonating = Impersonation::isImpersonating();
+        $impersonator = $isImpersonating ? Impersonation::getImpersonator() : null;
+
         return view('auth.deactivated', [
             'adminUser' => $adminUser,
             'currentUser' => $user,
+            'isImpersonating' => $isImpersonating,
+            'impersonator' => $impersonator,
         ]);
     }
 

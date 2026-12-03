@@ -957,6 +957,10 @@
 ### 93. Multi-Select Employee Status Filter in OT Monthly Report (v2.17.5)
 - **Change**: Added `$employeeStatuses` (`ViewOvertimeReport`) and a multi-select checkbox dropdown (`Active`, `Inactive`, `Suspended`, `Resigned`, `Resigning This Month`, `Terminated`) in `view-overtime-report.blade.php` with `updatedEmployeeStatuses()`, `resetFilters()`, and `whereIn('employee_status', ...)` filtering.
 
+### 94. Leave Impersonation on Deactivated Account Screen (v2.17.6)
+- **Cause**: Impersonating a deactivated user redirected `/kamkaj` via `EnsureUserIsActive` to the standalone `auth.deactivated` Blade page outside Filament's layout, hiding the `filament-impersonate` banner and leaving only `Check Status` and `Sign Out`.
+- **Fix (`AccountDeactivatedController`, `deactivated.blade.php`, `EnsureUserIsActive`)**: Passed `$isImpersonating` / `$impersonator` from `STS\FilamentImpersonate\Facades\Impersonation` to `resources/views/auth/deactivated.blade.php`, rendered both a fixed top impersonation banner and a prominent **Leave Impersonation** button pointing to `route('filament-impersonate.leave')`, and added `filament-impersonate.leave` (`filament-impersonate*`) to `EnsureUserIsActive` bypass routes.
+
 
 
 

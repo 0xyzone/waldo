@@ -372,6 +372,61 @@
             transform: translateY(-2px);
         }
 
+        /* Impersonation Banner & Leave Action */
+        body.has-impersonation {
+            padding-top: calc(1.5rem + 52px);
+        }
+        #impersonate-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 52px;
+            padding: 0 1.25rem;
+            background: rgba(15, 23, 42, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(16, 185, 129, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            font-size: 0.875rem;
+            color: #e2e8f0;
+            z-index: 50;
+        }
+        #impersonate-banner a {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.9rem;
+            border-radius: 0.5rem;
+            background: #10b981;
+            color: #052e16;
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+        #impersonate-banner a:hover {
+            background: #34d399;
+            transform: translateY(-1px);
+        }
+        .leave-impersonation-wrap {
+            margin-bottom: 0.75rem;
+        }
+        .btn-leave {
+            width: 100%;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #052e16;
+            box-shadow: 0 4px 18px rgba(16, 185, 129, 0.28);
+        }
+        .btn-leave:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(16, 185, 129, 0.42);
+            color: #022c22;
+        }
+
         /* Footer */
         .footer-note {
             margin-top: 1.75rem;
@@ -380,7 +435,16 @@
         }
     </style>
 </head>
-<body>
+<body class="{{ ($isImpersonating ?? false) ? 'has-impersonation' : '' }}">
+    @if($isImpersonating ?? false)
+        <div id="impersonate-banner">
+            <span>
+                Impersonating <strong>{{ $currentUser?->name ?? 'deactivated user' }}</strong>@if($impersonator) as <strong>{{ $impersonator->name }}</strong>@endif
+            </span>
+            <a href="{{ route('filament-impersonate.leave') }}">Leave Impersonation</a>
+        </div>
+    @endif
+
     <!-- Ambient glowing backdrops -->
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
@@ -451,6 +515,17 @@
         </section>
 
         <!-- Actions -->
+        @if($isImpersonating ?? false)
+            <div class="leave-impersonation-wrap">
+                <a href="{{ route('filament-impersonate.leave') }}" class="btn btn-leave">
+                    <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
+                    </svg>
+                    <span>Leave Impersonation</span>
+                </a>
+            </div>
+        @endif
+
         <div class="actions-group">
             <a href="{{ route('account.deactivated.check') }}" class="btn btn-primary">
                 <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">

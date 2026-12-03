@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.5';
+    public const CURRENT_VERSION = '2.17.6';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.6',
+                'date' => '2026-12-03',
+                'title' => 'Leave Impersonation Option on Account Deactivated Page',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Added Leave Impersonation controls on the deactivated account screen so administrators impersonating an inactive user can return to their own account cleanly.',
+                'highlights' => [
+                    'Impersonation Exit UI (`AccountDeactivatedController`, `deactivated.blade.php`): Rendered a fixed top impersonation banner and a prominent `Leave Impersonation` button pointing to `filament-impersonate.leave` whenever `Impersonation::isImpersonating()` is active.',
+                    'Active User Middleware Safeguard (`EnsureUserIsActive`): Added `filament-impersonate.leave` (`filament-impersonate*`) to bypass routes so leaving impersonation is never redirected back to `/account-deactivated`.',
+                ],
+            ],
             [
                 'version' => '2.17.5',
                 'date' => '2026-12-02',

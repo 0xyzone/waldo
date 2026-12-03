@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.17.6] - 2026-12-03
+
+### Fixed
+- **Leave Impersonation on Deactivated Account Screen (`AccountDeactivatedController`, `deactivated.blade.php`, `EnsureUserIsActive`)**:
+  - Detected active impersonation sessions (`Impersonation::isImpersonating()`) on `/account-deactivated` and added both a top **Leave Impersonation** banner and a prominent **Leave Impersonation** action button linking to `route('filament-impersonate.leave')` so administrators can return from impersonating a deactivated user without signing out.
+  - Added `filament-impersonate.leave` (`filament-impersonate*`) to `EnsureUserIsActive` bypass routes as a safeguard.
+
 ## [2.17.5] - 2026-12-02
 
 ### Added

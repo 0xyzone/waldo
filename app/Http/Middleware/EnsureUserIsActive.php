@@ -23,12 +23,14 @@ class EnsureUserIsActive
                 'account.deactivated.check',
                 'filament.kamkaj.auth.email-verification.verify',
                 'filament.kamkaj.auth.logout',
+                'filament-impersonate.leave',
             ];
 
             if (
                 $request->routeIs($bypassRoutes) ||
                 $request->is('account-deactivated*') ||
-                $request->is('kamkaj/logout')
+                $request->is('kamkaj/logout') ||
+                $request->is('filament-impersonate*')
             ) {
                 return $next($request);
             }
