@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.6';
+    public const CURRENT_VERSION = '2.17.7';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.17.7',
+                'date' => '2026-12-03',
+                'title' => 'Refined Impersonation Banner UI Across Kamkaj & Deactivated Screen',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Customized the Filament impersonation banner and aligned the deactivated account banner with Kamkaj\'s dark/light frosted aesthetic and brand orange accents.',
+                'highlights' => [
+                    'Filament Impersonation Banner (`resources/views/vendor/filament-impersonate/components/banner.blade.php`): Replaced the boxy gray strip with a compact 44px light/dark adaptive bar featuring a live orange `IMPERSONATING` badge, user email/username metadata, `from Admin` pill, and an accented `Leave` button while preserving fixed topbar/sidebar/modal offsets.',
+                    'Deactivated Screen Consistency (`resources/views/auth/deactivated.blade.php`): Updated the top impersonation banner styling to match the unified Kamkaj impersonation bar.',
+                ],
+            ],
             [
                 'version' => '2.17.6',
                 'date' => '2026-12-03',

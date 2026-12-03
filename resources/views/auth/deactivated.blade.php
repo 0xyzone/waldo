@@ -374,42 +374,76 @@
 
         /* Impersonation Banner & Leave Action */
         body.has-impersonation {
-            padding-top: calc(1.5rem + 52px);
+            padding-top: calc(1.5rem + 46px);
         }
         #impersonate-banner {
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
-            height: 52px;
-            padding: 0 1.25rem;
-            background: rgba(15, 23, 42, 0.94);
+            height: 46px;
+            padding: 0 1rem;
+            background: linear-gradient(90deg, #0b0f19 0%, #141926 50%, #0b0f19 100%);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(16, 185, 129, 0.35);
+            border-bottom: 1px solid rgba(249, 115, 22, 0.28);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 1rem;
-            font-size: 0.875rem;
-            color: #e2e8f0;
+            gap: 0.75rem;
+            font-size: 0.8125rem;
+            color: #f8fafc;
             z-index: 50;
         }
-        #impersonate-banner a {
+        #impersonate-banner .imp-badge {
             display: inline-flex;
             align-items: center;
             gap: 0.4rem;
-            padding: 0.35rem 0.9rem;
-            border-radius: 0.5rem;
-            background: #10b981;
-            color: #052e16;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            background: rgba(249, 115, 22, 0.14);
+            border: 1px solid rgba(251, 146, 60, 0.3);
+            color: #fb923c;
+            font-size: 0.6875rem;
             font-weight: 700;
-            font-size: 0.8rem;
-            text-decoration: none;
-            transition: all 0.2s ease;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            flex-shrink: 0;
         }
-        #impersonate-banner a:hover {
-            background: #34d399;
+        #impersonate-banner .imp-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 9999px;
+            background: #f97316;
+            box-shadow: 0 0 8px rgba(249, 115, 22, 0.75);
+        }
+        #impersonate-banner .imp-by {
+            padding: 0.15rem 0.55rem;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            color: #cbd5e1;
+            font-size: 0.72rem;
+        }
+        #impersonate-banner a.imp-leave-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 0.55rem;
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.75rem;
+            text-decoration: none;
+            box-shadow: 0 2px 10px rgba(249, 115, 22, 0.28);
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+        #impersonate-banner a.imp-leave-btn:hover {
+            filter: brightness(1.06);
+            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4);
             transform: translateY(-1px);
         }
         .leave-impersonation-wrap {
@@ -437,11 +471,24 @@
 </head>
 <body class="{{ ($isImpersonating ?? false) ? 'has-impersonation' : '' }}">
     @if($isImpersonating ?? false)
-        <div id="impersonate-banner">
-            <span>
-                Impersonating <strong>{{ $currentUser?->name ?? 'deactivated user' }}</strong>@if($impersonator) as <strong>{{ $impersonator->name }}</strong>@endif
+        <div id="impersonate-banner" role="status" aria-live="polite">
+            <span class="imp-badge">
+                <span class="imp-dot" aria-hidden="true"></span>
+                <span>Impersonating</span>
             </span>
-            <a href="{{ route('filament-impersonate.leave') }}">Leave Impersonation</a>
+            <span>
+                <span style="color: #94a3b8;">Viewing as</span>
+                <strong>{{ $currentUser?->name ?? 'deactivated user' }}</strong>
+            </span>
+            @if($impersonator)
+                <span class="imp-by">from <strong>{{ $impersonator->name }}</strong></span>
+            @endif
+            <a href="{{ route('filament-impersonate.leave') }}" class="imp-leave-btn">
+                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
+                </svg>
+                <span>Leave Impersonation</span>
+            </a>
         </div>
     @endif
 

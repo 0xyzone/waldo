@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.17.7] - 2026-12-03
+
+### Changed
+- **Impersonation Banner UI Polish (`resources/views/vendor/filament-impersonate/components/banner.blade.php`, `resources/views/auth/deactivated.blade.php`)**:
+  - Overrode the `filament-impersonate::banner` view with a Kamkaj-matched light/dark frosted 44px bar featuring a glowing orange `IMPERSONATING` badge, `Viewing as <Name> (<email/username>)`, a `from <Admin>` pill, and an accented gradient **Leave** button while preserving panel sidebar/topbar/modal offset variables.
+  - Updated the top impersonation banner in `auth.deactivated` to match the same unified visual design.
+
 ## [2.17.6] - 2026-12-03
 
 ### Fixed

@@ -961,6 +961,9 @@
 - **Cause**: Impersonating a deactivated user redirected `/kamkaj` via `EnsureUserIsActive` to the standalone `auth.deactivated` Blade page outside Filament's layout, hiding the `filament-impersonate` banner and leaving only `Check Status` and `Sign Out`.
 - **Fix (`AccountDeactivatedController`, `deactivated.blade.php`, `EnsureUserIsActive`)**: Passed `$isImpersonating` / `$impersonator` from `STS\FilamentImpersonate\Facades\Impersonation` to `resources/views/auth/deactivated.blade.php`, rendered both a fixed top impersonation banner and a prominent **Leave Impersonation** button pointing to `route('filament-impersonate.leave')`, and added `filament-impersonate.leave` (`filament-impersonate*`) to `EnsureUserIsActive` bypass routes.
 
+### 95. Impersonation Banner UI Polish (v2.17.7)
+- **Change (`resources/views/vendor/filament-impersonate/components/banner.blade.php`, `resources/views/auth/deactivated.blade.php`)**: Customized the published `filament-impersonate` banner component to match Kamkaj's Light/Dark frosted aesthetic (`#0b0f19`/`#141926` dark, `#fffbeb` light, `IMPERSONATING` pill, target identity + metadata, `from <Admin>` badge, orange gradient **Leave** button) and aligned `auth.deactivated`'s top bar with the same design.
+
 
 
 
