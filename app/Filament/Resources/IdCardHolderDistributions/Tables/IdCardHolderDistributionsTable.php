@@ -178,6 +178,8 @@ class IdCardHolderDistributionsTable
                     }),
             ])
             ->recordActions([
+                ViewAction::make()
+                    ->modalWidth('4xl'),
                 EditAction::make()
                     ->modalWidth('4xl'),
                 DeleteAction::make(),
