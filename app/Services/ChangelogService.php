@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.18.0';
+    public const CURRENT_VERSION = '2.19.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.19.0',
+                'date' => '2026-12-03',
+                'title' => 'ID Card Holder Distributions & Custom Date/Time Pickers',
+                'type' => 'minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'description' => 'Added an ID Card Holder Distributions module under Purchase & Store with custom-built Calendar and 12-hour Time Picker form components.',
+                'highlights' => [
+                    'ID Card Holder Distributions (`IdCardHolderDistribution`, `IdCardHolderDistributionResource`): Records distributed quantities, recipient manager/employee from `employees` (`is_manager` badge & active employee scope), status (`Issued`, `Pending`, `Returned`), separate date/time, remarks, creator audit, and `ActionLogSection` history inside modal dialogs.',
+                    'Custom Calendar & Time Picker UI (`CleanDatePicker`, `CleanTimePicker`): Reusable Filament form fields with viewport-safe floating popovers (`x-float.teleport`), month/year switcher, Yesterday/Today shortcuts, 12-hour AM/PM toggle, 12-hour grid, fine ±1 minute stepper, 5-minute preset grid, and dark mode support.',
+                    'Table Filters, Totals & Overview Widget (`IdCardHolderDistributionsTable`, `PurchaseStoreOverviewWidget`): Added Status tabs, Date Range / Department / Managers-Only filters, Total Distributed quantity footer sum, Shield policy (`IdCardHolderDistributionPolicy`), and live ID Holder stats on the Purchase & Store Hub widget.',
+                ],
+            ],
             [
                 'version' => '2.18.0',
                 'date' => '2026-12-03',

@@ -1,0 +1,38 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('id_card_holder_distributions', function (Blueprint $table) {
+            $table->id();
+            $table->string('employee_id');
+            $table->unsignedInteger('quantity')->default(1);
+            $table->date('distribution_date');
+            $table->time('distribution_time');
+            $table->enum('status', ['Pending', 'Issued', 'Returned'])->default('Issued');
+            $table->text('remarks')->nullable();
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamps();
+
+            $table->foreign('employee_id')->references('employee_code')->on('employees')->cascadeOnDelete();
+            $table->index('distribution_date');
+            $table->index('status');
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('id_card_holder_distributions');
+    }
+};

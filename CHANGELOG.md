@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.19.0] - 2026-12-03
+
+### Added
+- **ID Card Holder Distributions (`Purchase & Store` Module)**:
+  - Created `id_card_holder_distributions` table, `IdCardHolderDistribution` model (`HasActionLogs`, time normalization accessors/mutators), `IdCardHolderDistributionPolicy` via Filament Shield, and `IdCardHolderDistributionResource` under `Purchase & Store`.
+  - Built searchable active employee recipient selection with `[Manager]` tags and live Recipient Employee Information preview card, `quantity`, `status` (`Pending`, `Issued`, `Returned`), and `remarks` inside modal dialogs (`ListIdCardHolderDistributions`).
+  - Built reusable custom Filament form components (`CleanDatePicker`, `CleanTimePicker`) featuring custom Calendar popovers (month/year grid, Today/Yesterday chips) and 12-hour `hh:mm AM/PM` Time popovers (hour/minute grids, fine ±1m stepper, `Now`/quick presets), both defaulting to current date & time.
+  - Added status tabs, Date Range / Department / Managers-Only filters, Total Quantity summarizer footer, and ID Card Holder metrics & link inside `PurchaseStoreOverviewWidget`.
+
 ## [2.18.0] - 2026-12-03
 
 ### Added

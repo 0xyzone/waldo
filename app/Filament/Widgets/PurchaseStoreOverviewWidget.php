@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Models\IdCardHolderDistribution;
 use App\Models\NametagDistribution;
 use App\Models\NametagFine;
 use App\Models\NametagReturn;
@@ -48,6 +49,12 @@ class PurchaseStoreOverviewWidget extends Widget
             ->whereYear('return_date', Carbon::today()->year)
             ->count();
 
+        $holderUnitsTotal = (int) IdCardHolderDistribution::sum('quantity');
+        $holderUnitsThisMonth = (int) IdCardHolderDistribution::whereMonth('distribution_date', Carbon::today()->month)
+            ->whereYear('distribution_date', Carbon::today()->year)
+            ->sum('quantity');
+        $holderEntriesTotal = IdCardHolderDistribution::count();
+
         return [
             'distributed_total' => $distributedTotal,
             'distributed_this_month' => $distributedThisMonth,
@@ -58,6 +65,9 @@ class PurchaseStoreOverviewWidget extends Widget
             'requests_active' => $tagRequestsActive,
             'returns_total' => $returnsTotal,
             'returns_this_month' => $returnsThisMonth,
+            'holder_units_total' => $holderUnitsTotal,
+            'holder_units_this_month' => $holderUnitsThisMonth,
+            'holder_entries_total' => $holderEntriesTotal,
         ];
     }
 

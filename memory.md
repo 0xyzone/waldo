@@ -979,6 +979,11 @@
 - **Permissions & Policies (`OvertimeReportResource`, `OvertimeReportPolicy`, `OvertimeEntryResource`, `OvertimeEntryPolicy`)**: Declared `ValidateHr`, `RevertHr`, `ValidateFinance`, and `RevertFinance` in `OvertimeReportResource::getShieldResourcePermissions()`; locked `OvertimeReportPolicy::update`/`delete`, `OvertimeEntryPolicy::update`/`delete`, and `OvertimeEntryResource` `ot_date` creation once HR validates that month; added HR/Finance validation columns to `OvertimeReportResource::table()`.
 - **UI & Livewire (`ViewOvertimeReport`, `view-overtime-report.blade.php`)**: Added separate confirmation-guarded `Validate (HR)`, `Revert HR Validation`, `Validate (Finance)`, and `Revert Finance Validation` header buttons, enforced live lock checks inside `saveInlineCell`, `addCellEntry`, `deleteCellEntry`, `addAdjustmentEntry`, `deleteAdjustmentEntry`, and `canEnterOtValues()`, synced Alpine sheet state on `ot-validation-updated`, and added an always-visible validation audit banner showing who validated and when for all viewers.
 
+### 100. ID Card Holder Distributions & Custom Calendar/Time Pickers (v2.19.0)
+- **Schema & Model (`IdCardHolderDistribution`, migration `2026_12_03_113254_create_id_card_holder_distributions_table`)**: Stores `employee_id` (`employees.employee_code`), `quantity`, separate `distribution_date` & `distribution_time` (normalized `'H:i'` getter / `'H:i:s'` setter + `formatted_time`), `status` (`Pending`/`Issued`/`Returned`), `remarks`, `created_by`, and `HasActionLogs`.
+- **Custom Pickers (`CleanDatePicker`, `CleanTimePicker`)**: Created reusable Filament `Field` components and Blade views (`resources/views/filament/forms/components/clean-date-picker.blade.php`, `clean-time-picker.blade.php`) using Alpine + Filament `x-float.teleport` popovers for crisp modal-safe Calendar selection and 12-hour `AM/PM` Hour/Minute/Stepper Time selection.
+- **Resource, Table & Dashboard Widget**: Scaffolded `IdCardHolderDistributionResource` (`Purchase & Store`, sort `5`), modal Create/Edit dialogs with active `Employee` selector & preview card, Status tabs, Date Range / Department / Managers-Only filters, `Sum` quantity footer, Shield policy `IdCardHolderDistributionPolicy`, and ID Holder stats/link inside `PurchaseStoreOverviewWidget`.
+
 
 
 

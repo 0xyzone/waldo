@@ -28,7 +28,7 @@
                             </span>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                            Nametag distribution, unofficial requests & fine enforcement
+                            Nametags, ID card holder distributions, requests & fine enforcement
                         </p>
                     </div>
                 </div>
@@ -43,7 +43,7 @@
             </div>
 
             <!-- Purchase & Store Metric Badges -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                 <!-- Distributed This Month -->
                 <div class="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/15 flex flex-col justify-between">
                     <div class="flex items-center justify-between">
@@ -54,6 +54,18 @@
                         {{ $m['distributed_this_month'] }}
                     </div>
                     <span class="text-[10px] font-medium text-slate-400 mt-0.5">Of {{ $m['distributed_total'] }} Total</span>
+                </div>
+
+                <!-- ID Card Holders Distributed -->
+                <div class="p-3.5 rounded-2xl bg-sky-500/5 border border-sky-500/15 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">ID Holders</span>
+                        <x-filament::icon icon="heroicon-m-identification" class="h-3.5 w-3.5 text-sky-500" />
+                    </div>
+                    <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1.5">
+                        {{ $m['holder_units_this_month'] }} <span class="text-xs font-semibold text-slate-400">pcs</span>
+                    </div>
+                    <span class="text-[10px] font-medium text-slate-400 mt-0.5">{{ $m['holder_units_total'] }} pcs • {{ $m['holder_entries_total'] }} logs</span>
                 </div>
 
                 <!-- Pending Nametag Requests -->
@@ -131,10 +143,14 @@
             </div>
 
             <!-- Resource Links -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-100 dark:border-white/[0.06]">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1 border-t border-slate-100 dark:border-white/[0.06]">
                 <a href="{{ url('/kamkaj/nametag-distributions') }}" class="flex items-center justify-center gap-2 p-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 border border-slate-200/50 dark:border-white/[0.04] transition-colors text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <x-filament::icon icon="heroicon-m-check-badge" class="h-4 w-4 text-emerald-500" />
                     <span>Distributions</span>
+                </a>
+                <a href="{{ \App\Filament\Resources\IdCardHolderDistributions\IdCardHolderDistributionResource::getUrl('index') }}" class="flex items-center justify-center gap-2 p-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 hover:bg-sky-50 dark:hover:bg-sky-950/20 border border-slate-200/50 dark:border-white/[0.04] transition-colors text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <x-filament::icon icon="heroicon-m-identification" class="h-4 w-4 text-sky-500" />
+                    <span>ID Holders</span>
                 </a>
                 <a href="{{ url('/kamkaj/nametag-returns') }}" class="flex items-center justify-center gap-2 p-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 hover:bg-teal-50 dark:hover:bg-teal-950/20 border border-slate-200/50 dark:border-white/[0.04] transition-colors text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <x-filament::icon icon="heroicon-m-arrow-uturn-left" class="h-4 w-4 text-teal-500" />
@@ -144,7 +160,7 @@
                     <x-filament::icon icon="heroicon-m-banknotes" class="h-4 w-4 text-rose-500" />
                     <span>Fines</span>
                 </a>
-                <a href="{{ url('/kamkaj/unofficial-nametag-requests') }}" class="flex items-center justify-center gap-2 p-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 hover:bg-orange-50 dark:hover:bg-orange-950/20 border border-slate-200/50 dark:border-white/[0.04] transition-colors text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <a href="{{ url('/kamkaj/unofficial-nametag-requests') }}" class="flex items-center justify-center gap-2 p-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 hover:bg-orange-50 dark:hover:bg-orange-950/20 border border-slate-200/50 dark:border-white/[0.04] transition-colors text-xs font-semibold text-slate-700 dark:text-slate-300 col-span-2 sm:col-span-1">
                     <x-filament::icon icon="heroicon-m-tag" class="h-4 w-4 text-orange-500" />
                     <span>Requests</span>
                 </a>
