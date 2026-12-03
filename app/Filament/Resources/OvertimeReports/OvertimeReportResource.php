@@ -20,6 +20,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class OvertimeReportResource extends Resource
@@ -30,6 +31,10 @@ class OvertimeReportResource extends Resource
     {
         return [
             'EnterOtValues' => 'Enter OT Values in OT Sheet',
+            'ValidateHr' => 'Validate OT Report (HR)',
+            'RevertHr' => 'Revert HR Validation on OT Report',
+            'ValidateFinance' => 'Validate OT Report (Finance)',
+            'RevertFinance' => 'Revert Finance Validation on OT Report',
         ];
     }
 
@@ -67,6 +72,10 @@ class OvertimeReportResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
+                'hrValidator:id,name',
+                'financeValidator:id,name',
+            ]))
             ->defaultSort('year', 'desc')
             ->columns([
                 TextColumn::make('period_label')
@@ -80,6 +89,34 @@ class OvertimeReportResource extends Resource
                         (float) OvertimeEntry::whereMonth('ot_date', $record->month)->whereYear('ot_date', $record->year)->sum('hours'),
                         2
                     ).' hrs'),
+                TextColumn::make('hr_validation_status')
+                    ->label('HR Validation')
+                    ->badge()
+                    ->state(fn (OvertimeReport $record): string => $record->isHrValidated() ? 'Validated' : 'Pending')
+                    ->color(fn (OvertimeReport $record): string => $record->isHrValidated() ? 'success' : 'gray')
+                    ->description(fn (OvertimeReport $record): ?string => $record->isHrValidated()
+                        ? ($record->hrValidator?->name ?? 'System').' • '.$record->hr_validated_at?->format('d M, Y h:i A')
+                        : null),
+                TextColumn::make('finance_validation_status')
+                    ->label('Finance Validation')
+                    ->badge()
+                    ->state(function (OvertimeReport $record): string {
+                        if ($record->isFinanceValidated()) {
+                            return 'Validated';
+                        }
+
+                        return $record->isHrValidated() ? 'Pending' : 'Awaiting HR';
+                    })
+                    ->color(function (OvertimeReport $record): string {
+                        if ($record->isFinanceValidated()) {
+                            return 'info';
+                        }
+
+                        return $record->isHrValidated() ? 'warning' : 'gray';
+                    })
+                    ->description(fn (OvertimeReport $record): ?string => $record->isFinanceValidated()
+                        ? ($record->financeValidator?->name ?? 'System').' • '.$record->finance_validated_at?->format('d M, Y h:i A')
+                        : null),
                 TextColumn::make('notes')
                     ->label('Notes')
                     ->limit(40)

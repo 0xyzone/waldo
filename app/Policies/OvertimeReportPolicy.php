@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
-use Illuminate\Foundation\Auth\User as AuthUser;
 use App\Models\OvertimeReport;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Foundation\Auth\User as AuthUser;
 
 class OvertimeReportPolicy
 {
     use HandlesAuthorization;
-    
+
     public function viewAny(AuthUser $authUser): bool
     {
         return $authUser->can('ViewAny:OvertimeReport');
@@ -29,12 +29,14 @@ class OvertimeReportPolicy
 
     public function update(AuthUser $authUser, OvertimeReport $overtimeReport): bool
     {
-        return $authUser->can('Update:OvertimeReport');
+        return $authUser->can('Update:OvertimeReport')
+            && ! $overtimeReport->isLocked();
     }
 
     public function delete(AuthUser $authUser, OvertimeReport $overtimeReport): bool
     {
-        return $authUser->can('Delete:OvertimeReport');
+        return $authUser->can('Delete:OvertimeReport')
+            && ! $overtimeReport->isLocked();
     }
 
     public function deleteAny(AuthUser $authUser): bool
@@ -71,5 +73,4 @@ class OvertimeReportPolicy
     {
         return $authUser->can('Reorder:OvertimeReport');
     }
-
 }

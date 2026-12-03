@@ -974,6 +974,11 @@
 ### 98. Users Table Circular Initials Monogram Avatars (v2.17.10)
 - **Change (`User`, `UsersTable`)**: Added `User::getAvatarInitials()` and `User::getDefaultAvatarDataUri()` producing offline-safe inline SVG gradient monogram `data:image/svg+xml;base64,...` URIs, and configured `ImageColumn::make('avatar_url')->defaultImageUrl(...)` so missing or unset user avatars render circular monogram circles instead of empty cells.
 
+### 99. Two-Stage HR -> Finance OT Sheet Validation & Entry Locking (v2.18.0)
+- **Schema & Model (`OvertimeReport`, migration `2026_12_03_110300_add_validation_columns_to_overtime_reports_table`)**: Added nullable `hr_validated_at`, `hr_validated_by`, `finance_validated_at`, and `finance_validated_by` columns (with `nullOnDelete()` user FKs) plus transactional `validateHr`, `revertHr` (cascades clearing Finance validation), `validateFinance`, `revertFinance`, `isLocked`, `isPeriodLockedForDate`, and role/Shield/ownership authorization helpers (`canUserValidateHr`, `canUserRevertHr`, `canUserValidateFinance`, `canUserRevertFinance`).
+- **Permissions & Policies (`OvertimeReportResource`, `OvertimeReportPolicy`, `OvertimeEntryResource`, `OvertimeEntryPolicy`)**: Declared `ValidateHr`, `RevertHr`, `ValidateFinance`, and `RevertFinance` in `OvertimeReportResource::getShieldResourcePermissions()`; locked `OvertimeReportPolicy::update`/`delete`, `OvertimeEntryPolicy::update`/`delete`, and `OvertimeEntryResource` `ot_date` creation once HR validates that month; added HR/Finance validation columns to `OvertimeReportResource::table()`.
+- **UI & Livewire (`ViewOvertimeReport`, `view-overtime-report.blade.php`)**: Added separate confirmation-guarded `Validate (HR)`, `Revert HR Validation`, `Validate (Finance)`, and `Revert Finance Validation` header buttons, enforced live lock checks inside `saveInlineCell`, `addCellEntry`, `deleteCellEntry`, `addAdjustmentEntry`, `deleteAdjustmentEntry`, and `canEnterOtValues()`, synced Alpine sheet state on `ot-validation-updated`, and added an always-visible validation audit banner showing who validated and when for all viewers.
+
 
 
 

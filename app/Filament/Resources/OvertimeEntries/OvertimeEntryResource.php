@@ -6,6 +6,7 @@ use Agroezinger\FilamentShieldEnhanced\Traits\HasResourceShield;
 use App\Filament\Resources\OvertimeEntries\Pages\ManageOvertimeEntries;
 use App\Models\OtBlock;
 use App\Models\OvertimeEntry;
+use App\Models\OvertimeReport;
 use BackedEnum;
 use Closure;
 use Filament\Actions\DeleteAction;
@@ -87,7 +88,12 @@ class OvertimeEntryResource extends Resource
                     ->label('OT Date')
                     ->native(false)
                     ->default(now())
-                    ->required(),
+                    ->required()
+                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                        if (OvertimeReport::isPeriodLockedForDate($value)) {
+                            $fail('OT entries for this month are locked because HR has already validated the OT report.');
+                        }
+                    }),
                 Select::make('ot_block_id')
                     ->label('Block')
                     ->options(fn (): array => OtBlock::accessibleOptionsFor(auth()->user()))

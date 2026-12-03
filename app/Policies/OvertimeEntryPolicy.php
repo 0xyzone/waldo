@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Models\OtBlock;
 use App\Models\OvertimeEntry;
+use App\Models\OvertimeReport;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User as AuthUser;
@@ -36,13 +37,15 @@ class OvertimeEntryPolicy
         return $authUser->can('Update:OvertimeEntry')
             && $authUser instanceof User
             && OtBlock::userCanAccess($authUser, $overtimeEntry->ot_block_id)
-            && ! $authUser->isEmployeeExcludedFromOt($overtimeEntry->employee_id);
+            && ! $authUser->isEmployeeExcludedFromOt($overtimeEntry->employee_id)
+            && ! OvertimeReport::isPeriodLockedForDate($overtimeEntry->ot_date);
     }
 
     public function delete(AuthUser $authUser, OvertimeEntry $overtimeEntry): bool
     {
         return $authUser->can('Delete:OvertimeEntry')
             && $authUser instanceof User
+            && ! OvertimeReport::isPeriodLockedForDate($overtimeEntry->ot_date)
             && $authUser->canRemoveOtRecord(
                 $overtimeEntry->created_by,
                 $overtimeEntry->ot_block_id,

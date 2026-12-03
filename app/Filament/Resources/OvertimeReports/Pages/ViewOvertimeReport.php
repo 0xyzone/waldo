@@ -10,10 +10,12 @@ use App\Models\OtBlockHotkey;
 use App\Models\OtSpecialDate;
 use App\Models\OvertimeAdjustment;
 use App\Models\OvertimeEntry;
+use App\Models\OvertimeReport;
 use App\Models\User;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -69,14 +71,28 @@ class ViewOvertimeReport extends ViewRecord
 
     public string $adjRemarks = '';
 
+    public function getOvertimeReport(): OvertimeReport
+    {
+        /** @var OvertimeReport $report */
+        $report = $this->record;
+        $report->loadMissing(['hrValidator:id,name', 'financeValidator:id,name']);
+
+        return $report;
+    }
+
     public function canEnterOtValues(): bool
     {
+        if ($this->getOvertimeReport()->isLocked()) {
+            return false;
+        }
+
         return $this->cachedCanEnterOt ??= OvertimeReportResource::canShield('EnterOtValues');
     }
 
     public function mount(int|string $record): void
     {
         parent::mount($record);
+        $this->getOvertimeReport();
         $this->activeBlockId = $this->canEnterOtValues()
             ? ($this->getAccessibleBlockIds()[0] ?? null)
             : null;
@@ -193,8 +209,7 @@ class ViewOvertimeReport extends ViewRecord
             return false;
         }
 
-        $this->cachedCanEnterOt ??= $this->canEnterOtValues();
-        if (! $this->cachedCanEnterOt) {
+        if (! $this->canEnterOtValues()) {
             return false;
         }
 
@@ -258,11 +273,59 @@ class ViewOvertimeReport extends ViewRecord
         return $user->isEmployeeExcludedFromOt($employeeCode);
     }
 
+    private function refreshLiveValidationState(): OvertimeReport
+    {
+        $report = $this->getOvertimeReport();
+        $report->refresh();
+        $report->load(['hrValidator:id,name', 'financeValidator:id,name']);
+        $this->cachedCanEnterOt = null;
+        $canEnterOt = $this->canEnterOtValues();
+        $accessibleBlockIds = $canEnterOt ? $this->getAccessibleBlockIds() : [];
+        $this->activeBlockId = $canEnterOt
+            ? ($this->activeBlockId && in_array($this->activeBlockId, $accessibleBlockIds, true)
+                ? $this->activeBlockId
+                : ($accessibleBlockIds[0] ?? null))
+            : null;
+
+        $this->dispatch(
+            'ot-validation-updated',
+            canEnterOt: $canEnterOt,
+            activeBlockId: $this->activeBlockId,
+            accessibleBlockIds: $accessibleBlockIds,
+            blockHotkeys: $canEnterOt ? $this->getBlockHotkeys() : [],
+        );
+
+        return $report;
+    }
+
+    private function abortIfSheetLocked(): bool
+    {
+        $fresh = $this->getOvertimeReport()->fresh();
+        if (! $fresh || ! $fresh->isLocked()) {
+            return false;
+        }
+
+        $this->refreshLiveValidationState();
+        $this->closeCell();
+        $this->closeAdjustment();
+
+        Notification::make()
+            ->title('OT Sheet Locked')
+            ->body('HR has validated this OT report. OT entries and adjustments can no longer be modified.')
+            ->danger()
+            ->send();
+
+        return true;
+    }
+
     #[Renderless]
     public function saveInlineCell(string $employeeCode, int $day, string $value, ?int $blockId = null): bool
     {
         $targetBlockId = $blockId ?: $this->activeBlockId;
-        if (! $this->canEnterOtValues() || ! $this->canAccessBlock($targetBlockId) || $this->isEmployeeExcluded($employeeCode)) {
+        if (($this->getOvertimeReport()->fresh()?->isLocked() ?? false)
+            || ! $this->canEnterOtValues()
+            || ! $this->canAccessBlock($targetBlockId)
+            || $this->isEmployeeExcluded($employeeCode)) {
             return false;
         }
 
@@ -362,6 +425,175 @@ class ViewOvertimeReport extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('validateHr')
+                ->label('Validate (HR)')
+                ->icon('heroicon-o-shield-check')
+                ->color('success')
+                ->requiresConfirmation()
+                ->modalHeading('Validate OT Sheet (HR)')
+                ->modalDescription('Validating as HR will lock all OT entries and adjustments for this month so users can no longer add, edit, or remove records. Finance validation will also become available.')
+                ->modalSubmitActionLabel('Yes, Validate (HR)')
+                ->visible(fn (): bool => $this->getOvertimeReport()->canUserValidateHr($this->currentUser()))
+                ->action(function (): void {
+                    $user = $this->currentUser();
+                    $report = $this->refreshLiveValidationState();
+
+                    if (! $user || ! $report->canUserValidateHr($user)) {
+                        Notification::make()
+                            ->title('Cannot Validate (HR)')
+                            ->body('Validation status changed or you are not authorized.')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    if (! $report->validateHr($user->id)) {
+                        $this->refreshLiveValidationState();
+                        Notification::make()
+                            ->title('Already Validated by HR')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->refreshLiveValidationState();
+
+                    Notification::make()
+                        ->title('HR Validation Recorded')
+                        ->body('OT entries and adjustments for this month are now locked.')
+                        ->success()
+                        ->send();
+                }),
+            Action::make('revertHr')
+                ->label('Revert HR Validation')
+                ->icon('heroicon-o-lock-open')
+                ->color('danger')
+                ->requiresConfirmation()
+                ->modalHeading('Revert HR Validation')
+                ->modalDescription(fn (): string => $this->getOvertimeReport()->isFinanceValidated()
+                    ? 'Reverting HR validation will also clear the existing Finance validation and unlock this OT sheet so authorized users can modify entries again.'
+                    : 'This will unlock the OT sheet so authorized users can add, edit, or remove OT entries and adjustments again.')
+                ->modalSubmitActionLabel('Yes, Revert HR Validation')
+                ->visible(fn (): bool => $this->getOvertimeReport()->canUserRevertHr($this->currentUser()))
+                ->action(function (): void {
+                    $user = $this->currentUser();
+                    $report = $this->refreshLiveValidationState();
+                    $hadFinanceValidation = $report->isFinanceValidated();
+
+                    if (! $user || ! $report->canUserRevertHr($user)) {
+                        Notification::make()
+                            ->title('Cannot Revert HR Validation')
+                            ->body('Only the HR user who validated this sheet (or a Super Admin) can revert HR validation.')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    if (! $report->revertHr()) {
+                        $this->refreshLiveValidationState();
+                        Notification::make()
+                            ->title('Already Reverted')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->refreshLiveValidationState();
+
+                    Notification::make()
+                        ->title('HR Validation Reverted')
+                        ->body($hadFinanceValidation
+                            ? 'HR validation and Finance validation were cleared. The OT sheet is unlocked for entries.'
+                            : 'The OT sheet is now unlocked for OT entries and adjustments.')
+                        ->warning()
+                        ->send();
+                }),
+            Action::make('validateFinance')
+                ->label('Validate (Finance)')
+                ->icon('heroicon-o-check-badge')
+                ->color('primary')
+                ->requiresConfirmation()
+                ->modalHeading('Validate OT Sheet (Finance)')
+                ->modalDescription('Confirm Finance review and final validation sign-off for this HR-validated OT sheet?')
+                ->modalSubmitActionLabel('Yes, Validate (Finance)')
+                ->visible(fn (): bool => $this->getOvertimeReport()->canUserValidateFinance($this->currentUser()))
+                ->action(function (): void {
+                    $user = $this->currentUser();
+                    $report = $this->refreshLiveValidationState();
+
+                    if (! $user || ! $report->canUserValidateFinance($user)) {
+                        Notification::make()
+                            ->title('Cannot Validate (Finance)')
+                            ->body('HR validation is required before Finance validation, or status already changed.')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    if (! $report->validateFinance($user->id)) {
+                        $this->refreshLiveValidationState();
+                        Notification::make()
+                            ->title('Validation State Changed')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->refreshLiveValidationState();
+
+                    Notification::make()
+                        ->title('Finance Validation Recorded')
+                        ->body('Finance sign-off has been recorded on this OT sheet.')
+                        ->success()
+                        ->send();
+                }),
+            Action::make('revertFinance')
+                ->label('Revert Finance Validation')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('warning')
+                ->requiresConfirmation()
+                ->modalHeading('Revert Finance Validation')
+                ->modalDescription('This will remove the Finance validation while keeping HR validation and the OT entry lock active.')
+                ->modalSubmitActionLabel('Yes, Revert Finance Validation')
+                ->visible(fn (): bool => $this->getOvertimeReport()->canUserRevertFinance($this->currentUser()))
+                ->action(function (): void {
+                    $user = $this->currentUser();
+                    $report = $this->refreshLiveValidationState();
+
+                    if (! $user || ! $report->canUserRevertFinance($user)) {
+                        Notification::make()
+                            ->title('Cannot Revert Finance Validation')
+                            ->body('Only the Finance user who validated this sheet (or a Super Admin) can revert Finance validation.')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    if (! $report->revertFinance()) {
+                        $this->refreshLiveValidationState();
+                        Notification::make()
+                            ->title('Already Reverted')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->refreshLiveValidationState();
+
+                    Notification::make()
+                        ->title('Finance Validation Reverted')
+                        ->body('Finance sign-off removed. HR validation remains active and the sheet stays locked.')
+                        ->warning()
+                        ->send();
+                }),
             Action::make('printBlockwise')
                 ->label('Print Block-wise OT')
                 ->icon('heroicon-o-printer')
@@ -726,6 +958,10 @@ class ViewOvertimeReport extends ViewRecord
 
     public function addCellEntry(): void
     {
+        if ($this->abortIfSheetLocked()) {
+            return;
+        }
+
         if (! $this->canEnterOtValues() || ! $this->editingEmployeeCode || ! $this->editingDay || ! $this->canAccessBlock($this->newBlockId) || $this->isEmployeeExcluded($this->editingEmployeeCode)) {
             return;
         }
@@ -749,6 +985,10 @@ class ViewOvertimeReport extends ViewRecord
 
     public function deleteCellEntry(int $entryId): void
     {
+        if ($this->abortIfSheetLocked()) {
+            return;
+        }
+
         $entry = OvertimeEntry::query()->find($entryId);
         if (! $entry || ! $this->canRemoveEntryRecord($entry->created_by, $entry->ot_block_id, $entry->employee_id)) {
             return;
@@ -785,6 +1025,10 @@ class ViewOvertimeReport extends ViewRecord
 
     public function addAdjustmentEntry(): void
     {
+        if ($this->abortIfSheetLocked()) {
+            return;
+        }
+
         if (! $this->canEnterOtValues() || ! $this->adjEmployeeCode || ! $this->adjType || $this->isEmployeeExcluded($this->adjEmployeeCode)) {
             return;
         }
@@ -814,6 +1058,10 @@ class ViewOvertimeReport extends ViewRecord
 
     public function deleteAdjustmentEntry(int $adjustmentId): void
     {
+        if ($this->abortIfSheetLocked()) {
+            return;
+        }
+
         $adjustment = OvertimeAdjustment::query()
             ->where('id', $adjustmentId)
             ->where('overtime_report_id', $this->record->id)

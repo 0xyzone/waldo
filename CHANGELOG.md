@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.18.0] - 2026-12-03
+
+### Added
+- **Two-Stage HR & Finance OT Sheet Validation & Locking (`OvertimeReport`, `OvertimeReportResource`, `ViewOvertimeReport`)**:
+  - Added `hr_validated_at`, `hr_validated_by`, `finance_validated_at`, and `finance_validated_by` to `overtime_reports` with atomic `lockForUpdate()` validation/revert helpers (`validateHr`, `revertHr`, `validateFinance`, `revertFinance`).
+  - Registered Filament Shield custom permissions `ValidateHr:OvertimeReport`, `RevertHr:OvertimeReport`, `ValidateFinance:OvertimeReport`, and `RevertFinance:OvertimeReport`, integrated with `HR`, `HR Assist`, `Finance`, and `super_admin` roles.
+  - Added separate confirmation-guarded header buttons (`Validate (HR)`, `Revert HR Validation`, `Validate (Finance)`, `Revert Finance Validation`) in `ViewOvertimeReport`, enforcing sequential HR-before-Finance ordering, cascading Finance clear when HR reverts, and validator-ownership checks on revert.
+  - Locked OT Sheet daily entries, modal add/remove actions, adjustment entries, `OvertimeReport` edit/delete (`OvertimeReportPolicy`), and `OvertimeEntry` create/update/delete (`OvertimeEntryPolicy`, `OvertimeEntryResource`) for HR-validated periods.
+  - Added an always-visible HR & Finance validation status and audit banner (`view-overtime-report.blade.php`) plus validation status columns in `OvertimeReportResource::table()`.
+
 ## [2.17.10] - 2026-12-03
 
 ### Changed

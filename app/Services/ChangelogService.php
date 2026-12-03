@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.17.10';
+    public const CURRENT_VERSION = '2.18.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.18.0',
+                'date' => '2026-12-03',
+                'title' => 'Two-Stage HR & Finance OT Sheet Validation & Entry Locking',
+                'type' => 'minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'description' => 'Added sequential HR and Finance validation controls to Overtime Monthly Reports, locking OT entries and adjustments upon HR approval and displaying full validation audit details to all sheet viewers.',
+                'highlights' => [
+                    'Two-Stage Validation Workflow (`OvertimeReport`, `ViewOvertimeReport`): Separate `Validate (HR)` / `Revert HR Validation` (`HR`, `HR Assist`, `super_admin`) and `Validate (Finance)` / `Revert Finance Validation` (`Finance`, `super_admin`) buttons with Filament Shield custom permissions (`ValidateHr`, `RevertHr`, `ValidateFinance`, `RevertFinance`) and transactional locking.',
+                    'Strict Sequential & Ownership Rules: `Validate (Finance)` unlocks only after HR validates; reverting HR validation cascades to clear Finance validation; only the exact user who validated a stage (or `super_admin`) can revert it.',
+                    'Automatic OT Mutation Locking: Once HR validates a month, OT Sheet inline daily cells, cell modal Add/Remove actions, adjustment modal Add/Remove actions, `OvertimeReportPolicy::update`/`delete`, and `OvertimeEntry` creation/editing/deletion for that month are blocked.',
+                    'Public Validation Audit Trail (`view-overtime-report.blade.php`, `OvertimeReportResource`): Everyone viewing the OT Sheet or Overtime Reports list can see HR and Finance validation status, validator names, and exact timestamps.',
+                ],
+            ],
             [
                 'version' => '2.17.10',
                 'date' => '2026-12-03',

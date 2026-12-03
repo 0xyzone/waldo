@@ -35,6 +35,10 @@
         $adjustmentsMap = $this->getAdjustmentsMap($empCodes);
         $blocks = $this->getBlocks();
         $departments = $this->getDepartments();
+        $report = $this->getOvertimeReport();
+        $isLocked = $report->isLocked();
+        $isHrValidated = $report->isHrValidated();
+        $isFinanceValidated = $report->isFinanceValidated();
         $canEnterOt = $this->canEnterOtValues();
         $accessibleBlockIds = $canEnterOt ? $this->getAccessibleBlockIds() : [];
         $accessibleBlocks = $canEnterOt ? $blocks->whereIn('id', $accessibleBlockIds)->values() : collect();
@@ -48,6 +52,76 @@
             'blockNames' => $blocks->pluck('name', 'id'),
         ];
     @endphp
+
+    <div wire:key="ot-sheet-validation-banner"
+        class="rounded-xl border px-4 py-2.5 shadow-xs {{ $isLocked ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-950/20' : 'border-gray-200/90 bg-white/95 dark:border-white/10 dark:bg-gray-900/95' }}">
+        <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($isHrValidated)
+                        <span class="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800 ring-1 ring-emerald-300/80 dark:bg-emerald-900/50 dark:text-emerald-200 dark:ring-emerald-500/30">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
+                                <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                            </svg>
+                            HR Validated
+                        </span>
+                        <span class="text-gray-700 dark:text-gray-200">
+                            by <span class="font-semibold">{{ $report->hrValidator?->name ?? 'System' }}</span>
+                            <span class="text-gray-500 dark:text-gray-400">• {{ $report->hr_validated_at?->format('d M, Y h:i A') }}</span>
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 font-semibold text-gray-700 ring-1 ring-gray-300/80 dark:bg-white/10 dark:text-gray-300 dark:ring-white/15">
+                            HR Validation: Pending
+                        </span>
+                        <span class="text-gray-500 dark:text-gray-400">Entries remain editable until HR validates</span>
+                    @endif
+                </div>
+
+                <span class="hidden h-4 w-px bg-gray-200 dark:bg-white/10 lg:block"></span>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($isFinanceValidated)
+                        <span class="inline-flex items-center gap-1 rounded-md bg-sky-100 px-2 py-0.5 font-semibold text-sky-800 ring-1 ring-sky-300/80 dark:bg-sky-900/50 dark:text-sky-200 dark:ring-sky-500/30">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
+                                <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                            </svg>
+                            Finance Validated
+                        </span>
+                        <span class="text-gray-700 dark:text-gray-200">
+                            by <span class="font-semibold">{{ $report->financeValidator?->name ?? 'System' }}</span>
+                            <span class="text-gray-500 dark:text-gray-400">• {{ $report->finance_validated_at?->format('d M, Y h:i A') }}</span>
+                        </span>
+                    @elseif ($isHrValidated)
+                        <span class="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 font-semibold text-amber-800 ring-1 ring-amber-300/80 dark:bg-amber-900/40 dark:text-amber-200 dark:ring-amber-500/30">
+                            Finance Validation: Pending
+                        </span>
+                        <span class="text-gray-600 dark:text-gray-300">Ready for Finance review</span>
+                    @else
+                        <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 font-semibold text-gray-600 ring-1 ring-gray-300/70 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10">
+                            Finance Validation: Awaiting HR
+                        </span>
+                        <span class="text-gray-500 dark:text-gray-400">Unlocks after HR validates</span>
+                    @endif
+                </div>
+            </div>
+
+            <div class="shrink-0">
+                @if ($isLocked)
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 ring-1 ring-amber-300 dark:bg-amber-900/40 dark:text-amber-200 dark:ring-amber-500/40">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
+                            <path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd" />
+                        </svg>
+                        Entries Locked
+                    </span>
+                @else
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 ring-1 ring-gray-300/80 dark:bg-white/5 dark:text-gray-300 dark:ring-white/15">
+                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                        Open for Entries
+                    </span>
+                @endif
+            </div>
+        </div>
+    </div>
 
     <div wire:key="ot-sheet-mobile-notice" class="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-gray-900 lg:hidden">
         <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">
@@ -112,6 +186,24 @@
                         };
                         window.addEventListener('keydown', this._boundKeydown, true);
                     }
+                },
+                syncValidationState(detail) {
+                    if (!detail) return;
+                    this.canEnterOt = Boolean(detail.canEnterOt);
+                    this.accessibleBlockIds = Array.isArray(detail.accessibleBlockIds)
+                        ? detail.accessibleBlockIds.map(Number)
+                        : [];
+                    this.activeBlockId = detail.activeBlockId !== null && detail.activeBlockId !== undefined
+                        ? Number(detail.activeBlockId)
+                        : null;
+                    if (this.activeBlockId !== null && !this.isBlockAccessible(this.activeBlockId)) {
+                        this.activeBlockId = this.accessibleBlockIds[0] ?? null;
+                    }
+                    this.blockHotkeys = detail.blockHotkeys || {};
+                    if (!this.canEnterOt) {
+                        this.stopEditingHotkeys();
+                    }
+                    this.rebuildHotkeyMap();
                 },
                 destroy() {
                     if (this._boundKeydown) {
@@ -438,7 +530,8 @@
 
     <div wire:key="ot-sheet-desktop"
         x-data="waldoOtReportSheet()"
-        class="hidden lg:flex lg:h-[calc(100vh-13.5rem)] lg:flex-col lg:gap-2.5">
+        x-on:ot-validation-updated.window="syncValidationState($event.detail)"
+        class="hidden lg:flex lg:h-[calc(100vh-17.5rem)] lg:min-h-[26rem] lg:flex-col lg:gap-2.5">
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200/90 bg-white/95 p-3 shadow-xs dark:border-white/10 dark:bg-gray-900/95">
             <div class="flex flex-wrap items-center gap-2.5">
                 <div class="relative">
@@ -540,7 +633,7 @@
                     <span class="inline-block h-3 w-3 rounded bg-amber-100 ring-1 ring-amber-400 dark:bg-amber-900/40"></span>
                     Special OT Day (×2)
                 </span>
-                <span>{{ $canEnterOt ? ($hasAssignedBlocks ? 'Type hours in bottom box to add • Click top total for details' : 'No OT blocks assigned to you • Double-click any cell for details') : 'Double-click any cell for details' }}</span>
+                <span>{{ $isLocked ? 'OT entries locked by HR validation • Double-click any cell for details' : ($canEnterOt ? ($hasAssignedBlocks ? 'Type hours in bottom box to add • Click top total for details' : 'No OT blocks assigned to you • Double-click any cell for details') : 'Double-click any cell for details') }}</span>
             </div>
         </div>
 
@@ -875,6 +968,12 @@
                         <p class="text-sm text-gray-500 dark:text-gray-400">No OT entries logged for this day.</p>
                     @endif
 
+                    @if ($isLocked)
+                        <div class="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-200">
+                            OT entries are locked following HR validation ({{ $report->hrValidator?->name ?? 'System' }}).
+                        </div>
+                    @endif
+
                     @if ($canEnterOt)
                         @if ($hasAssignedBlocks)
                             <div class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/[0.02]">
@@ -985,6 +1084,12 @@
                         <p class="text-sm text-gray-500 dark:text-gray-400">
                             No {{ $isSpecialAdj ? 'Special OT' : 'Normal OT' }} adjustments logged for this employee.
                         </p>
+                    @endif
+
+                    @if ($isLocked)
+                        <div class="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-200">
+                            OT adjustments are locked following HR validation ({{ $report->hrValidator?->name ?? 'System' }}).
+                        </div>
                     @endif
 
                     @if ($canEnterOt)
