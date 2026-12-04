@@ -40,6 +40,7 @@ class ListBiometricAllotments extends ListRecords
     {
         return [
             Action::make('sync')
+                ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin', 'IT']))
                 ->label('Sync Biometrics')
                 ->color('success')
                 ->icon('heroicon-o-arrow-path')
@@ -71,6 +72,7 @@ class ListBiometricAllotments extends ListRecords
                     $record->save();
                 }),
             Action::make('Visit Sheet')
+                ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin', 'IT']))
                 ->icon('heroicon-o-arrow-top-right-on-square')
                 ->color('info')
                 ->url('https://docs.google.com/spreadsheets/d/15yIpkm8tXifnXvhPC1kw8GCxO2aWzl12NNKswqJ_fts/edit?gid=1421637106#gid=1421637106', true)
