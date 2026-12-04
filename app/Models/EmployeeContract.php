@@ -105,7 +105,7 @@ class EmployeeContract extends Model
     }
 
     /**
-     * Authorize super_admin, HR, HR Admin (plus Shield permission fallback).
+     * Authorize Employee Contract management via Shield permissions (with super_admin bypass).
      */
     public static function canManage(?User $user): bool
     {
@@ -113,8 +113,12 @@ class EmployeeContract extends Model
             return false;
         }
 
-        return $user->hasRole(['super_admin', 'HR', 'HR Admin'])
-            || Gate::forUser($user)->allows('ManageContract:Employee');
+        return $user->isSuperAdmin()
+            || Gate::forUser($user)->any([
+                'ManageContract:Employee',
+                'Create:EmployeeContract',
+                'Update:EmployeeContract',
+            ]);
     }
 
     /**

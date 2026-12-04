@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.4';
+    public const CURRENT_VERSION = '2.21.5';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.5',
+                'date' => '2026-12-04',
+                'title' => 'Employee Contract Filament Shield Permissions Fix',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Fixed Employee Contracts sidebar navigation and actions ignoring Filament Shield resource permissions.',
+                'highlights' => [
+                    'Shield-Driven Resource & Navigation Access (`EmployeeContractResource`, `EmployeeContract`, `ListEmployeeContracts`, `EmployeeContractsTable`): Removed the hardcoded `canAccess()` role override so `Employee Contracts` follows `EmployeeContractPolicy` (`ViewAny:EmployeeContract`, `Create:EmployeeContract`, `Update:EmployeeContract`, etc.) directly, wired `syncMissingContracts` and `startRenewal` actions to `create` policy checks, and updated `EmployeeContract::canManage()` to authorize via `super_admin` or Shield `ManageContract:Employee` / `Create:EmployeeContract` / `Update:EmployeeContract` permissions.',
+                    'Scoped Bulk Contract Action Visibility (`EmployeesTable`): Moved `canManage()` visibility off the entire `BulkActionGroup` and onto `update_contract_status` only so standard bulk Employee actions remain accessible to authorized non-contract roles.',
+                ],
+            ],
             [
                 'version' => '2.21.4',
                 'date' => '2026-12-04',

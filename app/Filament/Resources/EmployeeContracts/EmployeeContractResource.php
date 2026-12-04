@@ -2,25 +2,20 @@
 
 namespace App\Filament\Resources\EmployeeContracts;
 
-use Agroezinger\FilamentShieldEnhanced\Traits\HasResourceShield;
 use App\Filament\Resources\EmployeeContracts\Pages\ListEmployeeContracts;
 use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Filament\Resources\EmployeeContracts\Tables\EmployeeContractsTable;
 use App\Models\EmployeeContract;
-use App\Models\User;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class EmployeeContractResource extends Resource
 {
-    use HasResourceShield;
-
     protected static ?string $model = EmployeeContract::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCheck;
@@ -38,13 +33,6 @@ class EmployeeContractResource extends Resource
     protected static ?string $modelLabel = 'Employee Contract';
 
     protected static ?string $recordTitleAttribute = 'employee_id';
-
-    public static function canAccess(): bool
-    {
-        $user = Auth::user();
-
-        return $user instanceof User && EmployeeContract::canManage($user);
-    }
 
     public static function getNavigationBadge(): ?string
     {

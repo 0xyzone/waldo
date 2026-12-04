@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.5] - 2026-12-04
+
+### Fixed
+- **Employee Contract Filament Shield Permissions & Navigation (`EmployeeContractResource`, `EmployeeContract`, `ListEmployeeContracts`, `EmployeeContractsTable`, `EmployeesTable`)**:
+  - Removed the custom `EmployeeContractResource::canAccess()` override that hardcoded `HR`/`HR Admin` role names and ignored `ViewAny:EmployeeContract` in Filament Shield, restoring standard policy-driven navigation visibility and resource access.
+  - Updated `EmployeeContract::canManage()` to authorize via `super_admin` or Shield `ManageContract:Employee`, `Create:EmployeeContract`, or `Update:EmployeeContract` permissions.
+  - Scoped `syncMissingContracts` and `startRenewal` actions to `create` policy checks, and moved `canManage()` visibility from `EmployeesTable`'s entire `BulkActionGroup` onto `update_contract_status` only.
+
 ## [2.21.4] - 2026-12-04
 
 ### Changed

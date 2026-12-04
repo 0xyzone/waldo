@@ -675,6 +675,11 @@ class EmployeesTable
                         ->label('Update Contract Status')
                         ->icon('heroicon-o-document-check')
                         ->color('info')
+                        ->visible(function (): bool {
+                            $user = Auth::user();
+
+                            return $user instanceof User && EmployeeContract::canManage($user);
+                        })
                         ->modalHeading('Bulk Update Employee Contract Status')
                         ->modalDescription('Select the contract milestone(s) to record for all selected employees. Enabled milestones update the employee\'s active contract (or create one if none exists).')
                         ->modalSubmitActionLabel('Apply to Selected Employees')
@@ -834,12 +839,7 @@ class EmployeesTable
                                 ->success()
                                 ->send();
                         }),
-                ])
-                    ->visible(function (): bool {
-                        $user = Auth::user();
-
-                        return $user instanceof User && EmployeeContract::canManage($user);
-                    }),
+                ]),
             ]);
     }
 }

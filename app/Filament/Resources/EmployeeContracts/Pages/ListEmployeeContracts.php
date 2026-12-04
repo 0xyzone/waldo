@@ -12,6 +12,8 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class ListEmployeeContracts extends ListRecords
 {
@@ -47,6 +49,7 @@ class ListEmployeeContracts extends ListRecords
                 ->label('Initialize Missing Contracts')
                 ->icon('heroicon-o-arrow-path')
                 ->color('info')
+                ->visible(fn (): bool => Auth::check() && Gate::forUser(Auth::user())->allows('create', EmployeeContract::class))
                 ->badge(fn (): ?string => ($missing = Employee::whereDoesntHave('contracts')->count()) > 0 ? (string) $missing : null)
                 ->badgeColor('warning')
                 ->modalHeading('Initialize Missing Employee Contracts')

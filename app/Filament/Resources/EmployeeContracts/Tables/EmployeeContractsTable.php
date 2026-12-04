@@ -18,6 +18,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 class EmployeeContractsTable
@@ -182,7 +184,9 @@ class EmployeeContractsTable
                     ->label('New Renewal')
                     ->icon('heroicon-o-arrow-path')
                     ->color('info')
-                    ->visible(fn (EmployeeContract $record): bool => (bool) $record->is_current)
+                    ->visible(fn (EmployeeContract $record): bool => (bool) $record->is_current
+                        && Auth::check()
+                        && Gate::forUser(Auth::user())->allows('create', EmployeeContract::class))
                     ->modalHeading(fn (EmployeeContract $record): string => 'Start Contract Renewal — '.($record->employee?->name ?? $record->employee_id))
                     ->modalDescription('Creates a new active contract record for this employee and archives the previous contract in renewal history.')
                     ->schema([

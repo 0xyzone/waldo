@@ -1008,6 +1008,9 @@
 
 ## Release v2.21.4 (2026-12-04) — Employee Card Contract Strip Redesign
 - **Employees Directory Card Contract UI (`employee-contract-badge.blade.php`, `EmployeesTable`)**: Redesigned the Employee card Contract section from a tall stacked box-in-box into a compact divider-separated horizontal 3-column milestone strip (`Printed` | `Signed` | `Copy`) with crisp SVG checkmarks, `d M y` dates (`—` when unset, full date/status in tooltip), and matching card spacing.
+
+## Release v2.21.5 (2026-12-04) — Employee Contract Shield Permissions Fix
+- **Shield Authorization & Navigation (`EmployeeContractResource`, `EmployeeContract`, `ListEmployeeContracts`, `EmployeeContractsTable`, `EmployeesTable`)**: Removed the hardcoded role override on `EmployeeContractResource::canAccess()` so navigation & access honor `EmployeeContractPolicy` (`ViewAny:EmployeeContract`, etc.) directly; updated `EmployeeContract::canManage()` to authorize via `isSuperAdmin()` or `ManageContract:Employee` / `Create:EmployeeContract` / `Update:EmployeeContract`; gated `syncMissingContracts` and `startRenewal` by `create` policy; and moved `canManage()` visibility onto `EmployeesTable`'s `update_contract_status` bulk action rather than the whole `BulkActionGroup`.
 ### 102. OT Monthly Reports List Totals Fix & UI Upgrade (v2.20.1)
 - **Fix & UI (`OvertimeReportResource::getPeriodStats`, `table()`)**: Included `overtime_adjustments` alongside `overtime_entries` (using `whereBetween` and respecting user OT exclusions + `canViewOtherOtBlocks()`), memoized per-record stats, and upgraded the list table with `Staff`, `Normal (×1.5)`, `Special (×2)`, and `Total OT Hours` badges, `Year` filter, and `Open Sheet` button.
 
