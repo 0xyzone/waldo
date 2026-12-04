@@ -1005,6 +1005,9 @@
 ## Release v2.21.3 (2026-12-04) — Pre-Joining OT Entry Guard
 - **Centralized Helpers & Model Guards (`Employee`, `OvertimeEntry`, `OvertimeAdjustment`)**: Added `Employee::getJoinDate()`, `getOtPreJoiningReason()`, `getOtJoiningEligibilityError()`, `getOtAdjustmentEligibilityError()`, and `assertOtDateEligible()`, enforced on `OvertimeEntry::saving()` and `OvertimeAdjustment::saving()` (blocking missing join dates or pre-join dates for non-`super_admin` actors while allowing `super_admin` bypass).
 - **OT Sheet & OT Entries (`ViewOvertimeReport`, `view-overtime-report.blade.php`, `OvertimeEntryResource`)**: Shaded and disabled pre-joining cells (`—`) with hover tooltips, `Joined DD MMM` / `No Join Date` row pills, smart arrow-key cell navigation skipping disabled cells, reactive `minDate` & rules in `OvertimeEntryResource`, and server-side guards on `saveInlineCell`, `addCellEntry`, `openAdjustment`, and `addAdjustmentEntry`.
+
+## Release v2.21.4 (2026-12-04) — Employee Card Contract Strip Redesign
+- **Employees Directory Card Contract UI (`employee-contract-badge.blade.php`, `EmployeesTable`)**: Redesigned the Employee card Contract section from a tall stacked box-in-box into a compact divider-separated horizontal 3-column milestone strip (`Printed` | `Signed` | `Copy`) with crisp SVG checkmarks, `d M y` dates (`—` when unset, full date/status in tooltip), and matching card spacing.
 ### 102. OT Monthly Reports List Totals Fix & UI Upgrade (v2.20.1)
 - **Fix & UI (`OvertimeReportResource::getPeriodStats`, `table()`)**: Included `overtime_adjustments` alongside `overtime_entries` (using `whereBetween` and respecting user OT exclusions + `canViewOtherOtBlocks()`), memoized per-record stats, and upgraded the list table with `Staff`, `Normal (×1.5)`, `Special (×2)`, and `Total OT Hours` badges, `Year` filter, and `Open Sheet` button.
 

@@ -217,12 +217,12 @@ class EmployeesTable
                     ])->extraAttributes(['class' => 'flex gap-2 justify-start'])->grow(false),
                     ViewColumn::make('contract_overview')
                         ->view('filament.tables.columns.employee-contract-badge')
-                        ->extraAttributes(['class' => 'mt-3 block']),
+                        ->extraAttributes(['class' => 'mt-2.5 block w-full']),
                     TextColumn::make('join_date_formatted')
                         ->icon('heroicon-m-calendar')
                         ->color('gray')
                         ->size('sm')
-                        ->extraAttributes(['class' => 'mt-3 block border-t pt-2 border-gray-150 dark:border-gray-800']),
+                        ->extraAttributes(['class' => 'mt-2.5 block border-t pt-2.5 border-gray-200/70 dark:border-white/[0.08]']),
                 ]),
             ])
             ->contentGrid([

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.3';
+    public const CURRENT_VERSION = '2.21.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.4',
+                'date' => '2026-12-04',
+                'title' => 'Employee Card Contract Strip Redesign',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Replaced the tall double-boxed vertical contract status list on Employees directory cards with a sleek horizontal 3-column milestone strip.',
+                'highlights' => [
+                    'Compact 3-Step Contract Strip (`employee-contract-badge.blade.php`, `EmployeesTable`): Removed the heavy outer box and repetitive stacked `Pending` rows in favor of a light divider-separated header and a side-by-side `Printed` / `Signed` / `Copy` 3-column milestone strip with crisp SVG check indicators, compact dates (`04 Dec 26`, full date on hover), and consistent card spacing.',
+                ],
+            ],
             [
                 'version' => '2.21.3',
                 'date' => '2026-12-04',

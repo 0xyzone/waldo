@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.4] - 2026-12-04
+
+### Changed
+- **Employee Card Contract UI Polish (`employee-contract-badge.blade.php`, `EmployeesTable`)**:
+  - Replaced the tall nested dark box and 3 stacked `"Pending"` bars on Employee directory cards with a clean, divider-separated horizontal `Printed` / `Signed` / `Copy` 3-column milestone strip using crisp SVG check icons, subtle stage accent tints, compact `d M y` dates (with full `d M, Y` tooltip on hover), and aligned card spacing.
+
 ## [2.21.3] - 2026-12-04
 
 ### Fixed & Added
