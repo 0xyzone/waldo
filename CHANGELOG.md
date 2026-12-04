@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.10] - 2026-12-04
+
+### Added & Changed
+- **Quick List-View Contract Milestone Updates (`EmployeeContractsTable`, `EmployeeContractForm`, `EmployeesTable`)**:
+  - Made the `Printed`, `Signed`, and `Copy Provided` badge columns in `EmployeeContractsTable` directly clickable (`makeMilestoneColumn()`), opening a compact `CleanDatePicker` modal defaulted to Today with a one-click `Clear to Pending` action for users authorized via `Update:EmployeeContract` or `ManageContract:Employee`.
+  - Extracted `EmployeeContractForm::makeBulkUpdateMilestonesAction()` to remove duplication and added a **Update Milestones** bulk action directly to `EmployeeContractsTable` (supporting setting dates or clearing selected milestones back to Pending) alongside `EmployeesTable`.
+
 ## [2.21.9] - 2026-12-04
 
 ### Added

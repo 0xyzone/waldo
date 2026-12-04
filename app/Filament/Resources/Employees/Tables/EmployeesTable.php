@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Employees\Tables;
 
-use App\Filament\Forms\Components\CleanDatePicker;
 use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Models\Department;
@@ -29,8 +28,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\Layout\Grid;
 use Filament\Tables\Columns\Layout\Panel;
 use Filament\Tables\Columns\Layout\Split;
@@ -47,7 +44,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class EmployeesTable
 {
@@ -671,104 +667,15 @@ class EmployeesTable
                         );
                     }),
                 BulkActionGroup::make([
-                    BulkAction::make('update_contract_status')
-                        ->label('Update Contract Status')
-                        ->icon('heroicon-o-document-check')
-                        ->color('info')
+                    EmployeeContractForm::makeBulkUpdateMilestonesAction(
+                        name: 'update_contract_status',
+                        label: 'Update Contract Status',
+                        forEmployees: true,
+                    )
                         ->visible(function (): bool {
                             $user = Auth::user();
 
                             return $user instanceof User && EmployeeContract::canManage($user);
-                        })
-                        ->modalHeading('Bulk Update Employee Contract Status')
-                        ->modalDescription('Select the contract milestone(s) to record for all selected employees. Enabled milestones update the employee\'s active contract (or create one if none exists).')
-                        ->modalSubmitActionLabel('Apply to Selected Employees')
-                        ->modalWidth('3xl')
-                        ->schema([
-                            Toggle::make('apply_printed')
-                                ->label('Mark Contract Printed')
-                                ->live()
-                                ->afterStateUpdated(function (bool $state, Set $set): void {
-                                    $set('printed_date', $state ? now()->toDateString() : null);
-                                }),
-                            CleanDatePicker::make('printed_date')
-                                ->label('Printed Date')
-                                ->clearable(false)
-                                ->dehydratedWhenHidden()
-                                ->required(fn (Get $get): bool => (bool) $get('apply_printed'))
-                                ->visible(fn (Get $get): bool => (bool) $get('apply_printed')),
-
-                            Toggle::make('apply_signed')
-                                ->label('Mark Contract Signed')
-                                ->live()
-                                ->afterStateUpdated(function (bool $state, Set $set): void {
-                                    $set('signed_date', $state ? now()->toDateString() : null);
-                                }),
-                            CleanDatePicker::make('signed_date')
-                                ->label('Signed Date')
-                                ->clearable(false)
-                                ->dehydratedWhenHidden()
-                                ->required(fn (Get $get): bool => (bool) $get('apply_signed'))
-                                ->visible(fn (Get $get): bool => (bool) $get('apply_signed')),
-
-                            Toggle::make('apply_copy_provided')
-                                ->label('Mark Copy Provided to Employee')
-                                ->live()
-                                ->afterStateUpdated(function (bool $state, Set $set): void {
-                                    $set('copy_provided_date', $state ? now()->toDateString() : null);
-                                }),
-                            CleanDatePicker::make('copy_provided_date')
-                                ->label('Copy Provided Date')
-                                ->clearable(false)
-                                ->dehydratedWhenHidden()
-                                ->required(fn (Get $get): bool => (bool) $get('apply_copy_provided'))
-                                ->visible(fn (Get $get): bool => (bool) $get('apply_copy_provided')),
-
-                            Textarea::make('remarks')
-                                ->label('Optional Remarks (applied only if entered)')
-                                ->rows(2),
-                        ])
-                        ->action(function (Collection $records, array $data): void {
-                            if (! ($data['apply_printed'] ?? false) && ! ($data['apply_signed'] ?? false) && ! ($data['apply_copy_provided'] ?? false)) {
-                                Notification::make()
-                                    ->title('No Milestones Selected')
-                                    ->body('Please toggle at least one contract milestone to update.')
-                                    ->warning()
-                                    ->send();
-
-                                return;
-                            }
-
-                            DB::transaction(function () use ($records, $data): void {
-                                foreach ($records as $employee) {
-                                    $contract = $employee->currentContract ?? new EmployeeContract([
-                                        'employee_id' => $employee->employee_code,
-                                        'contract_label' => 'Employment Contract',
-                                        'is_current' => true,
-                                    ]);
-
-                                    if ($data['apply_printed'] ?? false) {
-                                        $contract->printed_date = $data['printed_date'];
-                                    }
-                                    if ($data['apply_signed'] ?? false) {
-                                        $contract->signed_date = $data['signed_date'];
-                                    }
-                                    if ($data['apply_copy_provided'] ?? false) {
-                                        $contract->copy_provided_date = $data['copy_provided_date'];
-                                    }
-                                    if (filled($data['remarks'] ?? null)) {
-                                        $contract->remarks = trim((string) $data['remarks']);
-                                    }
-
-                                    $contract->save();
-                                }
-                            });
-
-                            Notification::make()
-                                ->title('Contract Statuses Updated')
-                                ->body("Updated contract milestones for {$records->count()} employee(s).")
-                                ->success()
-                                ->send();
                         }),
                     DeleteBulkAction::make(),
                     BulkAction::make('publish_tips')

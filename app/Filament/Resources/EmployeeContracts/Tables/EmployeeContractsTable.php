@@ -4,6 +4,7 @@ namespace App\Filament\Resources\EmployeeContracts\Tables;
 
 use App\Filament\Actions\CreateRecordLetterAction;
 use App\Filament\Forms\Components\CleanDatePicker;
+use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Models\Department;
 use App\Models\EmployeeContract;
 use App\Models\User;
@@ -84,29 +85,11 @@ class EmployeeContractsTable
                     ->state(fn (EmployeeContract $record): string => $record->stage_status)
                     ->color(fn (EmployeeContract $record): string => $record->stage_color),
 
-                TextColumn::make('printed_date')
-                    ->label('Printed')
-                    ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDate('printed') ?? 'Pending')
-                    ->badge()
-                    ->color(fn (EmployeeContract $record): string => $record->isPrinted() ? 'warning' : 'gray')
-                    ->description(fn (EmployeeContract $record): ?string => $record->printedBy?->name ? 'by '.$record->printedBy->name : null)
-                    ->sortable(),
+                self::makeMilestoneColumn('printed', 'Printed', 'warning'),
 
-                TextColumn::make('signed_date')
-                    ->label('Signed')
-                    ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDate('signed') ?? 'Pending')
-                    ->badge()
-                    ->color(fn (EmployeeContract $record): string => $record->isSigned() ? 'primary' : 'gray')
-                    ->description(fn (EmployeeContract $record): ?string => $record->signedBy?->name ? 'by '.$record->signedBy->name : null)
-                    ->sortable(),
+                self::makeMilestoneColumn('signed', 'Signed', 'primary'),
 
-                TextColumn::make('copy_provided_date')
-                    ->label('Copy Provided')
-                    ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDate('copy_provided') ?? 'Pending')
-                    ->badge()
-                    ->color(fn (EmployeeContract $record): string => $record->isCopyProvided() ? 'success' : 'gray')
-                    ->description(fn (EmployeeContract $record): ?string => $record->copyProvidedBy?->name ? 'by '.$record->copyProvidedBy->name : null)
-                    ->sortable(),
+                self::makeMilestoneColumn('copy_provided', 'Copy Provided', 'success'),
 
                 TextColumn::make('attachment_path')
                     ->label('Scan')
@@ -238,6 +221,12 @@ class EmployeeContractsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    EmployeeContractForm::makeBulkUpdateMilestonesAction(
+                        name: 'updateMilestones',
+                        label: 'Update Milestones',
+                        forEmployees: false,
+                    )
+                        ->visible(fn (): bool => self::canQuickEditMilestone()),
                     BulkAction::make('printContracts')
                         ->label('Print Selected Contracts')
                         ->icon('heroicon-o-printer')
@@ -305,5 +294,99 @@ class EmployeeContractsTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    private static function canQuickEditMilestone(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User
+            && ($user->isSuperAdmin() || Gate::forUser($user)->any([
+                'Update:EmployeeContract',
+                'ManageContract:Employee',
+            ]));
+    }
+
+    private static function makeMilestoneColumn(string $prefix, string $label, string $activeColor): TextColumn
+    {
+        $byRelation = match ($prefix) {
+            'printed' => 'printedBy',
+            'signed' => 'signedBy',
+            'copy_provided' => 'copyProvidedBy',
+            default => throw new \InvalidArgumentException("Unsupported milestone prefix: {$prefix}"),
+        };
+
+        $dateColumn = "{$prefix}_date";
+
+        return TextColumn::make($dateColumn)
+            ->label($label)
+            ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDate($prefix) ?? 'Pending')
+            ->badge()
+            ->color(fn (EmployeeContract $record): string => filled($record->{$dateColumn}) ? $activeColor : 'gray')
+            ->description(fn (EmployeeContract $record): ?string => $record->{$byRelation}?->name ? 'by '.$record->{$byRelation}->name : null)
+            ->tooltip(fn (EmployeeContract $record): ?string => self::canQuickEditMilestone()
+                ? (filled($record->{$dateColumn}) ? "Click to change or clear {$label} date" : "Click to set {$label} date")
+                : null)
+            ->disabledClick(fn (): bool => ! self::canQuickEditMilestone())
+            ->extraAttributes(fn (): array => self::canQuickEditMilestone()
+                ? ['class' => 'cursor-pointer transition hover:opacity-80']
+                : [])
+            ->action(
+                Action::make("quickUpdate_{$prefix}")
+                    ->modalHeading(fn (EmployeeContract $record): string => "{$label} Date — ".($record->employee?->name ?? $record->employee_id)." ({$record->employee_id})")
+                    ->modalDescription(fn (EmployeeContract $record): string => $record->contract_label.($record->is_current ? '' : ' (Renewal History)'))
+                    ->modalWidth('md')
+                    ->modalSubmitActionLabel('Save Date')
+                    ->visible(fn (): bool => self::canQuickEditMilestone())
+                    ->fillForm(fn (EmployeeContract $record): array => [
+                        $dateColumn => $record->{$dateColumn}?->format('Y-m-d') ?? now()->toDateString(),
+                    ])
+                    ->schema([
+                        CleanDatePicker::make($dateColumn)
+                            ->label("{$label} Date")
+                            ->clearable(true)
+                            ->helperText('Pre-filled with Today. Choose any date or clear to revert to Pending.'),
+                    ])
+                    ->extraModalActions([
+                        Action::make("clear_{$prefix}")
+                            ->label('Clear to Pending')
+                            ->icon('heroicon-o-x-mark')
+                            ->color('gray')
+                            ->visible(fn (EmployeeContract $record): bool => filled($record->{$dateColumn}))
+                            ->action(function (EmployeeContract $record) use ($dateColumn, $label): void {
+                                if (! self::canQuickEditMilestone()) {
+                                    return;
+                                }
+
+                                $record->update([$dateColumn => null]);
+
+                                Notification::make()
+                                    ->title("{$label} Reverted")
+                                    ->body("{$record->employee_id} — {$label} set back to Pending.")
+                                    ->info()
+                                    ->send();
+                            })
+                            ->cancelParentActions(),
+                    ])
+                    ->action(function (EmployeeContract $record, array $data) use ($dateColumn, $label, $prefix): void {
+                        if (! self::canQuickEditMilestone()) {
+                            return;
+                        }
+
+                        $value = $data[$dateColumn] ?? null;
+                        $record->update([
+                            $dateColumn => filled($value) ? $value : null,
+                        ]);
+
+                        Notification::make()
+                            ->title(filled($value) ? "{$label} Date Updated" : "{$label} Reverted")
+                            ->body(filled($value)
+                                ? "{$record->employee_id} — {$label} set to ".$record->formatMilestoneDate($prefix).'.'
+                                : "{$record->employee_id} — {$label} set back to Pending.")
+                            ->success()
+                            ->send();
+                    })
+            )
+            ->sortable();
     }
 }

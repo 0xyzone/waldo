@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Models\User;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -22,7 +23,9 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class EmployeeContractForm
 {
@@ -361,6 +364,109 @@ class EmployeeContractForm
                     ->success()
                     ->send();
             });
+    }
+
+    public static function makeBulkUpdateMilestonesAction(
+        string $name = 'update_contract_status',
+        string $label = 'Update Contract Status',
+        bool $forEmployees = true,
+    ): BulkAction {
+        $milestones = [
+            ['toggle' => 'apply_printed', 'date' => 'printed_date', 'toggleLabel' => 'Update Contract Printed', 'dateLabel' => 'Printed Date'],
+            ['toggle' => 'apply_signed', 'date' => 'signed_date', 'toggleLabel' => 'Update Contract Signed', 'dateLabel' => 'Signed Date'],
+            ['toggle' => 'apply_copy_provided', 'date' => 'copy_provided_date', 'toggleLabel' => 'Update Copy Provided', 'dateLabel' => 'Copy Provided Date'],
+        ];
+
+        $schema = [];
+        foreach ($milestones as $m) {
+            $toggleKey = $m['toggle'];
+            $dateKey = $m['date'];
+
+            $schema[] = Toggle::make($toggleKey)
+                ->label($m['toggleLabel'])
+                ->live()
+                ->afterStateUpdated(function (bool $state, Set $set) use ($dateKey): void {
+                    $set($dateKey, $state ? now()->toDateString() : null);
+                });
+
+            $picker = CleanDatePicker::make($dateKey)
+                ->label($m['dateLabel'])
+                ->dehydratedWhenHidden()
+                ->visible(fn (Get $get): bool => (bool) $get($toggleKey));
+
+            if ($forEmployees) {
+                $picker->clearable(false)->required(fn (Get $get): bool => (bool) $get($toggleKey));
+            } else {
+                $picker->clearable(true)->helperText('Defaults to Today. Clear the date while toggled on to revert selected rows to Pending.');
+            }
+
+            $schema[] = $picker;
+        }
+
+        $schema[] = Textarea::make('remarks')
+            ->label('Optional Remarks (applied only if entered)')
+            ->rows(2);
+
+        return BulkAction::make($name)
+            ->label($label)
+            ->icon('heroicon-o-document-check')
+            ->color('info')
+            ->modalHeading($forEmployees ? 'Bulk Update Employee Contract Status' : 'Bulk Update Contract Milestones')
+            ->modalDescription($forEmployees
+                ? 'Select the contract milestone(s) to record for all selected employees. Enabled milestones update the employee\'s active contract (or create one if none exists).'
+                : 'Select the contract milestone(s) to update across all selected contract records.')
+            ->modalSubmitActionLabel($forEmployees ? 'Apply to Selected Employees' : 'Apply to Selected Contracts')
+            ->modalWidth('2xl')
+            ->schema($schema)
+            ->action(function (Collection $records, array $data) use ($forEmployees, $milestones): void {
+                $anySelected = collect($milestones)->contains(fn (array $m): bool => (bool) ($data[$m['toggle']] ?? false));
+
+                if (! $anySelected && blank($data['remarks'] ?? null)) {
+                    Notification::make()
+                        ->title('No Changes Selected')
+                        ->body('Please toggle at least one milestone or enter remarks to apply.')
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
+                DB::transaction(function () use ($records, $data, $forEmployees, $milestones): void {
+                    foreach ($records as $record) {
+                        if ($forEmployees) {
+                            /** @var Employee $record */
+                            $contract = $record->currentContract ?? new EmployeeContract([
+                                'employee_id' => $record->employee_code,
+                                'contract_label' => 'Employment Contract',
+                                'is_current' => true,
+                            ]);
+                        } else {
+                            /** @var EmployeeContract $record */
+                            $contract = $record;
+                        }
+
+                        foreach ($milestones as $m) {
+                            if ($data[$m['toggle']] ?? false) {
+                                $val = $data[$m['date']] ?? null;
+                                $contract->{$m['date']} = filled($val) ? $val : null;
+                            }
+                        }
+
+                        if (filled($data['remarks'] ?? null)) {
+                            $contract->remarks = trim((string) $data['remarks']);
+                        }
+
+                        $contract->save();
+                    }
+                });
+
+                Notification::make()
+                    ->title('Contract Milestones Updated')
+                    ->body('Updated contract milestones for '.$records->count().' record(s).')
+                    ->success()
+                    ->send();
+            })
+            ->deselectRecordsAfterCompletion();
     }
 
     public static function configure(Schema $schema): Schema

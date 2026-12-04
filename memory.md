@@ -1026,6 +1026,10 @@
 ## Release v2.21.9 (2026-12-04) — Employee Contract Letter Template Linking & Print Actions
 - **Template Linking & Resolution (`ManageLetterTemplateSettings`, `EmployeeContract`)**: Added `letter_template_contract_id` and optional `letter_template_contract_renewal_id` under `AppSetting`; `EmployeeContract::resolveLetterTemplateId()` uses renewal template for renewals (`isRenewal()`) falling back to default contract template.
 - **Generator & Actions (`LetterController`, `generate.blade.php`, `routes/web.php`, `CreateRecordLetterAction`, `EmployeeContractsTable`)**: Added `source_type=contract` variables, batch `employee_codes` support in `generate.blade.php`, `role_or_permission` access for contract managers on `/letters/generate`, row **Print** button (`is_current && !isPrinted() && canManage()`), and **Print Selected Contracts** bulk action.
+
+## Release v2.21.10 (2026-12-04) — Quick List-View Contract Milestone Updates & Bulk Action
+- **Clickable Columns (`EmployeeContractsTable`)**: Extracted `makeMilestoneColumn()` + `canQuickEditMilestone()` (`super_admin` or `Update:EmployeeContract` / `ManageContract:Employee`) so clicking `Printed`, `Signed`, or `Copy Provided` badges opens a compact `md` `CleanDatePicker` modal prefilled with Today + `Clear to Pending` extra action.
+- **Shared Bulk Action (`EmployeeContractForm`, `EmployeeContractsTable`, `EmployeesTable`)**: Extracted `EmployeeContractForm::makeBulkUpdateMilestonesAction()` to share bulk milestone toggle/picker/save logic cleanly across both tables.
 ### 102. OT Monthly Reports List Totals Fix & UI Upgrade (v2.20.1)
 - **Fix & UI (`OvertimeReportResource::getPeriodStats`, `table()`)**: Included `overtime_adjustments` alongside `overtime_entries` (using `whereBetween` and respecting user OT exclusions + `canViewOtherOtBlocks()`), memoized per-record stats, and upgraded the list table with `Staff`, `Normal (×1.5)`, `Special (×2)`, and `Total OT Hours` badges, `Year` filter, and `Open Sheet` button.
 

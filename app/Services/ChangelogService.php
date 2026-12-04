@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.9';
+    public const CURRENT_VERSION = '2.21.10';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.10',
+                'date' => '2026-12-04',
+                'title' => 'Quick In-List Contract Milestone Updates & Bulk Edit',
+                'type' => 'micro',
+                'badge' => 'Enhancement',
+                'badge_color' => 'info',
+                'description' => 'Made Printed, Signed, and Copy Provided badges clickable inside the Employee Contracts table to quickly record or revert dates, and added a shared bulk Update Milestones action.',
+                'highlights' => [
+                    'Clickable Milestone Columns (`EmployeeContractsTable`): Extracted `makeMilestoneColumn()` for `printed_date`, `signed_date`, and `copy_provided_date` so clicking any badge opens a compact `CleanDatePicker` modal pre-filled with Today (plus a one-click `Clear to Pending` modal action), authorized by `Update:EmployeeContract` or `ManageContract:Employee` across all editable rows.',
+                    'Shared Bulk Milestone Action (`EmployeeContractForm`, `EmployeeContractsTable`, `EmployeesTable`): Extracted `EmployeeContractForm::makeBulkUpdateMilestonesAction()` to eliminate duplication and power both `EmployeesTable` (`Update Contract Status`) and `EmployeeContractsTable` (`Update Milestones` with date-clearing support).',
+                ],
+            ],
             [
                 'version' => '2.21.9',
                 'date' => '2026-12-04',
