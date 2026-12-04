@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.7';
+    public const CURRENT_VERSION = '2.21.8';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.8',
+                'date' => '2026-12-04',
+                'title' => 'Employee Contracts Numeric Code Sorting',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Updated the Employee Contracts table to default-sort numerically by Employee Code descending (CWD1380 -> CWD1), matching EmployeesTable.',
+                'highlights' => [
+                    'Numeric Employee Code Sort (`EmployeeContractsTable`): Switched default sort from `id desc` to `employee_id desc` with numeric `CAST(SUBSTR(employee_contracts.employee_id, 4) AS UNSIGNED/INTEGER)` ordering and current/newest contract tie-breakers.',
+                ],
+            ],
             [
                 'version' => '2.21.7',
                 'date' => '2026-12-04',

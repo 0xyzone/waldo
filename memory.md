@@ -1019,6 +1019,9 @@
 ## Release v2.21.7 (2026-12-04) — Active-Only Employee Contract Generation & Initialization
 - **Scoped Eligibility (`EmployeeContract`, `EmployeeObserver`, `EmployeeSyncService`)**: Added `CONTRACT_ACTIVE_STATUSES` (`Active`, `Resigning This Month`), `isEligibleActiveStatus()`, and `scopeActiveEmployeesForContract()`; auto-creation now runs only for eligible active statuses (on create, status change into active, and post-Sheets sync).
 - **Initialize & Cleanup (`ListEmployeeContracts`, `SyncMissingEmployeeContractsCommand`, `EmployeeContractResource`, migration `cleanup_untouched_inactive_employee_contracts`)**: Scoped `Initialize Missing Contracts`, CLI `employee-contracts:sync`, and navigation badge strictly to Active / Resigning This Month staff, and removed untouched empty contracts for inactive (`Resigned` / `Terminated`) staff via migration.
+
+## Release v2.21.8 (2026-12-04) — Employee Contracts Numeric Code Sorting
+- **Table Sorting (`EmployeeContractsTable`)**: Switched `defaultSort` from `id desc` to `employee_id desc` using numeric `CAST(SUBSTR(employee_contracts.employee_id, 4) AS UNSIGNED/INTEGER)` ordering (with `is_current DESC`, `id DESC` tie-breakers), matching `EmployeesTable`.
 ### 102. OT Monthly Reports List Totals Fix & UI Upgrade (v2.20.1)
 - **Fix & UI (`OvertimeReportResource::getPeriodStats`, `table()`)**: Included `overtime_adjustments` alongside `overtime_entries` (using `whereBetween` and respecting user OT exclusions + `canViewOtherOtBlocks()`), memoized per-record stats, and upgraded the list table with `Staff`, `Normal (×1.5)`, `Special (×2)`, and `Total OT Hours` badges, `Year` filter, and `Open Sheet` button.
 

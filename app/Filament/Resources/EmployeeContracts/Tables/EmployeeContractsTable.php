@@ -42,7 +42,16 @@ class EmployeeContractsTable
                     ->color('primary')
                     ->fontFamily('mono')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable(query: function (Builder $query, string $direction): Builder {
+                        $dir = strtolower($direction) === 'asc' ? 'asc' : 'desc';
+                        $castType = $query->getConnection()->getDriverName() === 'sqlite' ? 'INTEGER' : 'UNSIGNED';
+
+                        return $query
+                            ->orderByRaw("CAST(SUBSTR(employee_contracts.employee_id, 4) AS {$castType}) {$dir}")
+                            ->orderBy('employee_contracts.employee_id', $dir)
+                            ->orderByDesc('employee_contracts.is_current')
+                            ->orderByDesc('employee_contracts.id');
+                    }),
 
                 TextColumn::make('employee.name')
                     ->label('Employee')
@@ -109,7 +118,7 @@ class EmployeeContractsTable
                     ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->defaultSort('id', 'desc')
+            ->defaultSort('employee_id', 'desc')
             ->recordClasses(fn (EmployeeContract $record): ?string => match ($record->stage_status) {
                 EmployeeContract::STAGE_COMPLETED => 'border-l-4 border-emerald-500',
                 EmployeeContract::STAGE_COPY_PROVIDED => 'border-l-4 border-sky-500',
