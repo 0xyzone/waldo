@@ -27,19 +27,19 @@ class ListEmployeeContracts extends ListRecords
             'all' => Tab::make('All')
                 ->badge(EmployeeContract::count()),
             'not_started' => Tab::make('Not Started')
-                ->modifyQueryUsing(fn (Builder $q): Builder => EmployeeContract::applyStageConstraintToContractQuery($q->where('is_current', true), EmployeeContract::STAGE_NOT_STARTED))
+                ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::applyStageConstraintToContractQuery($query->where('is_current', true), EmployeeContract::STAGE_NOT_STARTED))
                 ->badge(EmployeeContract::applyStageConstraintToContractQuery(EmployeeContract::query()->where('is_current', true), EmployeeContract::STAGE_NOT_STARTED)->count()),
             'printed' => Tab::make('Printed')
-                ->modifyQueryUsing(fn (Builder $q): Builder => EmployeeContract::applyStageConstraintToContractQuery($q->where('is_current', true), EmployeeContract::STAGE_PRINTED))
+                ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::applyStageConstraintToContractQuery($query->where('is_current', true), EmployeeContract::STAGE_PRINTED))
                 ->badge(EmployeeContract::applyStageConstraintToContractQuery(EmployeeContract::query()->where('is_current', true), EmployeeContract::STAGE_PRINTED)->count()),
             'signed' => Tab::make('Signed')
-                ->modifyQueryUsing(fn (Builder $q): Builder => EmployeeContract::applyStageConstraintToContractQuery($q->where('is_current', true), EmployeeContract::STAGE_SIGNED))
+                ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::applyStageConstraintToContractQuery($query->where('is_current', true), EmployeeContract::STAGE_SIGNED))
                 ->badge(EmployeeContract::applyStageConstraintToContractQuery(EmployeeContract::query()->where('is_current', true), EmployeeContract::STAGE_SIGNED)->count()),
             'completed' => Tab::make('Completed')
-                ->modifyQueryUsing(fn (Builder $q): Builder => EmployeeContract::applyStageConstraintToContractQuery($q->where('is_current', true), EmployeeContract::STAGE_COMPLETED))
+                ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::applyStageConstraintToContractQuery($query->where('is_current', true), EmployeeContract::STAGE_COMPLETED))
                 ->badge(EmployeeContract::applyStageConstraintToContractQuery(EmployeeContract::query()->where('is_current', true), EmployeeContract::STAGE_COMPLETED)->count()),
             'historical' => Tab::make('Renewal History')
-                ->modifyQueryUsing(fn (Builder $q): Builder => $q->where('is_current', false))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('is_current', false))
                 ->badge(EmployeeContract::where('is_current', false)->count()),
         ];
     }

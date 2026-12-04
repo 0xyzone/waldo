@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.12] - 2026-12-04
+
+### Fixed
+- **Employee Contracts Tab Query Crash (`ListEmployeeContracts`)**:
+  - Renamed the `Tab::modifyQueryUsing(...)` parameter from `Builder $q` to `Builder $query` across `Not Started`, `Printed`, `Signed`, `Completed`, and `Renewal History` tabs so Filament's closure injector supplies the bound `EmployeeContract` query builder instead of resolving a model-less `Builder` from the container (`Call to a member function newQueryWithoutRelationships() on null`).
+
 ## [2.21.11] - 2026-12-04
 
 ### Changed

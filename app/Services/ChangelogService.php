@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.11';
+    public const CURRENT_VERSION = '2.21.12';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.12',
+                'date' => '2026-12-04',
+                'title' => 'Fix Employee Contracts Tab Query Builder Injection Crash',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'danger',
+                'description' => 'Fixed an unhandled Builder::newQueryWithoutRelationships() on null error when switching tabs on the Employee Contracts page.',
+                'highlights' => [
+                    'Tab Closure Parameter Fix (`ListEmployeeContracts`): Renamed `Builder $q` to `Builder $query` in `getTabs()` `modifyQueryUsing(...)` closures (`not_started`, `printed`, `signed`, `completed`, `historical`) so Filament `Tab::modifyQuery()` injects the bound `EmployeeContract` Eloquent builder instead of container-resolving an uninitialized `Builder` without a model.',
+                ],
+            ],
             [
                 'version' => '2.21.11',
                 'date' => '2026-12-04',
