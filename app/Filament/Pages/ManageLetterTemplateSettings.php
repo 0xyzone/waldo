@@ -43,12 +43,18 @@ class ManageLetterTemplateSettings extends Page
 
     public ?string $letter_template_terminated_id = null;
 
+    public ?string $letter_template_contract_id = null;
+
+    public ?string $letter_template_contract_renewal_id = null;
+
     public function mount(): void
     {
         $this->letter_template_promotion_id = AppSetting::get('letter_template_promotion_id');
         $this->letter_template_transfer_id = AppSetting::get('letter_template_transfer_id');
         $this->letter_template_leaver_id = AppSetting::get('letter_template_leaver_id');
         $this->letter_template_terminated_id = AppSetting::get('letter_template_terminated_id');
+        $this->letter_template_contract_id = AppSetting::get('letter_template_contract_id');
+        $this->letter_template_contract_renewal_id = AppSetting::get('letter_template_contract_renewal_id');
     }
 
     public function form(Schema $schema): Schema
@@ -96,6 +102,22 @@ class ManageLetterTemplateSettings extends Page
                                     ->preload()
                                     ->placeholder('Select a template for Terminated Employees...')
                                     ->helperText('Available variables: {{termination_date}}, {{last_working_date}}, {{termination_reason}}'),
+
+                                Select::make('letter_template_contract_id')
+                                    ->label('Employee Contracts Letter Template')
+                                    ->options($templateOptions)
+                                    ->searchable()
+                                    ->preload()
+                                    ->placeholder('Select a template for Employee Contracts...')
+                                    ->helperText('Available variables: {{contract_label}}, {{contract_status}}, {{printed_date}}, {{signed_date}}, {{copy_provided_date}}, {{contract_remarks}}'),
+
+                                Select::make('letter_template_contract_renewal_id')
+                                    ->label('Contract Renewals Letter Template (Optional)')
+                                    ->options($templateOptions)
+                                    ->searchable()
+                                    ->preload()
+                                    ->placeholder('Uses Employee Contracts template if blank...')
+                                    ->helperText('Optional override used when printing Contract Renewal records. Shares all contract variables above.'),
                             ]),
                     ]),
             ]);
@@ -107,6 +129,8 @@ class ManageLetterTemplateSettings extends Page
         AppSetting::set('letter_template_transfer_id', $this->letter_template_transfer_id ?: null);
         AppSetting::set('letter_template_leaver_id', $this->letter_template_leaver_id ?: null);
         AppSetting::set('letter_template_terminated_id', $this->letter_template_terminated_id ?: null);
+        AppSetting::set('letter_template_contract_id', $this->letter_template_contract_id ?: null);
+        AppSetting::set('letter_template_contract_renewal_id', $this->letter_template_contract_renewal_id ?: null);
 
         Notification::make()
             ->title('Letter Template Settings Saved')

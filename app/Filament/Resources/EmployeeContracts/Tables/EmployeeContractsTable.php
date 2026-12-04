@@ -2,10 +2,13 @@
 
 namespace App\Filament\Resources\EmployeeContracts\Tables;
 
+use App\Filament\Actions\CreateRecordLetterAction;
 use App\Filament\Forms\Components\CleanDatePicker;
 use App\Models\Department;
 use App\Models\EmployeeContract;
+use App\Models\User;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -18,6 +21,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -187,6 +191,18 @@ class EmployeeContractsTable
                     }),
             ])
             ->recordActions([
+                CreateRecordLetterAction::make('contract')
+                    ->label('Print')
+                    ->icon('heroicon-o-printer')
+                    ->color('primary')
+                    ->visible(function (EmployeeContract $record): bool {
+                        $user = Auth::user();
+
+                        return (bool) $record->is_current
+                            && ! $record->isPrinted()
+                            && $user instanceof User
+                            && EmployeeContract::canManage($user);
+                    }),
                 EditAction::make()
                     ->modalWidth('6xl'),
                 Action::make('startRenewal')
@@ -222,6 +238,70 @@ class EmployeeContractsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('printContracts')
+                        ->label('Print Selected Contracts')
+                        ->icon('heroicon-o-printer')
+                        ->color('primary')
+                        ->visible(function (): bool {
+                            $user = Auth::user();
+
+                            return $user instanceof User && EmployeeContract::canManage($user);
+                        })
+                        ->action(function (Collection $records, $livewire): void {
+                            $eligible = $records
+                                ->filter(fn (EmployeeContract $record): bool => (bool) $record->is_current && ! $record->isPrinted())
+                                ->values();
+
+                            if ($eligible->isEmpty()) {
+                                Notification::make()
+                                    ->title('No Unprinted Active Contracts')
+                                    ->body('Only active contracts whose print has not been initiated yet can be printed.')
+                                    ->warning()
+                                    ->send();
+
+                                return;
+                            }
+
+                            $grouped = $eligible->groupBy(
+                                fn (EmployeeContract $contract): string => EmployeeContract::resolveLetterTemplateId($contract) ?? ''
+                            );
+
+                            if ($grouped->has('')) {
+                                Notification::make()
+                                    ->title('No Letter Template Linked')
+                                    ->body('Please link a letter template for Employee Contracts under System Settings → Letter Template Linking first.')
+                                    ->warning()
+                                    ->send();
+
+                                return;
+                            }
+
+                            foreach ($grouped as $templateId => $group) {
+                                $codes = $group->pluck('employee_id')->unique()->values()->all();
+                                $params = [
+                                    'template_id' => $templateId,
+                                    'employee_codes' => implode(',', $codes),
+                                    'source_type' => 'contract',
+                                ];
+
+                                if ($group->count() === 1) {
+                                    $params['source_id'] = $group->first()->getKey();
+                                }
+
+                                $url = route('letters.generate', $params);
+                                $livewire->js('window.open('.json_encode($url).', "_blank")');
+                            }
+
+                            $skipped = $records->count() - $eligible->count();
+                            if ($skipped > 0) {
+                                Notification::make()
+                                    ->title('Batch Print Opened')
+                                    ->body("Opened Letter Generator for {$eligible->count()} unprinted active contract(s). {$skipped} already-printed or historical record(s) skipped.")
+                                    ->info()
+                                    ->send();
+                            }
+                        })
+                        ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
                 ]),
             ]);

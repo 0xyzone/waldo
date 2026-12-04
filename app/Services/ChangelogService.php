@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.8';
+    public const CURRENT_VERSION = '2.21.9';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.9',
+                'date' => '2026-12-04',
+                'title' => 'Employee Contract Letter Template Linking & Batch Print',
+                'type' => 'micro',
+                'badge' => 'Enhancement',
+                'badge_color' => 'success',
+                'description' => 'Added Letter Template linking for Employee Contracts and Contract Renewals under System Settings, plus row and batch Print actions for active contracts that have not been printed yet.',
+                'highlights' => [
+                    'Letter Template Linking (`ManageLetterTemplateSettings`, `EmployeeContract`): Added `Employee Contracts Letter Template` (`letter_template_contract_id`) and optional `Contract Renewals Letter Template` (`letter_template_contract_renewal_id`) settings with automatic fallback via `EmployeeContract::resolveLetterTemplateId()` and `isRenewal()`.',
+                    'Contract Variables & Batch Generation (`LetterController`, `generate.blade.php`, `routes/web.php`): Added `source_type=contract` pre-fill (`{{contract_label}}`, `{{contract_status}}`, `{{printed_date}}`, `{{signed_date}}`, `{{copy_provided_date}}`, `{{contract_remarks}}`), comma/array `employee_codes` pre-selection for multi-employee printing, and `role_or_permission` access on generator endpoints for authorized Contract managers.',
+                    'Unprinted Row & Bulk Print Actions (`CreateRecordLetterAction`, `EmployeeContractsTable`): Added a `Print` button (visible on `is_current` rows where `printed_date` is null for users who can manage contracts) and `Print Selected Contracts` bulk action grouping by linked template while skipping already-printed/historical rows.',
+                ],
+            ],
             [
                 'version' => '2.21.8',
                 'date' => '2026-12-04',

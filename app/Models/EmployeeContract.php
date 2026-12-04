@@ -321,6 +321,44 @@ class EmployeeContract extends Model
     }
 
     /**
+     * Determine whether this record represents a contract renewal rather than the initial Employment Contract.
+     */
+    public function isRenewal(): bool
+    {
+        $label = trim((string) $this->contract_label);
+
+        if ($label !== '' && $label !== 'Employment Contract') {
+            return true;
+        }
+
+        if ($this->exists && filled($this->employee_id)) {
+            return static::query()
+                ->where('employee_id', $this->employee_id)
+                ->where('id', '<', $this->id)
+                ->exists();
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolve the linked LetterTemplate ID for the given contract (or default Employment Contract).
+     */
+    public static function resolveLetterTemplateId(?self $contract = null): ?string
+    {
+        if ($contract?->isRenewal()) {
+            $renewalTemplateId = AppSetting::get('letter_template_contract_renewal_id');
+            if (filled($renewalTemplateId)) {
+                return (string) $renewalTemplateId;
+            }
+        }
+
+        $defaultTemplateId = AppSetting::get('letter_template_contract_id');
+
+        return filled($defaultTemplateId) ? (string) $defaultTemplateId : null;
+    }
+
+    /**
      * Ensure an active employee has at least one active/current contract tracker row.
      */
     public static function ensureCurrentContractForEmployee(string $employeeCode, bool $activeOnly = true): ?self

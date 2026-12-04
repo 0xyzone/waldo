@@ -47,38 +47,43 @@ Route::get('/candidates/{candidate}/print', [CandidatePrintController::class, 'p
 Route::get('/employee-ssids', [EmployeeSsidController::class, 'index'])->name('employees.ssid-list');
 Route::get('/employee-ssids/export', [EmployeeSsidController::class, 'exportExcel'])->name('employees.ssid-list.export');
 
-Route::prefix('/letters')->middleware('role:super_admin|HR|HR Assist')->group(function () {
-    Route::get('/', [LetterController::class, 'index'])->name('letters.index');
-    Route::get('/create', [LetterController::class, 'create'])->name('letters.create');
-    Route::get('/generate', [LetterController::class, 'generate'])->name('letters.generate');
-    Route::get('/convert-date', [LetterController::class, 'convertDate'])->name('letters.convert-date');
-    Route::get('/convert-number', [LetterController::class, 'convertNumber'])->name('letters.convert-number');
+Route::prefix('/letters')->middleware('auth')->group(function () {
+    Route::middleware('role_or_permission:super_admin|HR|HR Assist|HR Admin|access_letters_and_templates|ManageContract:Employee|Create:EmployeeContract|Update:EmployeeContract')->group(function () {
+        Route::get('/generate', [LetterController::class, 'generate'])->name('letters.generate');
+        Route::get('/convert-date', [LetterController::class, 'convertDate'])->name('letters.convert-date');
+        Route::get('/convert-number', [LetterController::class, 'convertNumber'])->name('letters.convert-number');
+        Route::post('/save-generated', [LetterController::class, 'saveGenerated'])->name('letters.save-generated');
+        Route::get('/variables/api', [LetterGlobalVariableController::class, 'apiList'])->name('letters.variables.api');
+    });
 
-    // Generated Letters History & Saving
-    Route::get('/history', [LetterController::class, 'history'])->name('letters.history');
-    Route::post('/save-generated', [LetterController::class, 'saveGenerated'])->name('letters.save-generated');
-    Route::get('/history/{id}', [LetterController::class, 'showGenerated'])->name('letters.history.show');
-    Route::get('/history/{id}/edit', [LetterController::class, 'editGenerated'])->name('letters.history.edit');
-    Route::put('/history/{id}', [LetterController::class, 'updateGenerated'])->name('letters.history.update');
-    Route::delete('/history/{id}', [LetterController::class, 'destroyGenerated'])->name('letters.history.destroy');
+    Route::middleware('role:super_admin|HR|HR Assist')->group(function () {
+        Route::get('/', [LetterController::class, 'index'])->name('letters.index');
+        Route::get('/create', [LetterController::class, 'create'])->name('letters.create');
 
-    // Font management (must be before /{id} routes)
-    Route::get('/fonts', [FontController::class, 'index'])->name('letters.fonts');
-    Route::post('/fonts', [FontController::class, 'store'])->name('letters.fonts.store');
-    Route::get('/fonts/api', [FontController::class, 'apiList'])->name('letters.fonts.api');
-    Route::delete('/fonts/{font}', [FontController::class, 'destroy'])->name('letters.fonts.destroy');
+        // Generated Letters History & Saving
+        Route::get('/history', [LetterController::class, 'history'])->name('letters.history');
+        Route::get('/history/{id}', [LetterController::class, 'showGenerated'])->name('letters.history.show');
+        Route::get('/history/{id}/edit', [LetterController::class, 'editGenerated'])->name('letters.history.edit');
+        Route::put('/history/{id}', [LetterController::class, 'updateGenerated'])->name('letters.history.update');
+        Route::delete('/history/{id}', [LetterController::class, 'destroyGenerated'])->name('letters.history.destroy');
 
-    // Global Variables management (must be before /{id} routes)
-    Route::get('/variables', [LetterGlobalVariableController::class, 'index'])->name('letters.variables.index');
-    Route::post('/variables', [LetterGlobalVariableController::class, 'store'])->name('letters.variables.store');
-    Route::put('/variables/{variable}', [LetterGlobalVariableController::class, 'update'])->name('letters.variables.update');
-    Route::delete('/variables/{variable}', [LetterGlobalVariableController::class, 'destroy'])->name('letters.variables.destroy');
-    Route::get('/variables/api', [LetterGlobalVariableController::class, 'apiList'])->name('letters.variables.api');
+        // Font management (must be before /{id} routes)
+        Route::get('/fonts', [FontController::class, 'index'])->name('letters.fonts');
+        Route::post('/fonts', [FontController::class, 'store'])->name('letters.fonts.store');
+        Route::get('/fonts/api', [FontController::class, 'apiList'])->name('letters.fonts.api');
+        Route::delete('/fonts/{font}', [FontController::class, 'destroy'])->name('letters.fonts.destroy');
 
-    Route::post('/', [LetterController::class, 'store'])->name('letters.store');
-    Route::get('/{id}/edit', [LetterController::class, 'edit'])->name('letters.edit');
-    Route::put('/{id}', [LetterController::class, 'update'])->name('letters.update');
-    Route::delete('/{id}', [LetterController::class, 'destroy'])->name('letters.destroy');
+        // Global Variables management (must be before /{id} routes)
+        Route::get('/variables', [LetterGlobalVariableController::class, 'index'])->name('letters.variables.index');
+        Route::post('/variables', [LetterGlobalVariableController::class, 'store'])->name('letters.variables.store');
+        Route::put('/variables/{variable}', [LetterGlobalVariableController::class, 'update'])->name('letters.variables.update');
+        Route::delete('/variables/{variable}', [LetterGlobalVariableController::class, 'destroy'])->name('letters.variables.destroy');
+
+        Route::post('/', [LetterController::class, 'store'])->name('letters.store');
+        Route::get('/{id}/edit', [LetterController::class, 'edit'])->name('letters.edit');
+        Route::put('/{id}', [LetterController::class, 'update'])->name('letters.update');
+        Route::delete('/{id}', [LetterController::class, 'destroy'])->name('letters.destroy');
+    });
 });
 
 // Department & Birthday Reports

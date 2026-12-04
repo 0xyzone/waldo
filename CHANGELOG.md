@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.9] - 2026-12-04
+
+### Added
+- **Employee Contract Letter Template Linking & Print Actions (`ManageLetterTemplateSettings`, `EmployeeContract`, `CreateRecordLetterAction`, `EmployeeContractsTable`, `LetterController`, `generate.blade.php`, `routes/web.php`)**:
+  - Added **Employee Contracts Letter Template** (`letter_template_contract_id`) and optional **Contract Renewals Letter Template** (`letter_template_contract_renewal_id`) mappings in **System Settings → Letter Template Linking**, resolved automatically via `EmployeeContract::resolveLetterTemplateId()` and `isRenewal()`.
+  - Added a row **Print** button in `EmployeeContractsTable` (shown on active `is_current` records where `printed_date` is not set yet, for users authorized via `EmployeeContract::canManage()`) plus a **Print Selected Contracts** bulk action supporting multi-employee batch pre-selection in Letter Studio Generator (`employee_codes`).
+  - Added `source_type=contract` variable injection (`{{contract_label}}`, `{{contract_status}}`, `{{printed_date}}`, `{{signed_date}}`, `{{copy_provided_date}}`, `{{contract_remarks}}`) and updated `/letters/generate` route middleware to also authorize Contract managers cleanly.
+
 ## [2.21.8] - 2026-12-04
 
 ### Changed

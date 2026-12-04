@@ -1518,7 +1518,7 @@ function generatorState() {
             return combined;
         },
 
-        selectedCodes: @json(!empty($prefilledEmployeeCode) ? [(string) $prefilledEmployeeCode] : []),
+        selectedCodes: @json(!empty($prefilledEmployeeCodes) ? array_values(array_map('strval', $prefilledEmployeeCodes)) : (!empty($prefilledEmployeeCode) ? [(string) $prefilledEmployeeCode] : [])),
         prefilledCustomValues: @json($prefilledCustomValues ?? (object)[]),
         customValues: {},
         dateFormats: {},

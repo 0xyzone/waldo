@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\NepaliDate\NepaliDate;
 use App\Models\Employee;
+use App\Models\EmployeeContract;
 use App\Models\EmployeePromotion;
 use App\Models\EmployeeTransfer;
 use App\Models\GeneratedLetter;
@@ -295,6 +296,16 @@ class LetterController extends Controller
         $permanentVariables = LetterGlobalVariable::where('is_permanent', true)->orderBy('label')->get();
         $selectedTemplateId = request('template_id', '');
         $prefilledEmployeeCode = request('employee_code', '');
+        $rawCodes = request('employee_codes');
+        $prefilledEmployeeCodes = [];
+        if (is_array($rawCodes)) {
+            $prefilledEmployeeCodes = array_values(array_filter(array_map('trim', $rawCodes), fn (string $c): bool => $c !== ''));
+        } elseif (is_string($rawCodes) && trim($rawCodes) !== '') {
+            $prefilledEmployeeCodes = array_values(array_filter(array_map('trim', explode(',', $rawCodes)), fn (string $c): bool => $c !== ''));
+        }
+        if (empty($prefilledEmployeeCodes) && filled($prefilledEmployeeCode)) {
+            $prefilledEmployeeCodes = [(string) $prefilledEmployeeCode];
+        }
         $prefilledCustomValues = [];
 
         $sourceType = request('source_type');
@@ -355,6 +366,22 @@ class LetterController extends Controller
                         'termination_reason' => (string) ($record->reason ?? ''),
                     ];
                 }
+            } elseif ($sourceType === 'contract') {
+                $record = EmployeeContract::find($sourceId);
+                if ($record) {
+                    $prefilledEmployeeCode = $prefilledEmployeeCode ?: (string) $record->employee_id;
+                    if (empty($prefilledEmployeeCodes) && $prefilledEmployeeCode !== '') {
+                        $prefilledEmployeeCodes = [(string) $prefilledEmployeeCode];
+                    }
+                    $prefilledCustomValues = [
+                        'contract_label' => (string) ($record->contract_label ?? 'Employment Contract'),
+                        'contract_status' => (string) $record->stage_status,
+                        'printed_date' => $record->formatMilestoneDate('printed') ?? '',
+                        'signed_date' => $record->formatMilestoneDate('signed') ?? '',
+                        'copy_provided_date' => $record->formatMilestoneDate('copy_provided') ?? '',
+                        'contract_remarks' => (string) ($record->remarks ?? ''),
+                    ];
+                }
             }
         }
 
@@ -364,6 +391,7 @@ class LetterController extends Controller
             'permanentVariables',
             'selectedTemplateId',
             'prefilledEmployeeCode',
+            'prefilledEmployeeCodes',
             'prefilledCustomValues'
         ));
     }
