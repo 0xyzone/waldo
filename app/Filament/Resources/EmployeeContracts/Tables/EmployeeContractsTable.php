@@ -17,6 +17,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -296,7 +297,7 @@ class EmployeeContractsTable
             ]);
     }
 
-    private static function canQuickEditMilestone(): bool
+    public static function canQuickEditMilestone(): bool
     {
         $user = Auth::user();
 
@@ -307,7 +308,7 @@ class EmployeeContractsTable
             ]));
     }
 
-    private static function makeMilestoneColumn(string $prefix, string $label, string $activeColor): TextColumn
+    private static function makeMilestoneColumn(string $prefix, string $label, string $activeColor): ViewColumn
     {
         $byRelation = match ($prefix) {
             'printed' => 'printedBy',
@@ -318,75 +319,17 @@ class EmployeeContractsTable
 
         $dateColumn = "{$prefix}_date";
 
-        return TextColumn::make($dateColumn)
+        return ViewColumn::make($dateColumn)
             ->label($label)
-            ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDate($prefix) ?? 'Pending')
-            ->badge()
-            ->color(fn (EmployeeContract $record): string => filled($record->{$dateColumn}) ? $activeColor : 'gray')
-            ->description(fn (EmployeeContract $record): ?string => $record->{$byRelation}?->name ? 'by '.$record->{$byRelation}->name : null)
-            ->tooltip(fn (EmployeeContract $record): ?string => self::canQuickEditMilestone()
-                ? (filled($record->{$dateColumn}) ? "Click to change or clear {$label} date" : "Click to set {$label} date")
-                : null)
-            ->disabledClick(fn (): bool => ! self::canQuickEditMilestone())
-            ->extraAttributes(fn (): array => self::canQuickEditMilestone()
-                ? ['class' => 'cursor-pointer transition hover:opacity-80']
-                : [])
-            ->action(
-                Action::make("quickUpdate_{$prefix}")
-                    ->modalHeading(fn (EmployeeContract $record): string => "{$label} Date — ".($record->employee?->name ?? $record->employee_id)." ({$record->employee_id})")
-                    ->modalDescription(fn (EmployeeContract $record): string => $record->contract_label.($record->is_current ? '' : ' (Renewal History)'))
-                    ->modalWidth('md')
-                    ->modalSubmitActionLabel('Save Date')
-                    ->visible(fn (): bool => self::canQuickEditMilestone())
-                    ->fillForm(fn (EmployeeContract $record): array => [
-                        $dateColumn => $record->{$dateColumn}?->format('Y-m-d') ?? now()->toDateString(),
-                    ])
-                    ->schema([
-                        CleanDatePicker::make($dateColumn)
-                            ->label("{$label} Date")
-                            ->clearable(true)
-                            ->helperText('Pre-filled with Today. Choose any date or clear to revert to Pending.'),
-                    ])
-                    ->extraModalActions([
-                        Action::make("clear_{$prefix}")
-                            ->label('Clear to Pending')
-                            ->icon('heroicon-o-x-mark')
-                            ->color('gray')
-                            ->visible(fn (EmployeeContract $record): bool => filled($record->{$dateColumn}))
-                            ->action(function (EmployeeContract $record) use ($dateColumn, $label): void {
-                                if (! self::canQuickEditMilestone()) {
-                                    return;
-                                }
-
-                                $record->update([$dateColumn => null]);
-
-                                Notification::make()
-                                    ->title("{$label} Reverted")
-                                    ->body("{$record->employee_id} — {$label} set back to Pending.")
-                                    ->info()
-                                    ->send();
-                            })
-                            ->cancelParentActions(),
-                    ])
-                    ->action(function (EmployeeContract $record, array $data) use ($dateColumn, $label, $prefix): void {
-                        if (! self::canQuickEditMilestone()) {
-                            return;
-                        }
-
-                        $value = $data[$dateColumn] ?? null;
-                        $record->update([
-                            $dateColumn => filled($value) ? $value : null,
-                        ]);
-
-                        Notification::make()
-                            ->title(filled($value) ? "{$label} Date Updated" : "{$label} Reverted")
-                            ->body(filled($value)
-                                ? "{$record->employee_id} — {$label} set to ".$record->formatMilestoneDate($prefix).'.'
-                                : "{$record->employee_id} — {$label} set back to Pending.")
-                            ->success()
-                            ->send();
-                    })
-            )
+            ->view('filament.tables.columns.contract-milestone-toggle', fn (): array => [
+                'prefix' => $prefix,
+                'label' => $label,
+                'activeColor' => $activeColor,
+                'byRelation' => $byRelation,
+                'dateColumn' => $dateColumn,
+                'canEdit' => self::canQuickEditMilestone(),
+            ])
+            ->disabledClick()
             ->sortable();
     }
 }

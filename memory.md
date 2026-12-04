@@ -1030,6 +1030,10 @@
 ## Release v2.21.10 (2026-12-04) — Quick List-View Contract Milestone Updates & Bulk Action
 - **Clickable Columns (`EmployeeContractsTable`)**: Extracted `makeMilestoneColumn()` + `canQuickEditMilestone()` (`super_admin` or `Update:EmployeeContract` / `ManageContract:Employee`) so clicking `Printed`, `Signed`, or `Copy Provided` badges opens a compact `md` `CleanDatePicker` modal prefilled with Today + `Clear to Pending` extra action.
 - **Shared Bulk Action (`EmployeeContractForm`, `EmployeeContractsTable`, `EmployeesTable`)**: Extracted `EmployeeContractForm::makeBulkUpdateMilestonesAction()` to share bulk milestone toggle/picker/save logic cleanly across both tables.
+
+## Release v2.21.11 (2026-12-04) — True In-Row Inline Contract Milestone Toggles & Popover Calendar
+- **In-Row Toggle & Popover (`EmployeeContractsTable`, `contract-milestone-toggle`, `contract-milestone-cell-script`)**: Converted `makeMilestoneColumn()` to `ViewColumn` with native Filament `fi-toggle` switches; toggling ON reveals an inline `Today` / `Pick Date` / `Cancel` strip; clicking `Pick Date` or an active date chip opens an anchored `CleanDatePicker`-style calendar popover (`x-float.teleport`); toggling OFF shows an inline `Confirm` / `Keep` step before clearing.
+- **Live Server Mutation (`ListEmployeeContracts::updateContractMilestone`)**: Added server-side authorization (`EmployeeContractsTable::canQuickEditMilestone()`), strict `Y-m-d` validation, toast notifications, `getFooter()` script registration, and automatic Livewire refresh of `Contract Status`, `Print` action visibility, and tab counters.
 ### 102. OT Monthly Reports List Totals Fix & UI Upgrade (v2.20.1)
 - **Fix & UI (`OvertimeReportResource::getPeriodStats`, `table()`)**: Included `overtime_adjustments` alongside `overtime_entries` (using `whereBetween` and respecting user OT exclusions + `canViewOtherOtBlocks()`), memoized per-record stats, and upgraded the list table with `Staff`, `Normal (×1.5)`, `Special (×2)`, and `Total OT Hours` badges, `Year` filter, and `Open Sheet` button.
 

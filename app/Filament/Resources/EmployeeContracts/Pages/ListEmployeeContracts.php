@@ -3,13 +3,16 @@
 namespace App\Filament\Resources\EmployeeContracts\Pages;
 
 use App\Filament\Resources\EmployeeContracts\EmployeeContractResource;
+use App\Filament\Resources\EmployeeContracts\Tables\EmployeeContractsTable;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -71,6 +74,127 @@ class ListEmployeeContracts extends ListRecords
                 ->label('Record Contract Status')
                 ->icon('heroicon-o-plus')
                 ->modalWidth('6xl'),
+        ];
+    }
+
+    public function getFooter(): ?View
+    {
+        return view('filament.tables.columns.contract-milestone-cell-script');
+    }
+
+    /**
+     * Persist an inline milestone date update (or clear back to Pending) directly from a table row.
+     *
+     * @return array{ok: bool, ymd: ?string, label: ?string, actor: ?string, error: ?string}
+     */
+    public function updateContractMilestone(int $contractId, string $prefix, ?string $date): array
+    {
+        if (! EmployeeContractsTable::canQuickEditMilestone()) {
+            Notification::make()
+                ->title('Permission Denied')
+                ->body('You do not have permission to update contract milestones.')
+                ->danger()
+                ->send();
+
+            return [
+                'ok' => false,
+                'ymd' => null,
+                'label' => null,
+                'actor' => null,
+                'error' => 'Unauthorized.',
+            ];
+        }
+
+        $meta = match ($prefix) {
+            'printed' => ['label' => 'Printed', 'relation' => 'printedBy'],
+            'signed' => ['label' => 'Signed', 'relation' => 'signedBy'],
+            'copy_provided' => ['label' => 'Copy Provided', 'relation' => 'copyProvidedBy'],
+            default => null,
+        };
+
+        if ($meta === null) {
+            return [
+                'ok' => false,
+                'ymd' => null,
+                'label' => null,
+                'actor' => null,
+                'error' => 'Invalid milestone.',
+            ];
+        }
+
+        $contract = EmployeeContract::query()->find($contractId);
+        if (! $contract) {
+            return [
+                'ok' => false,
+                'ymd' => null,
+                'label' => null,
+                'actor' => null,
+                'error' => 'Contract record not found.',
+            ];
+        }
+
+        $dateColumn = "{$prefix}_date";
+        $relation = $meta['relation'];
+        $parsedDate = null;
+        $normalizedYmd = null;
+
+        if (filled($date)) {
+            $dateString = trim((string) $date);
+            try {
+                $parsed = Carbon::createFromFormat('Y-m-d', $dateString);
+                if (! $parsed || $parsed->format('Y-m-d') !== $dateString) {
+                    throw new \InvalidArgumentException('Invalid calendar date.');
+                }
+                $parsedDate = $parsed->startOfDay();
+                $normalizedYmd = $parsedDate->format('Y-m-d');
+            } catch (\Throwable) {
+                $contract->loadMissing("{$relation}:id,name");
+
+                return [
+                    'ok' => false,
+                    'ymd' => $contract->{$dateColumn}?->format('Y-m-d'),
+                    'label' => $contract->formatMilestoneDate($prefix),
+                    'actor' => $contract->{$relation}?->name,
+                    'error' => 'Invalid date format.',
+                ];
+            }
+        }
+
+        $existingYmd = $contract->{$dateColumn}?->format('Y-m-d');
+
+        if ($existingYmd !== $normalizedYmd) {
+            $contract->update([
+                $dateColumn => $parsedDate,
+            ]);
+            $contract->refresh();
+        }
+
+        $contract->load("{$relation}:id,name");
+        $formatted = $contract->formatMilestoneDate($prefix);
+        $actorName = $contract->{$relation}?->name;
+
+        if ($existingYmd !== $normalizedYmd) {
+            if ($normalizedYmd !== null) {
+                Notification::make()
+                    ->title("{$meta['label']} Date Updated")
+                    ->body("{$contract->employee_id} — {$meta['label']} set to {$formatted}.")
+                    ->success()
+                    ->send();
+            } else {
+                Notification::make()
+                    ->title("{$meta['label']} Reverted")
+                    ->body("{$contract->employee_id} — {$meta['label']} set back to Pending.")
+                    ->info()
+                    ->send();
+            }
+        }
+
+        return [
+            'ok' => true,
+            'ymd' => $contract->{$dateColumn}?->format('Y-m-d'),
+            'label' => $formatted,
+            'actor' => $actorName,
+            'error' => null,
         ];
     }
 }

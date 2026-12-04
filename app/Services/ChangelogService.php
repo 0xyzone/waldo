@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.10';
+    public const CURRENT_VERSION = '2.21.11';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.11',
+                'date' => '2026-12-04',
+                'title' => 'True In-Row Inline Contract Milestone Toggles & Popover Calendar',
+                'type' => 'micro',
+                'badge' => 'Enhancement',
+                'badge_color' => 'info',
+                'description' => 'Replaced modal milestone editing in Employee Contracts with true inline row toggle switches, confirm strips, inline clear confirmations, and an anchored CleanDatePicker mini-calendar popover.',
+                'highlights' => [
+                    'In-Row Milestone Toggle Cells (`EmployeeContractsTable`, `contract-milestone-toggle`, `contract-milestone-cell-script`): Converted `makeMilestoneColumn()` to a live `ViewColumn` displaying native Filament toggle switches (`fi-toggle`) alongside the milestone date chip and actor attribution.',
+                    'Zero-Modal Date Workflow: Turning an unset toggle ON reveals an inline `Today` / `Pick Date` / `Cancel` strip directly inside the row cell; clicking `Pick Date` or an active date pill opens an anchored `CleanDatePicker` mini-calendar popover (with quick Yesterday/Today/Month-Year jump); switching an active toggle OFF reveals an inline `Confirm` / `Keep` step before clearing.',
+                    'Server-Verified Live Refresh (`ListEmployeeContracts::updateContractMilestone`): Added server-side permission (`Update:EmployeeContract` or `ManageContract:Employee`), `Y-m-d` date validation, `ActionLog` audit trail updates, Toast notifications, and live refresh of `Contract Status` badges, `Print` button visibility, and stage tab counts.',
+                ],
+            ],
             [
                 'version' => '2.21.10',
                 'date' => '2026-12-04',

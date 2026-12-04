@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.11] - 2026-12-04
+
+### Changed
+- **True In-Row Inline Contract Milestone Editing (`EmployeeContractsTable`, `ListEmployeeContracts`, `contract-milestone-toggle`, `contract-milestone-cell-script`)**:
+  - Replaced modal-based badge clicking on `Printed`, `Signed`, and `Copy Provided` columns with an interactive `ViewColumn` featuring native Filament toggle switches right inside each table row cell.
+  - Turning a Pending toggle **ON** reveals an inline confirm strip (`Today` / `Pick Date` / `Cancel`) directly in the cell; clicking `Pick Date` (or an active date pill) opens an anchored `CleanDatePicker` mini-calendar popover (`x-float.teleport`) with Month/Year jump, `Yesterday`, `Today`, and `Clear` controls.
+  - Switching an active toggle **OFF** reveals an inline `Clear date?` (`Confirm` / `Keep`) confirmation strip inside the cell before reverting to `Pending`.
+  - Wired `ListEmployeeContracts::updateContractMilestone()` with server-side permission checks (`Update:EmployeeContract` / `ManageContract:Employee` / `super_admin`), strict `Y-m-d` validation, `ActionLog` recording, toast notifications, and live re-rendering of `Contract Status`, row `Print` visibility, and stage tab counts (while keeping bulk `Update Milestones` and Employee directory quick toggles intact).
+
 ## [2.21.10] - 2026-12-04
 
 ### Added & Changed
