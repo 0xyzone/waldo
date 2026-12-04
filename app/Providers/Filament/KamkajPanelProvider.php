@@ -92,7 +92,7 @@ class KamkajPanelProvider extends PanelProvider
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->activeIcon('heroicon-s-document-text')
                     ->sort(9)
-                    ->group('HR & Admin')
+                    // ->group('HR & Admin')
                     ->visible(fn () => auth()->user()?->can('access_letters_and_templates') || (auth()->user()?->hasRole(['super_admin', 'HR', 'HR Assist']) ?? false)),
                 NavigationItem::make('Employee SSF IDs')
                     ->url('/employee-ssids')
@@ -100,7 +100,7 @@ class KamkajPanelProvider extends PanelProvider
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->activeIcon('heroicon-s-document-text')
                     ->sort(10)
-                    ->group('HR & Admin')
+                    // ->group('HR & Admin')
                     ->visible(fn () => auth()->user()?->can('access_employee_ssf_ids') || (auth()->user()?->hasRole(['super_admin', 'HR']) ?? false)),
                 NavigationItem::make('Salary Calculator')
                     ->url('/salary-calculator')

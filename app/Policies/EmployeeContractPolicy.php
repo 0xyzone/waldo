@@ -4,78 +4,72 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
-use App\Models\EmployeeContract;
-use App\Models\User;
-use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User as AuthUser;
+use App\Models\EmployeeContract;
+use Illuminate\Auth\Access\HandlesAuthorization;
 
 class EmployeeContractPolicy
 {
     use HandlesAuthorization;
-
-    protected function canManageOrPermitted(AuthUser $authUser, string $permission): bool
-    {
-        return ($authUser instanceof User && EmployeeContract::canManage($authUser))
-            || $authUser->can($permission);
-    }
-
+    
     public function viewAny(AuthUser $authUser): bool
     {
-        return $this->canManageOrPermitted($authUser, 'ViewAny:EmployeeContract');
+        return $authUser->can('ViewAny:EmployeeContract');
     }
 
     public function view(AuthUser $authUser, EmployeeContract $employeeContract): bool
     {
-        return $this->canManageOrPermitted($authUser, 'View:EmployeeContract');
+        return $authUser->can('View:EmployeeContract');
     }
 
     public function create(AuthUser $authUser): bool
     {
-        return $this->canManageOrPermitted($authUser, 'Create:EmployeeContract');
+        return $authUser->can('Create:EmployeeContract');
     }
 
     public function update(AuthUser $authUser, EmployeeContract $employeeContract): bool
     {
-        return $this->canManageOrPermitted($authUser, 'Update:EmployeeContract');
+        return $authUser->can('Update:EmployeeContract');
     }
 
     public function delete(AuthUser $authUser, EmployeeContract $employeeContract): bool
     {
-        return $this->canManageOrPermitted($authUser, 'Delete:EmployeeContract');
+        return $authUser->can('Delete:EmployeeContract');
     }
 
     public function deleteAny(AuthUser $authUser): bool
     {
-        return $this->canManageOrPermitted($authUser, 'DeleteAny:EmployeeContract');
+        return $authUser->can('DeleteAny:EmployeeContract');
     }
 
     public function restore(AuthUser $authUser, EmployeeContract $employeeContract): bool
     {
-        return $this->canManageOrPermitted($authUser, 'Restore:EmployeeContract');
+        return $authUser->can('Restore:EmployeeContract');
     }
 
     public function forceDelete(AuthUser $authUser, EmployeeContract $employeeContract): bool
     {
-        return $this->canManageOrPermitted($authUser, 'ForceDelete:EmployeeContract');
+        return $authUser->can('ForceDelete:EmployeeContract');
     }
 
     public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $this->canManageOrPermitted($authUser, 'ForceDeleteAny:EmployeeContract');
+        return $authUser->can('ForceDeleteAny:EmployeeContract');
     }
 
     public function restoreAny(AuthUser $authUser): bool
     {
-        return $this->canManageOrPermitted($authUser, 'RestoreAny:EmployeeContract');
+        return $authUser->can('RestoreAny:EmployeeContract');
     }
 
     public function replicate(AuthUser $authUser, EmployeeContract $employeeContract): bool
     {
-        return $this->canManageOrPermitted($authUser, 'Replicate:EmployeeContract');
+        return $authUser->can('Replicate:EmployeeContract');
     }
 
     public function reorder(AuthUser $authUser): bool
     {
-        return $this->canManageOrPermitted($authUser, 'Reorder:EmployeeContract');
+        return $authUser->can('Reorder:EmployeeContract');
     }
+
 }

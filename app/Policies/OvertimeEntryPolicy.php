@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
-use App\Models\OtBlock;
-use App\Models\OvertimeEntry;
-use App\Models\OvertimeReport;
-use App\Models\User;
-use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User as AuthUser;
+use App\Models\OvertimeEntry;
+use Illuminate\Auth\Access\HandlesAuthorization;
 
 class OvertimeEntryPolicy
 {
     use HandlesAuthorization;
-
+    
     public function viewAny(AuthUser $authUser): bool
     {
         return $authUser->can('ViewAny:OvertimeEntry');
@@ -22,9 +19,7 @@ class OvertimeEntryPolicy
 
     public function view(AuthUser $authUser, OvertimeEntry $overtimeEntry): bool
     {
-        return $authUser->can('View:OvertimeEntry')
-            && $authUser instanceof User
-            && ! $authUser->isEmployeeExcludedFromOt($overtimeEntry->employee_id);
+        return $authUser->can('View:OvertimeEntry');
     }
 
     public function create(AuthUser $authUser): bool
@@ -34,23 +29,12 @@ class OvertimeEntryPolicy
 
     public function update(AuthUser $authUser, OvertimeEntry $overtimeEntry): bool
     {
-        return $authUser->can('Update:OvertimeEntry')
-            && $authUser instanceof User
-            && OtBlock::userCanAccess($authUser, $overtimeEntry->ot_block_id)
-            && ! $authUser->isEmployeeExcludedFromOt($overtimeEntry->employee_id)
-            && ! OvertimeReport::isPeriodLockedForDate($overtimeEntry->ot_date);
+        return $authUser->can('Update:OvertimeEntry');
     }
 
     public function delete(AuthUser $authUser, OvertimeEntry $overtimeEntry): bool
     {
-        return $authUser->can('Delete:OvertimeEntry')
-            && $authUser instanceof User
-            && ! OvertimeReport::isPeriodLockedForDate($overtimeEntry->ot_date)
-            && $authUser->canRemoveOtRecord(
-                $overtimeEntry->created_by,
-                $overtimeEntry->ot_block_id,
-                $overtimeEntry->employee_id,
-            );
+        return $authUser->can('Delete:OvertimeEntry');
     }
 
     public function deleteAny(AuthUser $authUser): bool
@@ -87,4 +71,5 @@ class OvertimeEntryPolicy
     {
         return $authUser->can('Reorder:OvertimeEntry');
     }
+
 }
