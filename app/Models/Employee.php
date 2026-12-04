@@ -4,11 +4,14 @@ namespace App\Models;
 
 use App\Traits\HasActionLogs;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class Employee extends Model
 {
@@ -363,5 +366,143 @@ class Employee extends Model
         }
 
         return $query;
+    }
+
+    /**
+     * Parse the employee's joining date from join_date_formatted as a start-of-day Carbon instance.
+     */
+    public function getJoinDate(): ?Carbon
+    {
+        $raw = trim((string) ($this->join_date_formatted ?? ''));
+
+        if ($raw === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($raw)->startOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Return a human-readable reason if OT cannot be logged for the given date based on joining date,
+     * ignoring any role bypasses. Returns null when the date is on or after the joining date.
+     */
+    public function getOtPreJoiningReason(CarbonInterface|string|null $date = null): ?string
+    {
+        $joinDate = $this->getJoinDate();
+
+        if (! $joinDate) {
+            return 'No Joining Date is recorded for this employee. Set a Joining Date before recording OT.';
+        }
+
+        if ($date !== null && $date !== '') {
+            try {
+                $targetDate = ($date instanceof CarbonInterface ? Carbon::instance($date) : Carbon::parse((string) $date))->startOfDay();
+            } catch (\Throwable) {
+                return null;
+            }
+
+            if ($targetDate->lt($joinDate)) {
+                return 'OT cannot be entered before joining date (Joined '.$joinDate->format('d M, Y').').';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Return the joining-date error for an OT entry date and actor (super_admin bypasses), or null if allowed.
+     */
+    public function getOtJoiningEligibilityError(CarbonInterface|string|null $date = null, ?User $user = null): ?string
+    {
+        if ($user?->isSuperAdmin()) {
+            return null;
+        }
+
+        return $this->getOtPreJoiningReason($date);
+    }
+
+    /**
+     * Return the joining-date error for a monthly OT adjustment and actor (super_admin bypasses), or null if allowed.
+     */
+    public function getOtAdjustmentEligibilityError(
+        CarbonInterface|string|null $adjustmentDate,
+        ?int $reportYear = null,
+        ?int $reportMonth = null,
+        ?User $user = null,
+    ): ?string {
+        if ($user?->isSuperAdmin()) {
+            return null;
+        }
+
+        $joinDate = $this->getJoinDate();
+
+        if (! $joinDate) {
+            return 'No Joining Date is recorded for this employee. Set a Joining Date before recording OT adjustments.';
+        }
+
+        if (filled($adjustmentDate)) {
+            $reason = $this->getOtPreJoiningReason($adjustmentDate);
+
+            if ($reason !== null) {
+                return str_replace('OT cannot be entered', 'OT adjustment cannot be entered', $reason);
+            }
+
+            return null;
+        }
+
+        if ($reportYear !== null && $reportMonth !== null) {
+            $reportMonthEnd = Carbon::create($reportYear, $reportMonth, 1)->endOfMonth()->startOfDay();
+            if ($joinDate->gt($reportMonthEnd)) {
+                return 'OT adjustment cannot be entered for this month before joining date (Joined '.$joinDate->format('d M, Y').').';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Assert model-level joining date eligibility for an OT entry or adjustment (respecting super_admin bypass).
+     *
+     * @throws ValidationException
+     */
+    public static function assertOtDateEligible(
+        ?string $employeeCode,
+        CarbonInterface|string|null $date = null,
+        ?int $reportYear = null,
+        ?int $reportMonth = null,
+        ?self $loadedEmployee = null,
+        string $errorField = 'ot_date',
+    ): void {
+        $actor = Auth::user();
+        $user = $actor instanceof User ? $actor : null;
+
+        if ($user?->isSuperAdmin() || blank($employeeCode)) {
+            return;
+        }
+
+        $employee = ($loadedEmployee && $loadedEmployee->employee_code === $employeeCode)
+            ? $loadedEmployee
+            : static::query()
+                ->select(['employee_code', 'name', 'join_date_formatted'])
+                ->where('employee_code', $employeeCode)
+                ->first();
+
+        if (! $employee) {
+            return;
+        }
+
+        $error = ($reportYear !== null && $reportMonth !== null)
+            ? $employee->getOtAdjustmentEligibilityError($date, $reportYear, $reportMonth, $user)
+            : $employee->getOtJoiningEligibilityError($date, $user);
+
+        if ($error !== null) {
+            throw ValidationException::withMessages([
+                $errorField => $error,
+            ]);
+        }
     }
 }

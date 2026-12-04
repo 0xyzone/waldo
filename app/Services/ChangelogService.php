@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.2';
+    public const CURRENT_VERSION = '2.21.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.3',
+                'date' => '2026-12-04',
+                'title' => 'OT Joining Date Enforcement & Pre-Joining Cell Locks',
+                'type' => 'micro',
+                'badge' => 'Validation Fix',
+                'badge_color' => 'warning',
+                'description' => 'Prevented entering Overtime entries and adjustments prior to an employee\'s Joining Date (or when Joining Date is missing) across the OT Sheet grid, modals, standalone OT Entries form, and Eloquent models, with super_admin bypass.',
+                'highlights' => [
+                    'Employee & Model Guards (`Employee`, `OvertimeEntry`, `OvertimeAdjustment`): Added centralized `Employee::getJoinDate()`, `getOtPreJoiningReason()`, `getOtJoiningEligibilityError()`, `getOtAdjustmentEligibilityError()`, and `assertOtDateEligible()` enforced via model `saving` hooks (allowing `super_admin` bypass and blocking employees without a recorded Joining Date).',
+                    'OT Sheet UI & Livewire Guards (`ViewOvertimeReport`, `view-overtime-report.blade.php`): Shaded and disabled pre-joining date inputs with hover Joining Date tooltips, added `Joined DD MMM` / `No Join Date` badges on rows joining mid/post-period or missing a date, updated arrow/Enter cell navigation to skip disabled cells, and enforced server-side guards across inline saves, cell modals, and adjustments.',
+                    'OT Entries Resource (`OvertimeEntryResource`): Added reactive employee joining-date `minDate()`, helper text, and validation rules on Create/Edit forms (with `super_admin` bypass).',
+                ],
+            ],
             [
                 'version' => '2.21.2',
                 'date' => '2026-12-04',

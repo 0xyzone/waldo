@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\HasActionLogs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Auth;
 
 class OvertimeAdjustment extends Model
 {
@@ -32,9 +33,30 @@ class OvertimeAdjustment extends Model
     protected static function booted(): void
     {
         static::creating(function (OvertimeAdjustment $adjustment): void {
-            if (! $adjustment->created_by && auth()->check()) {
-                $adjustment->created_by = auth()->id();
+            $authId = Auth::id();
+            if (! $adjustment->created_by && $authId !== null) {
+                $adjustment->created_by = $authId;
             }
+        });
+
+        static::saving(function (OvertimeAdjustment $adjustment): void {
+            if (! $adjustment->employee_id) {
+                return;
+            }
+
+            $report = $adjustment->relationLoaded('report')
+                ? $adjustment->report
+                : ($adjustment->overtime_report_id
+                    ? OvertimeReport::query()->select(['id', 'year', 'month'])->find($adjustment->overtime_report_id)
+                    : null);
+
+            Employee::assertOtDateEligible(
+                employeeCode: $adjustment->employee_id,
+                date: $adjustment->adjustment_date,
+                reportYear: $report?->year,
+                reportMonth: $report?->month,
+                errorField: 'adjustment_date',
+            );
         });
     }
 

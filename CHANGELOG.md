@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.3] - 2026-12-04
+
+### Fixed & Added
+- **Employee Joining Date Enforcement in Overtime (`Employee`, `OvertimeEntry`, `OvertimeAdjustment`, `OvertimeEntryResource`, `ViewOvertimeReport`)**:
+  - Blocked OT entries and adjustments on dates earlier than an employee's Joining Date (and for employees without a recorded Joining Date), while allowing `super_admin` to bypass the restriction across all entry points.
+  - Shaded and disabled pre-joining date cells in `view-overtime-report.blade.php` with hover Joining Date tooltips, skipped disabled cells in keyboard grid navigation, showed `Joined DD MMM` / `No Join Date` row badges for mid-month, post-month, or undated staff (keeping all rows visible), and enforced validation across `saveInlineCell`, `addCellEntry`, `addAdjustmentEntry`, and `OvertimeEntryResource`.
+
 ## [2.21.2] - 2026-12-04
 
 ### Changed & Removed

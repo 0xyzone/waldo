@@ -98,11 +98,16 @@ class ViewOvertimeReport extends ViewRecord
             : null;
     }
 
-    private function currentUser(): ?User
+    protected function currentUser(): ?User
     {
         $user = Auth::user();
 
         return $user instanceof User ? $user : null;
+    }
+
+    public function isSuperAdminUser(): bool
+    {
+        return $this->currentUser()?->isSuperAdmin() ?? false;
     }
 
     /**
@@ -147,6 +152,11 @@ class ViewOvertimeReport extends ViewRecord
     protected ?array $cachedSpecialDays = null;
 
     protected ?Collection $cachedDepartments = null;
+
+    /**
+     * @var array<string, Employee|null>
+     */
+    protected array $cachedEmployeesByCode = [];
 
     /**
      * @return array{0: string, 1: string}
@@ -262,6 +272,29 @@ class ViewOvertimeReport extends ViewRecord
         return OtBlockHotkey::setForUser($userId, $blockId, $rawHotkey);
     }
 
+    public function findEmployeeForOt(?string $employeeCode): ?Employee
+    {
+        if (blank($employeeCode)) {
+            return null;
+        }
+
+        if (! array_key_exists($employeeCode, $this->cachedEmployeesByCode)) {
+            $this->cachedEmployeesByCode[$employeeCode] = Employee::query()
+                ->select(['employee_code', 'name', 'join_date_formatted'])
+                ->where('employee_code', $employeeCode)
+                ->first();
+        }
+
+        return $this->cachedEmployeesByCode[$employeeCode];
+    }
+
+    public function getEmployeeJoiningErrorForDate(?string $employeeCode, Carbon|string|null $date): ?string
+    {
+        $employee = $this->findEmployeeForOt($employeeCode);
+
+        return $employee?->getOtJoiningEligibilityError($date, $this->currentUser());
+    }
+
     protected function isEmployeeExcluded(?string $employeeCode): bool
     {
         $user = $this->currentUser();
@@ -336,6 +369,17 @@ class ViewOvertimeReport extends ViewRecord
 
         $hours = min(24.0, (float) $trimmed);
         $date = Carbon::create($this->record->year, $this->record->month, $day)->toDateString();
+
+        $joinError = $this->getEmployeeJoiningErrorForDate($employeeCode, $date);
+        if ($joinError !== null) {
+            Notification::make()
+                ->title('OT Entry Disabled')
+                ->body($joinError)
+                ->danger()
+                ->send();
+
+            return false;
+        }
 
         OvertimeEntry::create([
             'employee_id' => $employeeCode,
@@ -668,7 +712,7 @@ class ViewOvertimeReport extends ViewRecord
     public function getEmployeesData(): array
     {
         $query = Employee::with('department:id,name')
-            ->select(['employee_code', 'name', 'department_id'])
+            ->select(['employee_code', 'name', 'department_id', 'join_date_formatted'])
             ->visibleForOtUser($this->currentUser())
             // ->where('employee_status', 'active')
             ->orderByRaw("CAST(REPLACE(UPPER(employee_code), 'CWD', '') AS UNSIGNED) ASC")
@@ -768,6 +812,10 @@ class ViewOvertimeReport extends ViewRecord
         $items = $query
             ->forPage($this->page, $this->perPage)
             ->get();
+
+        foreach ($items as $item) {
+            $this->cachedEmployeesByCode[$item->employee_code] = $item;
+        }
 
         return [
             'items' => $items,
@@ -973,6 +1021,17 @@ class ViewOvertimeReport extends ViewRecord
 
         $date = Carbon::create($this->record->year, $this->record->month, $this->editingDay)->toDateString();
 
+        $joinError = $this->getEmployeeJoiningErrorForDate($this->editingEmployeeCode, $date);
+        if ($joinError !== null) {
+            Notification::make()
+                ->title('OT Entry Disabled')
+                ->body($joinError)
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         OvertimeEntry::create([
             'employee_id' => $this->editingEmployeeCode,
             'ot_date' => $date,
@@ -1003,10 +1062,18 @@ class ViewOvertimeReport extends ViewRecord
             return;
         }
 
+        $employee = $this->findEmployeeForOt($employeeCode);
+        $joinDate = $employee?->getJoinDate();
+        $today = now()->startOfDay();
+        $isSuperAdmin = $this->currentUser()?->isSuperAdmin() ?? false;
+        $defaultAdjDate = (! $isSuperAdmin && $joinDate && $today->lt($joinDate))
+            ? $joinDate->toDateString()
+            : $today->toDateString();
+
         $this->adjEmployeeCode = $employeeCode;
         $this->adjEmployeeName = $employeeName;
         $this->adjType = $type === 'special' ? 'special' : 'normal';
-        $this->adjDate = now()->toDateString();
+        $this->adjDate = $defaultAdjDate;
         $this->adjBlockId = null;
         $this->adjHours = '';
         $this->adjRemarks = '';
@@ -1030,6 +1097,23 @@ class ViewOvertimeReport extends ViewRecord
         }
 
         if (! $this->canEnterOtValues() || ! $this->adjEmployeeCode || ! $this->adjType || $this->isEmployeeExcluded($this->adjEmployeeCode)) {
+            return;
+        }
+
+        $employee = $this->findEmployeeForOt($this->adjEmployeeCode);
+        $adjError = $employee?->getOtAdjustmentEligibilityError(
+            adjustmentDate: $this->adjDate,
+            reportYear: (int) $this->record->year,
+            reportMonth: (int) $this->record->month,
+            user: $this->currentUser(),
+        );
+        if ($adjError !== null) {
+            Notification::make()
+                ->title('OT Adjustment Disabled')
+                ->body($adjError)
+                ->danger()
+                ->send();
+
             return;
         }
 

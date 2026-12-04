@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\HasActionLogs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Auth;
 
 class OvertimeEntry extends Model
 {
@@ -32,14 +33,24 @@ class OvertimeEntry extends Model
     protected static function booted(): void
     {
         static::creating(function (OvertimeEntry $entry): void {
-            if (! $entry->created_by && auth()->check()) {
-                $entry->created_by = auth()->id();
+            $authId = Auth::id();
+            if (! $entry->created_by && $authId !== null) {
+                $entry->created_by = $authId;
             }
         });
 
         static::saving(function (OvertimeEntry $entry): void {
             if ($entry->ot_date) {
                 $entry->is_special_ot = OtSpecialDate::whereDate('date', $entry->ot_date)->exists();
+            }
+
+            if ($entry->employee_id && $entry->ot_date) {
+                Employee::assertOtDateEligible(
+                    employeeCode: $entry->employee_id,
+                    date: $entry->ot_date,
+                    loadedEmployee: $entry->relationLoaded('employee') ? $entry->employee : null,
+                    errorField: 'ot_date',
+                );
             }
         });
     }

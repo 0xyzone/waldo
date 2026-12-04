@@ -4,12 +4,16 @@
         $specialDays = $this->getSpecialDays();
         $specialDaysSet = array_flip($specialDays);
         $monthStart = \Carbon\CarbonImmutable::create($this->record->year, $this->record->month, 1);
+        $monthStartDay = $monthStart->startOfDay();
+        $monthEndDay = $monthStart->endOfMonth()->startOfDay();
+        $isSuperAdmin = $this->isSuperAdminUser();
         $daysMeta = [];
         for ($d = 1; $d <= $daysInMonth; $d++) {
             $dateObj = $monthStart->day($d);
             $isSpecial = isset($specialDaysSet[$d]);
             $isSaturday = $dateObj->isSaturday();
             $daysMeta[$d] = [
+                'dateObj' => $dateObj->startOfDay(),
                 'padded' => str_pad((string) $d, 2, '0', STR_PAD_LEFT),
                 'weekday' => $dateObj->format('D'),
                 'isSpecial' => $isSpecial,
@@ -318,7 +322,10 @@
                 handleGridClick(e) {
                     const displayEl = e.target.closest('[data-ot-cell-display]');
                     if (displayEl) {
-                        displayEl.nextElementSibling?.focus();
+                        const nextInput = displayEl.nextElementSibling;
+                        if (nextInput && !nextInput.disabled) {
+                            nextInput.focus();
+                        }
                         return;
                     }
                     const adjEl = e.target.closest('[data-ot-adj][data-ot-adj-click="1"]');
@@ -377,7 +384,20 @@
                     if (!d) return;
                     e.preventDefault();
                     const root = this._rootEl || document;
-                    const target = root.querySelector(`input[data-row='${row + d[0]}'][data-col='${col + d[1]}']`);
+                    const maxRows = root.querySelectorAll('tbody tr[data-emp-code]').length;
+                    const maxCols = root.querySelectorAll('thead th[data-ot-day-col]').length || 31;
+                    let r = row + d[0];
+                    let c = col + d[1];
+                    let target = null;
+                    while (r >= 0 && r < maxRows && c >= 1 && c <= maxCols) {
+                        const candidate = root.querySelector(`input[data-row='${r}'][data-col='${c}']:not(:disabled)`);
+                        if (candidate) {
+                            target = candidate;
+                            break;
+                        }
+                        r += d[0];
+                        c += d[1];
+                    }
                     if (target) {
                         target.focus({ preventScroll: true });
                         this.scrollCellIntoView(target);
@@ -633,6 +653,10 @@
                     <span class="inline-block h-3 w-3 rounded bg-amber-100 ring-1 ring-amber-400 dark:bg-amber-900/40"></span>
                     Special OT Day (×2)
                 </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="inline-block h-3 w-3 rounded bg-gray-200 ring-1 ring-gray-300 dark:bg-white/10 dark:ring-white/20"></span>
+                    Pre-Joining Date (Disabled)
+                </span>
                 <span>{{ $isLocked ? 'OT entries locked by HR validation • Double-click any cell for details' : ($canEnterOt ? ($hasAssignedBlocks ? 'Type hours in bottom box to add • Click top total for details' : 'No OT blocks assigned to you • Double-click any cell for details') : 'Double-click any cell for details') }}</span>
             </div>
         </div>
@@ -772,7 +796,7 @@
                             @php
                                 $dayMeta = $daysMeta[$d];
                             @endphp
-                            <th class="min-w-[52px] border-r border-gray-200 px-1 py-1.5 text-center font-semibold dark:border-white/10 {{ $dayMeta['thClass'] }}">
+                            <th data-ot-day-col="{{ $d }}" class="min-w-[52px] border-r border-gray-200 px-1 py-1.5 text-center font-semibold dark:border-white/10 {{ $dayMeta['thClass'] }}">
                                 <span class="block leading-tight">{{ $dayMeta['padded'] }}</span>
                                 <span class="block text-[9.5px] font-normal opacity-75">{{ $dayMeta['weekday'] }}</span>
                                 @if ($dayMeta['isSpecial'])
@@ -806,13 +830,39 @@
                             $grandTotal = $netNormal + $netSpecial;
                             $normalCount = $adj['normal_count'];
                             $specialCount = $adj['special_count'];
+                            $empJoinDate = $emp->getJoinDate();
+                            $hasNoJoinDate = $empJoinDate === null;
+                            $joinedDuringOrAfterMonth = $empJoinDate !== null && $empJoinDate->gt($monthStartDay);
+                            $joinedAfterEntireMonth = $empJoinDate !== null && $empJoinDate->gt($monthEndDay);
+                            $joinBadgeText = $empJoinDate
+                                ? ($empJoinDate->year === (int) $this->record->year
+                                    ? $empJoinDate->format('d M')
+                                    : $empJoinDate->format('d M Y'))
+                                : null;
                         @endphp
                         <tr wire:key="emp-{{ $emp->employee_code }}"
                             data-emp-code="{{ $emp->employee_code }}"
                             data-emp-name="{{ $emp->name }}"
                             class="hover:bg-gray-50/70 dark:hover:bg-white/5">
                             <td class="sticky left-0 z-10 border-r border-gray-200 bg-slate-50 px-2.5 py-1.5 font-mono text-slate-800 dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-200">{{ $emp->employee_code }}</td>
-                            <td class="sticky left-[90px] z-10 border-r border-gray-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-900 dark:border-white/10 dark:bg-slate-800/80 dark:text-white">{{ $emp->name }}</td>
+                            <td class="sticky left-[90px] z-10 border-r border-gray-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-900 dark:border-white/10 dark:bg-slate-800/80 dark:text-white">
+                                <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                    <span>{{ $emp->name }}</span>
+                                    @if ($hasNoJoinDate)
+                                        <span title="No Joining Date recorded on this employee"
+                                            class="inline-flex items-center rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-rose-300/70 dark:bg-rose-900/40 dark:text-rose-300 dark:ring-rose-500/30">
+                                            No Join Date
+                                        </span>
+                                    @elseif ($joinedDuringOrAfterMonth)
+                                        <span title="Joined {{ $empJoinDate->format('d M, Y') }}{{ $joinedAfterEntireMonth ? ' (after this report month)' : '' }}"
+                                            class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ring-1 {{ $joinedAfterEntireMonth
+                                                ? 'bg-slate-200/80 text-slate-700 ring-slate-300/80 dark:bg-white/10 dark:text-slate-300 dark:ring-white/15'
+                                                : 'bg-sky-100 text-sky-800 ring-sky-300/70 dark:bg-sky-900/40 dark:text-sky-200 dark:ring-sky-500/30' }}">
+                                            Joined {{ $joinBadgeText }}
+                                        </span>
+                                    @endif
+                                </div>
+                            </td>
                             <td class="border-r border-gray-200 bg-slate-50/70 px-2.5 py-1.5 text-slate-700 dark:border-white/10 dark:bg-slate-800/50 dark:text-slate-300">{{ $emp->department?->name ?? '—' }}</td>
                             @for ($d = 1; $d <= $daysInMonth; $d++)
                                 @php
@@ -825,15 +875,36 @@
                                         }
                                         $cellDisplay = implode(', ', $parts);
                                     }
-                                    $tdBg = $daysMeta[$d]['tdClass'];
+                                    $cellDateObj = $daysMeta[$d]['dateObj'];
+                                    $isPreJoinCell = $hasNoJoinDate || $cellDateObj->lt($empJoinDate);
+                                    $isDisabledByJoinDate = $isPreJoinCell && ! $isSuperAdmin;
+                                    $joinTooltipReason = $hasNoJoinDate
+                                        ? 'No Joining Date recorded'
+                                        : 'Joined '.$empJoinDate->format('d M, Y');
+                                    $tdBg = $isDisabledByJoinDate
+                                        ? 'bg-gray-100/95 dark:bg-white/[0.025]'
+                                        : (($isPreJoinCell && $isSuperAdmin)
+                                            ? 'bg-slate-100/70 dark:bg-white/[0.02]'
+                                            : $daysMeta[$d]['tdClass']);
+                                    $displayTitle = $cellDisplay !== ''
+                                        ? $cellDisplay.($isDisabledByJoinDate
+                                            ? " (Disabled before joining date • {$joinTooltipReason} • Double-click for details)"
+                                            : ' (Double-click for details/author)')
+                                        : ($isDisabledByJoinDate
+                                            ? "OT disabled: {$joinTooltipReason}"
+                                            : ($canEnterOt && $hasAssignedBlocks
+                                                ? ($isPreJoinCell && $isSuperAdmin
+                                                    ? "Pre-joining date ({$joinTooltipReason}) • super_admin bypass enabled"
+                                                    : 'Click to enter hours • Double-click for details')
+                                                : 'Double-click for details'));
                                 @endphp
                                 <td class="border-r border-gray-200 p-0 text-center {{ $canEnterOt ? 'align-top' : 'align-middle' }} dark:border-white/10 {{ $tdBg }}">
                                     <div data-ot-cell-display
                                         data-day="{{ $d }}"
                                         data-special="{{ $daysMeta[$d]['isSpecial'] ? '1' : '0' }}"
                                         data-block-sums='@json($cellBlocks ?? [])'
-                                        title="{{ $cellDisplay ? $cellDisplay.' (Double-click for details/author)' : ($canEnterOt && $hasAssignedBlocks ? 'Click to enter hours • Double-click for details' : 'Double-click for details') }}"
-                                        class="cursor-pointer {{ $canEnterOt ? 'border-b border-dashed border-gray-200/70 px-1 py-1 text-[11px] dark:border-white/[0.06]' : 'flex h-full min-h-[2.25rem] w-full items-center justify-center px-1.5 py-2 text-xs' }} leading-tight transition-colors hover:bg-gray-100/80 dark:hover:bg-white/[0.06]">
+                                        title="{{ $displayTitle }}"
+                                        class="cursor-pointer {{ $canEnterOt ? 'border-b border-dashed border-gray-200/70 px-1 py-1 text-[11px] dark:border-white/[0.06]' : 'flex h-full min-h-[2.25rem] w-full items-center justify-center px-1.5 py-2 text-xs' }} leading-tight transition-colors {{ $isDisabledByJoinDate ? 'opacity-65 hover:bg-gray-200/50 dark:hover:bg-white/[0.04]' : 'hover:bg-gray-100/80 dark:hover:bg-white/[0.06]' }}">
                                         @if ($cellDisplay !== '')
                                             <span class="font-semibold text-primary-700 dark:text-primary-300">{{ $cellDisplay }}</span>
                                         @else
@@ -841,21 +912,32 @@
                                         @endif
                                     </div>
                                     @if ($canEnterOt)
-                                        @if ($hasAssignedBlocks)
-                                            <input type="text"
-                                                inputmode="decimal"
-                                                data-ot-cell
-                                                data-row="{{ $rowIndex }}"
-                                                data-col="{{ $d }}"
-                                                placeholder="+"
-                                                class="h-6 w-full border-0 bg-transparent px-1 text-center text-[11px] font-medium text-gray-900 placeholder-gray-300/80 focus:bg-primary-50/90 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary-500 dark:text-white dark:placeholder-gray-600/70 dark:focus:bg-primary-900/25" />
-                                        @else
+                                        @if (! $hasAssignedBlocks)
                                             <input type="text"
                                                 data-ot-cell
                                                 disabled
                                                 placeholder="—"
                                                 title="No OT blocks assigned to your account"
                                                 class="h-6 w-full cursor-not-allowed border-0 bg-gray-100/60 px-1 text-center text-[11px] text-gray-400 dark:bg-white/[0.02] dark:text-gray-600" />
+                                        @elseif ($isDisabledByJoinDate)
+                                            <input type="text"
+                                                data-ot-cell
+                                                data-ot-prejoin="1"
+                                                disabled
+                                                placeholder="—"
+                                                title="OT disabled: {{ $joinTooltipReason }}"
+                                                class="h-6 w-full cursor-not-allowed border-0 bg-transparent px-1 text-center text-[11px] font-medium text-gray-400/80 placeholder-gray-400/70 dark:text-gray-600 dark:placeholder-gray-600/80" />
+                                        @else
+                                            <input type="text"
+                                                inputmode="decimal"
+                                                data-ot-cell
+                                                data-row="{{ $rowIndex }}"
+                                                data-col="{{ $d }}"
+                                                @if ($isPreJoinCell && $isSuperAdmin)
+                                                    title="Pre-joining date ({{ $joinTooltipReason }}) • super_admin bypass enabled"
+                                                @endif
+                                                placeholder="+"
+                                                class="h-6 w-full border-0 bg-transparent px-1 text-center text-[11px] font-medium text-gray-900 placeholder-gray-300/80 focus:bg-primary-50/90 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary-500 dark:text-white dark:placeholder-gray-600/70 dark:focus:bg-primary-900/25" />
                                         @endif
                                     @endif
                                 </td>
@@ -917,7 +999,12 @@
         @php
             $cellEntries = $this->getEditingCellEntries();
             $isSpecialDay = isset($specialDaysSet[$editingDay]);
-            $dateLabel = \Carbon\Carbon::create($this->record->year, $this->record->month, $editingDay)->format('D, d M Y');
+            $cellDateCarbon = \Carbon\Carbon::create($this->record->year, $this->record->month, $editingDay);
+            $dateLabel = $cellDateCarbon->format('D, d M Y');
+            $cellEmployee = $this->findEmployeeForOt($editingEmployeeCode);
+            $cellPreJoinReason = $cellEmployee?->getOtPreJoiningReason($cellDateCarbon);
+            $cellBlockedByJoinDate = $cellPreJoinReason !== null && ! $isSuperAdmin;
+            $canAddToCell = $canEnterOt && $hasAssignedBlocks && ! $cellBlockedByJoinDate;
         @endphp
         <div wire:key="ot-cell-modal" data-ot-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
             <div class="w-full max-w-md overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-gray-900">
@@ -972,43 +1059,50 @@
                         <div class="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-200">
                             OT entries are locked following HR validation ({{ $report->hrValidator?->name ?? 'System' }}).
                         </div>
+                    @elseif ($cellBlockedByJoinDate)
+                        <div class="rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-900 dark:border-rose-500/30 dark:bg-rose-950/20 dark:text-rose-200">
+                            {{ $cellPreJoinReason }}
+                        </div>
                     @endif
 
-                    @if ($canEnterOt)
-                        @if ($hasAssignedBlocks)
-                            <div class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/[0.02]">
-                                <div class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Add OT Entry</div>
-                                <div class="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">Block</label>
-                                        <select wire:model="newBlockId"
-                                            class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
-                                            @foreach ($accessibleBlocks as $block)
-                                                <option value="{{ $block->id }}">{{ $block->name }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">Hours</label>
-                                        <input type="number" step="0.5" min="0.5" max="24" wire:model="newHours" wire:keydown.enter="addCellEntry" placeholder="e.g. 4"
-                                            class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white" />
-                                    </div>
-                                </div>
-                            </div>
-                        @else
-                            <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-300">
-                                No OT blocks are assigned to your account. Contact an administrator to assign OT blocks before adding entries.
+                    @if ($canAddToCell)
+                        @if ($cellPreJoinReason !== null && $isSuperAdmin)
+                            <div class="rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-xs text-sky-900 dark:border-sky-500/30 dark:bg-sky-950/20 dark:text-sky-200">
+                                {{ $cellPreJoinReason }} (super_admin bypass enabled)
                             </div>
                         @endif
+                        <div class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/[0.02]">
+                            <div class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Add OT Entry</div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">Block</label>
+                                    <select wire:model="newBlockId"
+                                        class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white">
+                                        @foreach ($accessibleBlocks as $block)
+                                            <option value="{{ $block->id }}">{{ $block->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">Hours</label>
+                                    <input type="number" step="0.5" min="0.5" max="24" wire:model="newHours" wire:keydown.enter="addCellEntry" placeholder="e.g. 4"
+                                        class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white" />
+                                </div>
+                            </div>
+                        </div>
+                    @elseif ($canEnterOt && ! $hasAssignedBlocks && ! $cellBlockedByJoinDate)
+                        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-300">
+                            No OT blocks are assigned to your account. Contact an administrator to assign OT blocks before adding entries.
+                        </div>
                     @endif
                 </div>
 
                 <div class="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-white/10 dark:bg-gray-800/60">
                     <button type="button" wire:click="closeCell"
                         class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-white/10 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-white/10">
-                        {{ $canEnterOt && $hasAssignedBlocks ? 'Done' : 'Close' }}
+                        {{ $canAddToCell ? 'Done' : 'Close' }}
                     </button>
-                    @if ($canEnterOt && $hasAssignedBlocks)
+                    @if ($canAddToCell)
                         <button type="button" wire:click="addCellEntry"
                             class="rounded-lg bg-primary-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-500">
                             Add Entry
@@ -1023,6 +1117,10 @@
         @php
             $adjModalEntries = $this->getAdjustmentModalEntries();
             $isSpecialAdj = $adjType === 'special';
+            $adjEmployee = $this->findEmployeeForOt($adjEmployeeCode);
+            $adjJoinDate = $adjEmployee?->getJoinDate();
+            $adjBlockedNoJoinDate = $adjJoinDate === null && ! $isSuperAdmin;
+            $canAddAdjustment = $canEnterOt && ! $adjBlockedNoJoinDate;
         @endphp
         <div wire:key="ot-adj-modal" data-ot-modal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
             <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-white/10 dark:bg-gray-900">
@@ -1090,18 +1188,36 @@
                         <div class="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-200">
                             OT adjustments are locked following HR validation ({{ $report->hrValidator?->name ?? 'System' }}).
                         </div>
+                    @elseif ($adjBlockedNoJoinDate)
+                        <div class="rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-900 dark:border-rose-500/30 dark:bg-rose-950/20 dark:text-rose-200">
+                            No Joining Date is recorded for this employee. Set a Joining Date before recording OT adjustments.
+                        </div>
                     @endif
 
-                    @if ($canEnterOt)
+                    @if ($canAddAdjustment)
                         <div class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/[0.02]">
-                            <div class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                Add {{ $isSpecialAdj ? 'Special OT (×2)' : 'Normal OT (×1.5)' }} Adjustment
+                            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                                    Add {{ $isSpecialAdj ? 'Special OT (×2)' : 'Normal OT (×1.5)' }} Adjustment
+                                </span>
+                                @if ($adjJoinDate)
+                                    <span class="text-[11px] font-medium {{ $isSuperAdmin ? 'text-sky-600 dark:text-sky-400' : 'text-gray-500 dark:text-gray-400' }}">
+                                        Joined {{ $adjJoinDate->format('d M, Y') }}{{ $isSuperAdmin ? ' (super_admin bypass)' : ' • earlier dates disabled' }}
+                                    </span>
+                                @elseif ($isSuperAdmin)
+                                    <span class="text-[11px] font-medium text-sky-600 dark:text-sky-400">
+                                        No Joining Date (super_admin bypass)
+                                    </span>
+                                @endif
                             </div>
                             <div class="space-y-3">
                                 <div class="grid grid-cols-3 gap-3">
                                     <div>
                                         <label class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">OT Date</label>
                                         <input type="date" wire:model="adjDate"
+                                            @if (! $isSuperAdmin && $adjJoinDate)
+                                                min="{{ $adjJoinDate->toDateString() }}"
+                                            @endif
                                             class="h-10 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-xs shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-white/15 dark:bg-gray-800 dark:text-white" />
                                     </div>
                                     <div>
@@ -1133,9 +1249,9 @@
                 <div class="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-white/10 dark:bg-gray-800/60">
                     <button type="button" wire:click="closeAdjustment"
                         class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-white/10 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-white/10">
-                        {{ $canEnterOt ? 'Done' : 'Close' }}
+                        {{ $canAddAdjustment ? 'Done' : 'Close' }}
                     </button>
-                    @if ($canEnterOt)
+                    @if ($canAddAdjustment)
                         <button type="button" wire:click="addAdjustmentEntry"
                             class="rounded-lg bg-primary-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-500">
                             Add Adjustment

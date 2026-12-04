@@ -4,9 +4,11 @@ namespace App\Filament\Resources\OvertimeEntries;
 
 use Agroezinger\FilamentShieldEnhanced\Traits\HasResourceShield;
 use App\Filament\Resources\OvertimeEntries\Pages\ManageOvertimeEntries;
+use App\Models\Employee;
 use App\Models\OtBlock;
 use App\Models\OvertimeEntry;
 use App\Models\OvertimeReport;
+use App\Models\User;
 use BackedEnum;
 use Closure;
 use Filament\Actions\DeleteAction;
@@ -16,6 +18,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -24,6 +27,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class OvertimeEntryResource extends Resource
@@ -50,9 +54,28 @@ class OvertimeEntryResource extends Resource
         return static::hasEntryAccess();
     }
 
+    private static function currentUser(): ?User
+    {
+        $user = Auth::user();
+
+        return $user instanceof User ? $user : null;
+    }
+
+    private static function resolveEmployeeForJoiningCheck(?string $employeeCode): ?Employee
+    {
+        if (blank($employeeCode)) {
+            return null;
+        }
+
+        return Employee::query()
+            ->select(['employee_code', 'name', 'join_date_formatted'])
+            ->where('employee_code', $employeeCode)
+            ->first();
+    }
+
     protected static function hasEntryAccess(): bool
     {
-        $user = auth()->user();
+        $user = static::currentUser();
 
         if (! $user) {
             return false;
@@ -73,35 +96,85 @@ class OvertimeEntryResource extends Resource
                     ->relationship(
                         name: 'employee',
                         titleAttribute: 'name',
-                        modifyQueryUsing: fn (Builder $query): Builder => $query->visibleForOtUser(auth()->user()),
+                        modifyQueryUsing: fn (Builder $query): Builder => $query->visibleForOtUser(static::currentUser()),
                     )
                     ->getOptionLabelFromRecordUsing(fn ($record) => strtoupper($record->employee_code).' | '.$record->name)
                     ->searchable(['name', 'employee_code'])
                     ->preload()
+                    ->live()
                     ->required()
                     ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                        if ($value && auth()->user()?->isEmployeeExcludedFromOt((string) $value)) {
+                        $user = static::currentUser();
+
+                        if ($value && $user?->isEmployeeExcludedFromOt((string) $value)) {
                             $fail('You are not allowed to enter overtime for this employee.');
+
+                            return;
+                        }
+
+                        if ($value && ! $user?->isSuperAdmin()) {
+                            $employee = static::resolveEmployeeForJoiningCheck((string) $value);
+                            if ($employee && ! $employee->getJoinDate()) {
+                                $fail('No Joining Date is recorded for this employee. Set a Joining Date before recording OT.');
+                            }
                         }
                     }),
                 DatePicker::make('ot_date')
                     ->label('OT Date')
                     ->native(false)
                     ->default(now())
+                    ->minDate(function (Get $get): ?string {
+                        if (static::currentUser()?->isSuperAdmin()) {
+                            return null;
+                        }
+
+                        $employee = static::resolveEmployeeForJoiningCheck($get('employee_id'));
+
+                        return $employee?->getJoinDate()?->toDateString();
+                    })
+                    ->helperText(function (Get $get): ?string {
+                        $employee = static::resolveEmployeeForJoiningCheck($get('employee_id'));
+                        if (! $employee) {
+                            return null;
+                        }
+
+                        $isSuperAdmin = static::currentUser()?->isSuperAdmin() ?? false;
+                        $joinDate = $employee->getJoinDate();
+
+                        if (! $joinDate) {
+                            return $isSuperAdmin
+                                ? 'No Joining Date recorded on employee (super_admin bypass enabled).'
+                                : 'OT entry is blocked until a Joining Date is set on this employee.';
+                        }
+
+                        return 'Joined '.$joinDate->format('d M, Y').($isSuperAdmin
+                            ? ' (super_admin bypass enabled for earlier dates).'
+                            : ' — dates before Joining Date are disabled.');
+                    })
                     ->required()
-                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                    ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                         if (OvertimeReport::isPeriodLockedForDate($value)) {
                             $fail('OT entries for this month are locked because HR has already validated the OT report.');
+
+                            return;
+                        }
+
+                        $employee = static::resolveEmployeeForJoiningCheck($get('employee_id'));
+                        if ($employee) {
+                            $error = $employee->getOtJoiningEligibilityError($value, static::currentUser());
+                            if ($error !== null) {
+                                $fail($error);
+                            }
                         }
                     }),
                 Select::make('ot_block_id')
                     ->label('Block')
-                    ->options(fn (): array => OtBlock::accessibleOptionsFor(auth()->user()))
+                    ->options(fn (): array => OtBlock::accessibleOptionsFor(static::currentUser()))
                     ->searchable()
                     ->preload()
                     ->required()
                     ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                        if (! OtBlock::userCanAccess(auth()->user(), filled($value) ? (int) $value : null)) {
+                        if (! OtBlock::userCanAccess(static::currentUser(), filled($value) ? (int) $value : null)) {
                             $fail('You are not assigned to the selected OT Block.');
                         }
                     }),
@@ -124,7 +197,7 @@ class OvertimeEntryResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereHas(
                 'employee',
-                fn (Builder $employeeQuery): Builder => $employeeQuery->visibleForOtUser(auth()->user()),
+                fn (Builder $employeeQuery): Builder => $employeeQuery->visibleForOtUser(static::currentUser()),
             ))
             ->defaultSort('ot_date', 'desc')
             ->columns([
@@ -172,10 +245,10 @@ class OvertimeEntryResource extends Resource
             ])
             ->recordActions([
                 EditAction::make()
-                    ->visible(fn (OvertimeEntry $record): bool => (auth()->user()?->can('update', $record) ?? false)
-                        && OtBlock::userCanAccess(auth()->user(), $record->ot_block_id)),
+                    ->visible(fn (OvertimeEntry $record): bool => (static::currentUser()?->can('update', $record) ?? false)
+                        && OtBlock::userCanAccess(static::currentUser(), $record->ot_block_id)),
                 DeleteAction::make()
-                    ->visible(fn (OvertimeEntry $record): bool => auth()->user()?->can('delete', $record) ?? false),
+                    ->visible(fn (OvertimeEntry $record): bool => static::currentUser()?->can('delete', $record) ?? false),
             ]);
     }
 
