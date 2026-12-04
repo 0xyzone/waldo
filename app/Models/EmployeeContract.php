@@ -26,6 +26,17 @@ class EmployeeContract extends Model
     public const STAGE_COMPLETED = 'Completed';
 
     /**
+     * Employee statuses considered active for automatic contract creation and initialization.
+     *
+     * @var list<string>
+     */
+    public const CONTRACT_ACTIVE_STATUSES = [
+        'Active',
+        'Resigning This Month',
+        'Resigning this month',
+    ];
+
+    /**
      * @var list<string>
      */
     protected $fillable = [
@@ -290,10 +301,40 @@ class EmployeeContract extends Model
     }
 
     /**
-     * Ensure an employee has at least one active/current contract tracker row.
+     * Determine whether an employee status is eligible for automatic contract creation.
      */
-    public static function ensureCurrentContractForEmployee(string $employeeCode): self
+    public static function isEligibleActiveStatus(?string $status): bool
     {
+        if ($status === null) {
+            return false;
+        }
+
+        return in_array(strtolower(trim($status)), ['active', 'resigning this month'], true);
+    }
+
+    /**
+     * Scope an Employee query to staff eligible for automatic contract tracking.
+     */
+    public static function scopeActiveEmployeesForContract(Builder $employeeQuery): Builder
+    {
+        return $employeeQuery->whereIn('employee_status', self::CONTRACT_ACTIVE_STATUSES);
+    }
+
+    /**
+     * Ensure an active employee has at least one active/current contract tracker row.
+     */
+    public static function ensureCurrentContractForEmployee(string $employeeCode, bool $activeOnly = true): ?self
+    {
+        if ($activeOnly) {
+            $isEligible = static::scopeActiveEmployeesForContract(
+                Employee::query()->where('employee_code', $employeeCode)
+            )->exists();
+
+            if (! $isEligible) {
+                return null;
+            }
+        }
+
         $existing = static::query()
             ->where('employee_id', $employeeCode)
             ->where('is_current', true)
@@ -311,12 +352,12 @@ class EmployeeContract extends Model
     }
 
     /**
-     * Backfill baseline contract records for employees that do not yet have any contract entry.
+     * Backfill baseline contract records for active employees that do not yet have any contract entry.
      */
-    public static function syncMissingForEmployees(bool $activeOnly = false): int
+    public static function syncMissingForEmployees(bool $activeOnly = true): int
     {
         $codes = Employee::query()
-            ->when($activeOnly, fn (Builder $q): Builder => $q->where('employee_status', 'Active'))
+            ->when($activeOnly, fn (Builder $q): Builder => static::scopeActiveEmployeesForContract($q))
             ->whereDoesntHave('contracts')
             ->pluck('employee_code')
             ->all();

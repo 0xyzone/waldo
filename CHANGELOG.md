@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.7] - 2026-12-04
+
+### Changed & Cleaned
+- **Active-Only Employee Contract Generation & Initialization (`EmployeeContract`, `EmployeeObserver`, `EmployeeSyncService`, `ListEmployeeContracts`, `EmployeeContractResource`)**:
+  - Defined eligible active statuses (`Active` and `Resigning This Month`) via `EmployeeContract::CONTRACT_ACTIVE_STATUSES`, `isEligibleActiveStatus()`, and `scopeActiveEmployeesForContract()`.
+  - Auto-generates contracts exclusively for active staff on employee creation, on employee status change to an active status, and after `EmployeeSyncService::sync()`.
+  - Updated **Initialize Missing Contracts**, `EmployeeContract::syncMissingForEmployees()`, `php artisan employee-contracts:sync`, and `EmployeeContractResource::getNavigationBadge()` to process and count active employees only, removing the all-employees option.
+  - Added and ran migration `2026_12_04_154957_cleanup_untouched_inactive_employee_contracts` to remove 349 untouched empty `Not Started` records created for Resigned/Terminated employees while preserving any contract with dates, files, or remarks.
+
 ## [2.21.6] - 2026-12-04
 
 ### Added

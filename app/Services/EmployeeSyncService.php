@@ -6,6 +6,7 @@ use App\Helpers\NepaliDate\NepaliDate;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
+use App\Models\EmployeeContract;
 use App\Models\SyncLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -177,6 +178,8 @@ class EmployeeSyncService
         });
 
         fclose($stream);
+
+        EmployeeContract::syncMissingForEmployees(activeOnly: true);
 
         SyncLog::create([
             'type' => 'Employees Sync',

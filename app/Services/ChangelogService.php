@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.6';
+    public const CURRENT_VERSION = '2.21.7';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.7',
+                'date' => '2026-12-04',
+                'title' => 'Active-Only Employee Contract Auto-Creation & Initialization',
+                'type' => 'micro',
+                'badge' => 'Refinement',
+                'badge_color' => 'info',
+                'description' => 'Scoped Employee Contract auto-generation, Sheets sync initialization, the Initialize Missing Contracts action, CLI command, and sidebar badge strictly to active staff (Active and Resigning This Month), and cleaned up untouched empty contracts for inactive employees.',
+                'highlights' => [
+                    'Active-Only Contract Creation & Transition Hook (`EmployeeContract`, `EmployeeObserver`, `EmployeeSyncService`): Added `CONTRACT_ACTIVE_STATUSES` (`Active`, `Resigning This Month`), `isEligibleActiveStatus()`, and `scopeActiveEmployeesForContract()`; auto-generates contracts only for eligible active staff on employee create, status transition to Active/Resigning This Month, or Google Sheets sync completion.',
+                    'Initialize Button, CLI & Cleanup Migration (`ListEmployeeContracts`, `SyncMissingEmployeeContractsCommand`, `EmployeeContractResource`, `cleanup_untouched_inactive_employee_contracts`): Scoped `Initialize Missing Contracts`, its badge, `employee-contracts:sync`, `syncMissingForEmployees()`, and the sidebar pending badge strictly to Active / Resigning This Month employees, and safely removed untouched empty Not Started contracts belonging to Resigned/Terminated staff.',
+                ],
+            ],
             [
                 'version' => '2.21.6',
                 'date' => '2026-12-04',

@@ -7,7 +7,6 @@ use App\Models\Employee;
 use App\Models\EmployeeContract;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
-use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -50,28 +49,21 @@ class ListEmployeeContracts extends ListRecords
                 ->icon('heroicon-o-arrow-path')
                 ->color('info')
                 ->visible(fn (): bool => Auth::check() && Gate::forUser(Auth::user())->allows('create', EmployeeContract::class))
-                ->badge(fn (): ?string => ($missing = Employee::whereDoesntHave('contracts')->count()) > 0 ? (string) $missing : null)
+                ->badge(fn (): ?string => ($missing = Employee::query()
+                    ->tap(fn (Builder $q): Builder => EmployeeContract::scopeActiveEmployeesForContract($q))
+                    ->whereDoesntHave('contracts')
+                    ->count()) > 0 ? (string) $missing : null)
                 ->badgeColor('warning')
-                ->modalHeading('Initialize Missing Employee Contracts')
-                ->modalDescription('Creates baseline "Not Started" contract records for existing employees who do not have a contract entry yet. Existing contract records remain untouched.')
+                ->requiresConfirmation()
+                ->modalHeading('Initialize Missing Active Employee Contracts')
+                ->modalDescription('Creates baseline "Not Started" contract records for Active and Resigning This Month employees who do not have a contract entry yet. Resigned, Terminated, and other inactive employees are skipped, and existing contracts remain untouched.')
                 ->modalSubmitActionLabel('Create Missing Entries')
-                ->schema([
-                    Radio::make('scope')
-                        ->label('Employees to Initialize')
-                        ->options([
-                            'all' => 'All Existing Employees Without Contract Records',
-                            'active' => 'Active Employees Only',
-                        ])
-                        ->default('all')
-                        ->required(),
-                ])
-                ->action(function (array $data): void {
-                    $activeOnly = ($data['scope'] ?? 'all') === 'active';
-                    $created = EmployeeContract::syncMissingForEmployees($activeOnly);
+                ->action(function (): void {
+                    $created = EmployeeContract::syncMissingForEmployees(activeOnly: true);
 
                     Notification::make()
                         ->title('Contract Records Initialized')
-                        ->body("Created baseline contract entries for {$created} employee(s).")
+                        ->body("Created baseline contract entries for {$created} active employee(s).")
                         ->success()
                         ->send();
                 }),

@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasTable('employee_contracts') && Schema::hasTable('employees')) {
-            EmployeeContract::syncMissingForEmployees(activeOnly: false);
+            EmployeeContract::syncMissingForEmployees(activeOnly: true);
         }
     }
 

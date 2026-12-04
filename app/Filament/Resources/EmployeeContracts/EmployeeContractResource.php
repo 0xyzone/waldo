@@ -38,7 +38,7 @@ class EmployeeContractResource extends Resource
     {
         $pendingCount = EmployeeContract::query()
             ->where('is_current', true)
-            ->whereHas('employee', fn (Builder $query): Builder => $query->where('employee_status', 'Active'))
+            ->whereHas('employee', fn (Builder $query): Builder => EmployeeContract::scopeActiveEmployeesForContract($query))
             ->where(function ($query): void {
                 $query->whereNull('printed_date')
                     ->orWhereNull('signed_date')

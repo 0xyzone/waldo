@@ -21,7 +21,9 @@ class EmployeeObserver
      */
     public function created(Employee $employee): void
     {
-        EmployeeContract::ensureCurrentContractForEmployee($employee->employee_code);
+        if (EmployeeContract::isEligibleActiveStatus($employee->employee_status)) {
+            EmployeeContract::ensureCurrentContractForEmployee($employee->employee_code);
+        }
     }
 
     /**
@@ -34,6 +36,12 @@ class EmployeeObserver
             'wasRecentlyCreated' => $employee->wasRecentlyCreated,
             'changes' => $employee->getChanges(),
         ]);
+
+        if (! $employee->wasRecentlyCreated
+            && $employee->wasChanged('employee_status')
+            && EmployeeContract::isEligibleActiveStatus($employee->employee_status)) {
+            EmployeeContract::ensureCurrentContractForEmployee($employee->employee_code);
+        }
 
         // Always sync the employee record to Google Sheet on save/update
         $this->sheetsService->syncEmployee($employee);
