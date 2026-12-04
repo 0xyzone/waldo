@@ -709,7 +709,8 @@ class EmployeesTable
                                 ->success()
                                 ->send();
                         }),
-                ]),
+                ])
+                ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin'])),
             ]);
     }
 }

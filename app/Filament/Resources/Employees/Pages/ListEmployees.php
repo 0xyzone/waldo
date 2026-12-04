@@ -64,6 +64,7 @@ class ListEmployees extends ListRecords
     {
         return [
             Action::make('downloadDaysWorked')
+                ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin', 'Finance']))
                 ->label('Days Worked')
                 ->icon('heroicon-o-calendar-days')
                 ->color('info')
@@ -156,6 +157,7 @@ class ListEmployees extends ListRecords
                     return $service->exportDaysWorked($employees, $endDate, $format);
                 }),
             Action::make('downloadIncomplete')
+                ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin', 'Finance']))
                 ->label('Download Incomplete')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('warning')
@@ -182,6 +184,7 @@ class ListEmployees extends ListRecords
                     return $service->exportIncomplete($employees, $data['format'] ?? 'xlsx');
                 }),
             Action::make('sync')
+                ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin']))
                 ->label('Sync Employees')
                 ->color('success')
                 ->icon('heroicon-o-arrow-path')
@@ -205,10 +208,12 @@ class ListEmployees extends ListRecords
                             ->send();
                     }
                 }),
-            CreateAction::make()
-                ->modalWidth('7xl')
-                ->successNotificationTitle('🎉 Employee added successfully!'),
+            // CreateAction::make()
+            //     ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin']))      
+            //     ->modalWidth('7xl')
+            //     ->successNotificationTitle('🎉 Employee added successfully!'),
             Action::make('Visit Sheet')
+                ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin']))        
                 ->icon('heroicon-o-arrow-top-right-on-square')
                 ->color('info')
                 ->url('https://docs.google.com/spreadsheets/d/1i8M_P8KejphnCEFpiUWIhaTvkDZtGqt1_AuWt-vNJGE/edit?gid=0#gid=0', true)
