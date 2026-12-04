@@ -1011,6 +1011,10 @@
 
 ## Release v2.21.5 (2026-12-04) — Employee Contract Shield Permissions Fix
 - **Shield Authorization & Navigation (`EmployeeContractResource`, `EmployeeContract`, `ListEmployeeContracts`, `EmployeeContractsTable`, `EmployeesTable`)**: Removed the hardcoded role override on `EmployeeContractResource::canAccess()` so navigation & access honor `EmployeeContractPolicy` (`ViewAny:EmployeeContract`, etc.) directly; updated `EmployeeContract::canManage()` to authorize via `isSuperAdmin()` or `ManageContract:Employee` / `Create:EmployeeContract` / `Update:EmployeeContract`; gated `syncMissingContracts` and `startRenewal` by `create` policy; and moved `canManage()` visibility onto `EmployeesTable`'s `update_contract_status` bulk action rather than the whole `BulkActionGroup`.
+
+## Release v2.21.6 (2026-12-04) — Direct User Switcher in Impersonation Top Bar
+- **Controller & Routes (`ImpersonationSwitchController`, `routes/web.php`)**: Added `impersonation.switch.users` (`GET /filament-impersonate/switch/users`, filters `is_active = true` excluding current target + impersonator, searches name/email/username/roles) and `impersonation.switch` (`POST /filament-impersonate/switch`), always authorizing against `Impersonation::getImpersonator()` while preserving `SESSION_KEY`, `impersonate.back_to`, and remember cookie across chained switches.
+- **Top Bar UI (`resources/views/vendor/filament-impersonate/components/banner.blade.php`)**: Added a `Switch User` trigger beside `Leave` and an external fixed glass popover (`backdrop-filter`-safe outside `#impersonate-banner`) with auto-focused search, DOM-safe rendering, role pills, and keyboard navigation (`↑`/`↓`/`Enter`/`Esc`).
 ### 102. OT Monthly Reports List Totals Fix & UI Upgrade (v2.20.1)
 - **Fix & UI (`OvertimeReportResource::getPeriodStats`, `table()`)**: Included `overtime_adjustments` alongside `overtime_entries` (using `whereBetween` and respecting user OT exclusions + `canViewOtherOtBlocks()`), memoized per-record stats, and upgraded the list table with `Staff`, `Normal (×1.5)`, `Special (×2)`, and `Total OT Hours` badges, `Year` filter, and `Open Sheet` button.
 

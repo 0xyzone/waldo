@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.6] - 2026-12-04
+
+### Added
+- **Direct Impersonation User Switcher (`ImpersonationSwitchController`, `routes/web.php`, `banner.blade.php`)**:
+  - Added `GET /filament-impersonate/switch/users` (searching active users by name, email, username, or role) and `POST /filament-impersonate/switch` authorized strictly against the underlying impersonator in session (`isSuperAdmin()` or `Impersonate:User`) while preserving the original impersonator (`from ...`), remember-me state, and `impersonate.back_to` across consecutive switches.
+  - Added a sleek `Switch User` button and searchable dark/light glass popover inside the top impersonation bar with avatars, role pills, keyboard navigation, and CSRF-protected switching.
+
 ## [2.21.5] - 2026-12-04
 
 ### Fixed

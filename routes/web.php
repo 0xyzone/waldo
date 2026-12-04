@@ -7,6 +7,7 @@ use App\Http\Controllers\EmployeePromotionPrintController;
 use App\Http\Controllers\EmployeeSsidController;
 use App\Http\Controllers\FontController;
 use App\Http\Controllers\IdCardPrintReportPrintController;
+use App\Http\Controllers\ImpersonationSwitchController;
 use App\Http\Controllers\LetterController;
 use App\Http\Controllers\LetterGlobalVariableController;
 use App\Http\Controllers\OvertimeReportPrintController;
@@ -171,4 +172,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push.store');
     Route::post('/push-subscriptions/delete', [PushSubscriptionController::class, 'destroy'])->name('push.destroy');
     Route::post('/push-subscriptions/test', [PushSubscriptionController::class, 'test'])->name('push.test');
+});
+
+// Quick Impersonation User Switcher (authorized against the true impersonator in session)
+Route::prefix('/filament-impersonate')->middleware('auth')->group(function () {
+    Route::get('/switch/users', [ImpersonationSwitchController::class, 'users'])
+        ->name('impersonation.switch.users');
+    Route::post('/switch', [ImpersonationSwitchController::class, 'switch'])
+        ->name('impersonation.switch');
 });

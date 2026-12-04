@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.5';
+    public const CURRENT_VERSION = '2.21.6';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.6',
+                'date' => '2026-12-04',
+                'title' => 'Direct User Switcher in Impersonation Top Bar',
+                'type' => 'micro',
+                'badge' => 'Enhancement',
+                'badge_color' => 'info',
+                'description' => 'Added a searchable Switch User dropdown directly inside the top impersonation banner so authorized admins can switch directly between active users without leaving and reopening the Users list.',
+                'highlights' => [
+                    'Impersonation Switch Controller & Routes (`ImpersonationSwitchController`, `routes/web.php`): Added `GET /filament-impersonate/switch/users` (name/email/username/role search across active users) and `POST /filament-impersonate/switch`, strictly authorized against the underlying impersonator (`super_admin` or `Impersonate:User`) while preserving the original impersonator identity, remember cookie, and `Leave` return URL across switches.',
+                    'Banner Switcher UI (`banner.blade.php`): Added a compact `Switch User` button inside `#impersonate-banner` with a dark/light glass popover featuring auto-focused search, avatar + role badges, keyboard navigation (`↑`/`↓`/`Enter`/`Esc`), and safe CSRF POST submission.',
+                ],
+            ],
             [
                 'version' => '2.21.5',
                 'date' => '2026-12-04',
