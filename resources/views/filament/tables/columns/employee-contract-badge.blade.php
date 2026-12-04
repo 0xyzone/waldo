@@ -44,7 +44,7 @@
     ];
 @endphp
 
-<div class="w-full border-t border-gray-200/70 pt-2.5 dark:border-white/[0.08]">
+<div class="w-full border-t border-gray-200/70 pt-2.5 dark:border-white/8 mt-2.5">
     <div class="flex items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-1.5">
             <x-filament::icon icon="heroicon-m-document-check" class="h-3.5 w-3.5 shrink-0 text-primary-500" />
