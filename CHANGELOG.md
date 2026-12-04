@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.0] - 2026-12-04
+
+### Added
+- **Employee Contract Lifecycle Tracking (`EmployeeContract`, `EmployeeContractResource`, `Employees` Integration)**:
+  - Created `employee_contracts` table and `EmployeeContract` model (`HasActionLogs`, current/historical renewal support, independent `printed`, `signed`, and `copy_provided` date/time milestones, actor user tracking, and scanned PDF/image uploads).
+  - Created `EmployeeContractResource` under `HR & Admin` (`super_admin`, `HR`, `HR Admin` only) with `EmployeeContractPolicy`, Shield `ManageContract:Employee` permission, shared custom `CleanDatePicker` + 12-hour `CleanTimePicker` milestone controls, renewal creation, and tabs/filters.
+  - Added compact Contract Status + 3-milestone cards (`employee-contract-badge.blade.php`) on `EmployeesTable`, full Contract Lifecycle & Renewal History timeline (`employee-contract-timeline.blade.php`) inside `EmployeeForm` View/Edit modals, `Contract Status` row/View modal actions, bulk `Update Contract Status` action, `Contract Pending`/`Printed`/`Signed`/`Completed` list tabs on `ListEmployees`, table filters, and Contract Excel/CSV export columns in `EmployeeExportService`.
+
 ## [2.20.1] - 2026-12-03
 
 ### Fixed & Changed

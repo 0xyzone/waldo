@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Employees\Pages;
 
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Models\Employee;
+use App\Models\EmployeeContract;
 use App\Services\EmployeeExportService;
 use App\Services\EmployeeSyncService;
 use Filament\Actions\Action;
@@ -53,6 +54,18 @@ class ListEmployees extends ListRecords
             'no_ssf' => Tab::make('No SSF')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('employee_status', 'Active')->where(fn (Builder $q) => $q->where('ssid', '')->orWhereNull('ssid')))
                 ->badge(Employee::where('employee_status', 'Active')->where(fn (Builder $q) => $q->where('ssid', '')->orWhereNull('ssid'))->count()),
+            'contract_pending' => Tab::make('Contract Pending')
+                ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::scopeEmployeesForStage($query->where('employee_status', 'Active'), EmployeeContract::STAGE_NOT_STARTED))
+                ->badge(EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_NOT_STARTED)->count()),
+            'contract_printed' => Tab::make('Contract Printed')
+                ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::scopeEmployeesForStage($query->where('employee_status', 'Active'), EmployeeContract::STAGE_PRINTED))
+                ->badge(EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_PRINTED)->count()),
+            'contract_signed' => Tab::make('Contract Signed')
+                ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::scopeEmployeesForStage($query->where('employee_status', 'Active'), EmployeeContract::STAGE_SIGNED))
+                ->badge(EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_SIGNED)->count()),
+            'contract_completed' => Tab::make('Contract Completed')
+                ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::scopeEmployeesForStage($query->where('employee_status', 'Active'), EmployeeContract::STAGE_COMPLETED))
+                ->badge(EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_COMPLETED)->count()),
         ];
     }
 
@@ -210,11 +223,11 @@ class ListEmployees extends ListRecords
                     }
                 }),
             // CreateAction::make()
-            //     ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin']))      
+            //     ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin']))
             //     ->modalWidth('7xl')
             //     ->successNotificationTitle('🎉 Employee added successfully!'),
             Action::make('Visit Sheet')
-                ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin']))        
+                ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin']))
                 ->icon('heroicon-o-arrow-top-right-on-square')
                 ->color('info')
                 ->url('https://docs.google.com/spreadsheets/d/1i8M_P8KejphnCEFpiUWIhaTvkDZtGqt1_AuWt-vNJGE/edit?gid=0#gid=0', true)

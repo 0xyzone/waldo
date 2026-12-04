@@ -27,6 +27,7 @@ class EmployeeResource extends Resource
             'Suspend' => 'Suspend Employee',
             'Terminate' => 'Terminate Employee',
             'ToggleManager' => 'Toggle Manager Status',
+            'ManageContract' => 'Manage Employee Contracts',
         ];
     }
 

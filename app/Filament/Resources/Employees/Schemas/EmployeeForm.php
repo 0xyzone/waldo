@@ -9,6 +9,7 @@ use App\Models\Designation;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -422,6 +423,18 @@ class EmployeeForm
                                     ]),
                             ]),
                     ])
+                    ->columnSpanFull(),
+                Section::make('Employment Contract & Lifecycle Status')
+                    ->icon('heroicon-o-document-check')
+                    ->description('Contract printing, employee signing, and employee copy handover tracking.')
+                    ->schema([
+                        Placeholder::make('contract_lifecycle_view')
+                            ->hiddenLabel()
+                            ->view('filament.components.employee-contract-timeline')
+                            ->columnSpanFull(),
+                    ])
+                    ->hiddenOn('create')
+                    ->collapsible()
                     ->columnSpanFull(),
                 ActionLogSection::make(),
             ]);

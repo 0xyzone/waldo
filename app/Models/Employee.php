@@ -216,6 +216,26 @@ class Employee extends Model
     }
 
     /**
+     * Get all contracts (current and historical/renewed) for the Employee.
+     */
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(EmployeeContract::class, 'employee_id', 'employee_code')
+            ->orderByDesc('is_current')
+            ->orderByDesc('id');
+    }
+
+    /**
+     * Get the employee's active/current employment contract record.
+     */
+    public function currentContract(): HasOne
+    {
+        return $this->hasOne(EmployeeContract::class, 'employee_id', 'employee_code')
+            ->where('is_current', true)
+            ->orderByDesc('id');
+    }
+
+    /**
      * Get the latest suspension record for the Employee.
      */
     public function latestSuspension(): HasOne

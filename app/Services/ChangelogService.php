@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.20.1';
+    public const CURRENT_VERSION = '2.21.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.0',
+                'date' => '2026-12-04',
+                'title' => 'Employee Contract Lifecycle & Milestone Tracking',
+                'type' => 'minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'description' => 'Added Employee Contract lifecycle tracking for Printed, Signed, and Copy Provided milestones with dedicated HR management and clean Employee card/view visibility.',
+                'highlights' => [
+                    'Employee Contracts Resource (`EmployeeContract`, `EmployeeContractResource` under `HR & Admin`): Exclusive to `super_admin`, `HR`, and `HR Admin` (with Shield `EmployeeContractPolicy` & `ManageContract:Employee`), supporting independent Printed / Signed / Copy Provided milestones via `CleanDatePicker` & `CleanTimePicker` (defaulting to Today & Now), scanned PDF/image attachments, remarks, renewal history, and `ActionLogSection` auditing.',
+                    'Employee List Cards, View Timeline & Quick Actions (`EmployeesTable`, `EmployeeForm`, `employee-contract-badge`, `employee-contract-timeline`): Displays clean contract status badges and milestone chips on every Employee card and full visual timeline + renewal history inside View/Edit modals (visible to all Employees viewers), with inline `Contract Status` row/modal actions and bulk `Update Contract Status` restricted to `super_admin`, `HR`, and `HR Admin`.',
+                    'Tabs, Filters & Exports (`ListEmployees`, `EmployeeExportService`): Added `Contract Pending`, `Contract Printed`, `Contract Signed`, and `Contract Completed` tabs, `Contract Status` table filter, and Contract Status / Printed / Signed / Copy Provided export columns.',
+                ],
+            ],
             [
                 'version' => '2.20.1',
                 'date' => '2026-12-03',

@@ -2,12 +2,17 @@
 
 namespace App\Filament\Resources\Employees\Tables;
 
+use App\Filament\Forms\Components\CleanDatePicker;
+use App\Filament\Forms\Components\CleanTimePicker;
+use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
+use App\Models\EmployeeContract;
 use App\Models\EmployeeSuspension;
 use App\Models\TerminatedEmployee;
+use App\Models\User;
 use App\Services\EmployeeExportService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -25,11 +30,15 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Grid as SchemaGrid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\Layout\Grid;
 use Filament\Tables\Columns\Layout\Panel;
 use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\Indicator;
@@ -40,12 +49,21 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class EmployeesTable
 {
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
+                'department',
+                'designation',
+                'currentContract.printedBy',
+                'currentContract.signedBy',
+                'currentContract.copyProvidedBy',
+                'contracts',
+            ]))
             ->heading('‼️ You can copy info like employee code, name, SSID and phone number by clicking on the values in employee card.')
             ->columns([
                 Stack::make([
@@ -199,6 +217,9 @@ class EmployeesTable
                             ->formatStateUsing(fn ($state) => $state ? 'Published' : 'Not Published')
                             ->extraAttributes(['class' => 'mt-1 block']),
                     ])->extraAttributes(['class' => 'flex gap-2 justify-start'])->grow(false),
+                    ViewColumn::make('contract_overview')
+                        ->view('filament.tables.columns.employee-contract-badge')
+                        ->extraAttributes(['class' => 'mt-3 block']),
                     TextColumn::make('join_date_formatted')
                         ->icon('heroicon-m-calendar')
                         ->color('gray')
@@ -372,6 +393,16 @@ class EmployeesTable
                         'Others' => 'Others',
                     ])
                     ->native(false),
+                SelectFilter::make('contract_status')
+                    ->label('Contract Status')
+                    ->options(EmployeeContract::stageFilterOptions())
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query->when(
+                            filled($data['value'] ?? null),
+                            fn (Builder $q): Builder => EmployeeContract::scopeEmployeesForStage($q, (string) $data['value']),
+                        );
+                    })
+                    ->native(false),
                 TernaryFilter::make('incomplete')
                     ->label('Profile Completion')
                     ->placeholder('All Employees')
@@ -404,6 +435,7 @@ class EmployeesTable
                     ->modalWidth('7xl')
                     ->modalDescription(fn (Model $record) => $record->employee_code.' • '.$record->contact_number)
                     ->extraModalActions([
+                        EmployeeContractForm::makeUpdateContractAction('modal_update_contract', 'Update Contract'),
                         Action::make('modal_onboard')
                             ->label('Onboard Employee')
                             ->icon('heroicon-o-check-badge')
@@ -425,6 +457,7 @@ class EmployeesTable
                     ]),
                 EditAction::make()->modalWidth('7xl'),
                 ActionGroup::make([
+                    EmployeeContractForm::makeUpdateContractAction('update_contract', 'Contract Status'),
                     Action::make('onboard')
                         ->label('Onboard')
                         ->icon('heroicon-o-check-badge')
@@ -629,7 +662,7 @@ class EmployeesTable
                     ->action(function (array $data, HasTable $livewire, EmployeeExportService $service) {
                         $employees = $livewire
                             ->getFilteredTableQuery()
-                            ->with(['department', 'designation'])
+                            ->with(['department', 'designation', 'currentContract'])
                             ->get();
 
                         return $service->export(
@@ -640,6 +673,130 @@ class EmployeesTable
                         );
                     }),
                 BulkActionGroup::make([
+                    BulkAction::make('update_contract_status')
+                        ->label('Update Contract Status')
+                        ->icon('heroicon-o-document-check')
+                        ->color('info')
+                        ->modalHeading('Bulk Update Employee Contract Status')
+                        ->modalDescription('Select the contract milestone(s) to record for all selected employees. Enabled milestones update the employee\'s active contract (or create one if none exists).')
+                        ->modalSubmitActionLabel('Apply to Selected Employees')
+                        ->modalWidth('3xl')
+                        ->schema([
+                            Toggle::make('apply_printed')
+                                ->label('Mark Contract Printed')
+                                ->live()
+                                ->afterStateUpdated(function (bool $state, Set $set): void {
+                                    $set('printed_date', $state ? now()->toDateString() : null);
+                                    $set('printed_time', $state ? now()->format('H:i') : null);
+                                }),
+                            SchemaGrid::make(['default' => 1, 'sm' => 2])
+                                ->schema([
+                                    CleanDatePicker::make('printed_date')
+                                        ->label('Printed Date')
+                                        ->clearable(false)
+                                        ->dehydratedWhenHidden()
+                                        ->required(fn (Get $get): bool => (bool) $get('apply_printed')),
+                                    CleanTimePicker::make('printed_time')
+                                        ->label('Printed Time (12h)')
+                                        ->clearable(false)
+                                        ->dehydratedWhenHidden()
+                                        ->required(fn (Get $get): bool => (bool) $get('apply_printed')),
+                                ])
+                                ->visible(fn (Get $get): bool => (bool) $get('apply_printed')),
+
+                            Toggle::make('apply_signed')
+                                ->label('Mark Contract Signed')
+                                ->live()
+                                ->afterStateUpdated(function (bool $state, Set $set): void {
+                                    $set('signed_date', $state ? now()->toDateString() : null);
+                                    $set('signed_time', $state ? now()->format('H:i') : null);
+                                }),
+                            SchemaGrid::make(['default' => 1, 'sm' => 2])
+                                ->schema([
+                                    CleanDatePicker::make('signed_date')
+                                        ->label('Signed Date')
+                                        ->clearable(false)
+                                        ->dehydratedWhenHidden()
+                                        ->required(fn (Get $get): bool => (bool) $get('apply_signed')),
+                                    CleanTimePicker::make('signed_time')
+                                        ->label('Signed Time (12h)')
+                                        ->clearable(false)
+                                        ->dehydratedWhenHidden()
+                                        ->required(fn (Get $get): bool => (bool) $get('apply_signed')),
+                                ])
+                                ->visible(fn (Get $get): bool => (bool) $get('apply_signed')),
+
+                            Toggle::make('apply_copy_provided')
+                                ->label('Mark Copy Provided to Employee')
+                                ->live()
+                                ->afterStateUpdated(function (bool $state, Set $set): void {
+                                    $set('copy_provided_date', $state ? now()->toDateString() : null);
+                                    $set('copy_provided_time', $state ? now()->format('H:i') : null);
+                                }),
+                            SchemaGrid::make(['default' => 1, 'sm' => 2])
+                                ->schema([
+                                    CleanDatePicker::make('copy_provided_date')
+                                        ->label('Copy Provided Date')
+                                        ->clearable(false)
+                                        ->dehydratedWhenHidden()
+                                        ->required(fn (Get $get): bool => (bool) $get('apply_copy_provided')),
+                                    CleanTimePicker::make('copy_provided_time')
+                                        ->label('Copy Provided Time (12h)')
+                                        ->clearable(false)
+                                        ->dehydratedWhenHidden()
+                                        ->required(fn (Get $get): bool => (bool) $get('apply_copy_provided')),
+                                ])
+                                ->visible(fn (Get $get): bool => (bool) $get('apply_copy_provided')),
+
+                            Textarea::make('remarks')
+                                ->label('Optional Remarks (applied only if entered)')
+                                ->rows(2),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            if (! ($data['apply_printed'] ?? false) && ! ($data['apply_signed'] ?? false) && ! ($data['apply_copy_provided'] ?? false)) {
+                                Notification::make()
+                                    ->title('No Milestones Selected')
+                                    ->body('Please toggle at least one contract milestone to update.')
+                                    ->warning()
+                                    ->send();
+
+                                return;
+                            }
+
+                            DB::transaction(function () use ($records, $data): void {
+                                foreach ($records as $employee) {
+                                    $contract = $employee->currentContract ?? new EmployeeContract([
+                                        'employee_id' => $employee->employee_code,
+                                        'contract_label' => 'Employment Contract',
+                                        'is_current' => true,
+                                    ]);
+
+                                    if ($data['apply_printed'] ?? false) {
+                                        $contract->printed_date = $data['printed_date'];
+                                        $contract->printed_time = $data['printed_time'];
+                                    }
+                                    if ($data['apply_signed'] ?? false) {
+                                        $contract->signed_date = $data['signed_date'];
+                                        $contract->signed_time = $data['signed_time'];
+                                    }
+                                    if ($data['apply_copy_provided'] ?? false) {
+                                        $contract->copy_provided_date = $data['copy_provided_date'];
+                                        $contract->copy_provided_time = $data['copy_provided_time'];
+                                    }
+                                    if (filled($data['remarks'] ?? null)) {
+                                        $contract->remarks = trim((string) $data['remarks']);
+                                    }
+
+                                    $contract->save();
+                                }
+                            });
+
+                            Notification::make()
+                                ->title('Contract Statuses Updated')
+                                ->body("Updated contract milestones for {$records->count()} employee(s).")
+                                ->success()
+                                ->send();
+                        }),
                     DeleteBulkAction::make(),
                     BulkAction::make('publish_tips')
                         ->label('Publish Tips')
@@ -710,7 +867,11 @@ class EmployeesTable
                                 ->send();
                         }),
                 ])
-                ->visible(fn () => Auth::user()->hasRole(['super_admin', 'HR', 'HR Admin'])),
+                    ->visible(function (): bool {
+                        $user = Auth::user();
+
+                        return $user instanceof User && EmployeeContract::canManage($user);
+                    }),
             ]);
     }
 }

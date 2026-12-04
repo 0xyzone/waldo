@@ -93,7 +93,7 @@ class ActionLogValueResolver
         }
 
         // 4. User fields (user_id, approved_by, created_by, updated_by, reviewed_by, assigned_to)
-        if (in_array($fieldLower, ['user_id', 'approved_by', 'created_by', 'updated_by', 'reviewed_by', 'assigned_to'], true)) {
+        if (in_array($fieldLower, ['user_id', 'approved_by', 'created_by', 'updated_by', 'reviewed_by', 'assigned_to', 'printed_by', 'signed_by', 'copy_provided_by'], true)) {
             $user = self::lookup(User::class, $value, function ($id) {
                 return User::find($id)?->name;
             });

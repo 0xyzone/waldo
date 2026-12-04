@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Employee;
+use App\Models\EmployeeContract;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -44,6 +45,10 @@ class EmployeeExportService
             'tips_status' => 'Tips Status',
             'point_value' => 'Point Value',
             'profile_status' => 'Profile Status',
+            'contract_status' => 'Contract Status',
+            'contract_printed_at' => 'Contract Printed At',
+            'contract_signed_at' => 'Contract Signed At',
+            'contract_copy_provided_at' => 'Contract Copy Provided At',
         ];
     }
 
@@ -94,6 +99,10 @@ class EmployeeExportService
             'tips_status' => $employee->tips_status ?? 'Release',
             'point_value' => $employee->point_value !== null ? (float) $employee->point_value : '-',
             'profile_status' => $employee->isIncomplete() ? 'Incomplete' : 'Complete',
+            'contract_status' => EmployeeContract::stageStatusFor($employee->currentContract),
+            'contract_printed_at' => $employee->currentContract?->formatMilestoneDateTime('printed') ?? '-',
+            'contract_signed_at' => $employee->currentContract?->formatMilestoneDateTime('signed') ?? '-',
+            'contract_copy_provided_at' => $employee->currentContract?->formatMilestoneDateTime('copy_provided') ?? '-',
             default => '-',
         };
     }
