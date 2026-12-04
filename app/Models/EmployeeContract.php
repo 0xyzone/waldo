@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Traits\HasActionLogs;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
@@ -34,13 +33,10 @@ class EmployeeContract extends Model
         'contract_label',
         'is_current',
         'printed_date',
-        'printed_time',
         'printed_by',
         'signed_date',
-        'signed_time',
         'signed_by',
         'copy_provided_date',
-        'copy_provided_time',
         'copy_provided_by',
         'attachment_path',
         'remarks',
@@ -82,21 +78,17 @@ class EmployeeContract extends Model
             }
 
             foreach ([
-                ['date' => 'printed_date', 'time' => 'printed_time', 'by' => 'printed_by'],
-                ['date' => 'signed_date', 'time' => 'signed_time', 'by' => 'signed_by'],
-                ['date' => 'copy_provided_date', 'time' => 'copy_provided_time', 'by' => 'copy_provided_by'],
+                ['date' => 'printed_date', 'by' => 'printed_by'],
+                ['date' => 'signed_date', 'by' => 'signed_by'],
+                ['date' => 'copy_provided_date', 'by' => 'copy_provided_by'],
             ] as $map) {
                 $dateField = $map['date'];
-                $timeField = $map['time'];
                 $byField = $map['by'];
 
                 if (blank($contract->{$dateField})) {
-                    $contract->{$timeField} = null;
                     $contract->{$byField} = null;
-                } elseif ($contract->isDirty($dateField) || $contract->isDirty($timeField)) {
-                    if ($actorId) {
-                        $contract->{$byField} = $actorId;
-                    }
+                } elseif ($contract->isDirty($dateField) && $actorId) {
+                    $contract->{$byField} = $actorId;
                 }
             }
         });
@@ -140,49 +132,6 @@ class EmployeeContract extends Model
             'missing_signed' => 'Missing Signed Date',
             'missing_copy' => 'Missing Copy Provided',
         ];
-    }
-
-    protected function makeNormalizedTimeAttribute(): Attribute
-    {
-        return Attribute::make(
-            get: static function (mixed $value): ?string {
-                if (blank($value)) {
-                    return null;
-                }
-
-                try {
-                    return Carbon::parse((string) $value)->format('H:i');
-                } catch (\Throwable) {
-                    return (string) $value;
-                }
-            },
-            set: static function (mixed $value): ?string {
-                if (blank($value)) {
-                    return null;
-                }
-
-                try {
-                    return Carbon::parse((string) $value)->format('H:i:s');
-                } catch (\Throwable) {
-                    return (string) $value;
-                }
-            },
-        );
-    }
-
-    protected function printedTime(): Attribute
-    {
-        return $this->makeNormalizedTimeAttribute();
-    }
-
-    protected function signedTime(): Attribute
-    {
-        return $this->makeNormalizedTimeAttribute();
-    }
-
-    protected function copyProvidedTime(): Attribute
-    {
-        return $this->makeNormalizedTimeAttribute();
     }
 
     public function employee(): BelongsTo
@@ -281,46 +230,14 @@ class EmployeeContract extends Model
         };
     }
 
-    public function formatMilestoneDateTime(string $prefix): ?string
+    public function formatMilestoneDate(string $prefix, string $format = 'd M, Y'): ?string
     {
         $date = $this->{"{$prefix}_date"};
         if (! $date) {
             return null;
         }
 
-        $dateStr = Carbon::parse($date)->format('d M, Y');
-        $time = $this->{"{$prefix}_time"};
-
-        if (blank($time)) {
-            return $dateStr;
-        }
-
-        try {
-            return $dateStr.' • '.Carbon::parse((string) $time)->format('h:i A');
-        } catch (\Throwable) {
-            return $dateStr;
-        }
-    }
-
-    public function formatMilestoneCompact(string $prefix): ?string
-    {
-        $date = $this->{"{$prefix}_date"};
-        if (! $date) {
-            return null;
-        }
-
-        $dateStr = Carbon::parse($date)->format('M d, y');
-        $time = $this->{"{$prefix}_time"};
-
-        if (blank($time)) {
-            return $dateStr;
-        }
-
-        try {
-            return $dateStr.' • '.Carbon::parse((string) $time)->format('h:i A');
-        } catch (\Throwable) {
-            return $dateStr;
-        }
+        return Carbon::parse($date)->format($format);
     }
 
     public static function applyStageConstraintToContractQuery(Builder $query, string $stage): Builder

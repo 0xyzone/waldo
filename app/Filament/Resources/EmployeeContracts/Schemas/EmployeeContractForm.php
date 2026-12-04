@@ -4,7 +4,6 @@ namespace App\Filament\Resources\EmployeeContracts\Schemas;
 
 use App\Filament\Components\ActionLogSection;
 use App\Filament\Forms\Components\CleanDatePicker;
-use App\Filament\Forms\Components\CleanTimePicker;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Models\User;
@@ -58,13 +57,10 @@ class EmployeeContractForm
                 'is_current' => true,
                 'mark_printed' => false,
                 'printed_date' => null,
-                'printed_time' => null,
                 'mark_signed' => false,
                 'signed_date' => null,
-                'signed_time' => null,
                 'mark_copy_provided' => false,
                 'copy_provided_date' => null,
-                'copy_provided_time' => null,
                 'attachment_path' => null,
                 'remarks' => null,
             ];
@@ -75,13 +71,10 @@ class EmployeeContractForm
             'is_current' => (bool) $contract->is_current,
             'mark_printed' => $contract->isPrinted(),
             'printed_date' => $contract->printed_date?->format('Y-m-d'),
-            'printed_time' => $contract->printed_time,
             'mark_signed' => $contract->isSigned(),
             'signed_date' => $contract->signed_date?->format('Y-m-d'),
-            'signed_time' => $contract->signed_time,
             'mark_copy_provided' => $contract->isCopyProvided(),
             'copy_provided_date' => $contract->copy_provided_date?->format('Y-m-d'),
-            'copy_provided_time' => $contract->copy_provided_time,
             'attachment_path' => $contract->attachment_path,
             'remarks' => $contract->remarks,
         ];
@@ -99,49 +92,28 @@ class EmployeeContractForm
             ->description($description)
             ->icon($icon)
             ->compact()
-            ->columnSpanFull()
             ->schema([
-                Grid::make(['default' => 1, 'lg' => 12])
-                    ->schema([
-                        Toggle::make($toggleName)
-                            ->label("Record {$title}")
-                            ->dehydrated(false)
-                            ->live()
-                            ->inline(false)
-                            ->afterStateHydrated(function (Toggle $component, mixed $record, Get $get) use ($prefix): void {
-                                $contract = $record instanceof EmployeeContract
-                                    ? $record
-                                    : ($record instanceof Employee ? $record->currentContract : null);
+                Toggle::make($toggleName)
+                    ->label("Record {$title}")
+                    ->dehydrated(false)
+                    ->live()
+                    ->afterStateHydrated(function (Toggle $component, mixed $record, Get $get) use ($prefix): void {
+                        $contract = $record instanceof EmployeeContract
+                            ? $record
+                            : ($record instanceof Employee ? $record->currentContract : null);
 
-                                $component->state(filled($get("{$prefix}_date")) || ($contract?->{"{$prefix}_date"} !== null));
-                            })
-                            ->afterStateUpdated(function (bool $state, Set $set) use ($prefix): void {
-                                if ($state) {
-                                    $set("{$prefix}_date", now()->toDateString());
-                                    $set("{$prefix}_time", now()->format('H:i'));
-                                } else {
-                                    $set("{$prefix}_date", null);
-                                    $set("{$prefix}_time", null);
-                                }
-                            })
-                            ->columnSpan(['default' => 'full', 'lg' => 4]),
+                        $component->state(filled($get("{$prefix}_date")) || ($contract?->{"{$prefix}_date"} !== null));
+                    })
+                    ->afterStateUpdated(function (bool $state, Set $set) use ($prefix): void {
+                        $set("{$prefix}_date", $state ? now()->toDateString() : null);
+                    }),
 
-                        CleanDatePicker::make("{$prefix}_date")
-                            ->label('Date')
-                            ->clearable(false)
-                            ->dehydratedWhenHidden()
-                            ->required(fn (Get $get): bool => (bool) $get($toggleName))
-                            ->visible(fn (Get $get): bool => (bool) $get($toggleName))
-                            ->columnSpan(['default' => 'full', 'lg' => 4]),
-
-                        CleanTimePicker::make("{$prefix}_time")
-                            ->label('Time (12h)')
-                            ->clearable(false)
-                            ->dehydratedWhenHidden()
-                            ->required(fn (Get $get): bool => (bool) $get($toggleName))
-                            ->visible(fn (Get $get): bool => (bool) $get($toggleName))
-                            ->columnSpan(['default' => 'full', 'lg' => 4]),
-                    ]),
+                CleanDatePicker::make("{$prefix}_date")
+                    ->label('Date')
+                    ->clearable(false)
+                    ->dehydratedWhenHidden()
+                    ->required(fn (Get $get): bool => (bool) $get($toggleName))
+                    ->visible(fn (Get $get): bool => (bool) $get($toggleName)),
 
                 TextEntry::make("{$prefix}_by_info")
                     ->label('Recorded By')
@@ -257,7 +229,7 @@ class EmployeeContractForm
                     ->schema($headerFields),
             ]);
 
-        $components[] = Grid::make(1)
+        $components[] = Grid::make(['default' => 1, 'lg' => 3])
             ->columnSpanFull()
             ->schema([
                 self::milestoneCard(
@@ -326,11 +298,8 @@ class EmployeeContractForm
             'contract_label' => filled($data['contract_label'] ?? null) ? (string) $data['contract_label'] : 'Employment Contract',
             'is_current' => (bool) ($data['is_current'] ?? true),
             'printed_date' => $data['printed_date'] ?? null,
-            'printed_time' => $data['printed_time'] ?? null,
             'signed_date' => $data['signed_date'] ?? null,
-            'signed_time' => $data['signed_time'] ?? null,
             'copy_provided_date' => $data['copy_provided_date'] ?? null,
-            'copy_provided_time' => $data['copy_provided_time'] ?? null,
             'attachment_path' => $data['attachment_path'] ?? null,
             'remarks' => $data['remarks'] ?? null,
         ];

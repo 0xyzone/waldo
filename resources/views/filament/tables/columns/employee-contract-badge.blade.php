@@ -13,9 +13,9 @@
         default => 'bg-gray-100 text-gray-600 ring-1 ring-gray-300/80 dark:bg-white/10 dark:text-gray-300 dark:ring-white/15',
     };
 
-    $printed = $contract?->formatMilestoneDateTime('printed');
-    $signed = $contract?->formatMilestoneDateTime('signed');
-    $copyProvided = $contract?->formatMilestoneDateTime('copy_provided');
+    $printed = $contract?->formatMilestoneDate('printed');
+    $signed = $contract?->formatMilestoneDate('signed');
+    $copyProvided = $contract?->formatMilestoneDate('copy_provided');
 @endphp
 
 <div class="w-full rounded-xl border border-gray-200/80 bg-gray-50/70 p-2.5 dark:border-white/[0.08] dark:bg-white/[0.03]">

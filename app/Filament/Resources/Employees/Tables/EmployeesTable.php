@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Employees\Tables;
 
 use App\Filament\Forms\Components\CleanDatePicker;
-use App\Filament\Forms\Components\CleanTimePicker;
 use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Models\Department;
@@ -30,7 +29,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Grid as SchemaGrid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\Layout\Grid;
@@ -687,21 +685,12 @@ class EmployeesTable
                                 ->live()
                                 ->afterStateUpdated(function (bool $state, Set $set): void {
                                     $set('printed_date', $state ? now()->toDateString() : null);
-                                    $set('printed_time', $state ? now()->format('H:i') : null);
                                 }),
-                            SchemaGrid::make(['default' => 1, 'sm' => 2])
-                                ->schema([
-                                    CleanDatePicker::make('printed_date')
-                                        ->label('Printed Date')
-                                        ->clearable(false)
-                                        ->dehydratedWhenHidden()
-                                        ->required(fn (Get $get): bool => (bool) $get('apply_printed')),
-                                    CleanTimePicker::make('printed_time')
-                                        ->label('Printed Time (12h)')
-                                        ->clearable(false)
-                                        ->dehydratedWhenHidden()
-                                        ->required(fn (Get $get): bool => (bool) $get('apply_printed')),
-                                ])
+                            CleanDatePicker::make('printed_date')
+                                ->label('Printed Date')
+                                ->clearable(false)
+                                ->dehydratedWhenHidden()
+                                ->required(fn (Get $get): bool => (bool) $get('apply_printed'))
                                 ->visible(fn (Get $get): bool => (bool) $get('apply_printed')),
 
                             Toggle::make('apply_signed')
@@ -709,21 +698,12 @@ class EmployeesTable
                                 ->live()
                                 ->afterStateUpdated(function (bool $state, Set $set): void {
                                     $set('signed_date', $state ? now()->toDateString() : null);
-                                    $set('signed_time', $state ? now()->format('H:i') : null);
                                 }),
-                            SchemaGrid::make(['default' => 1, 'sm' => 2])
-                                ->schema([
-                                    CleanDatePicker::make('signed_date')
-                                        ->label('Signed Date')
-                                        ->clearable(false)
-                                        ->dehydratedWhenHidden()
-                                        ->required(fn (Get $get): bool => (bool) $get('apply_signed')),
-                                    CleanTimePicker::make('signed_time')
-                                        ->label('Signed Time (12h)')
-                                        ->clearable(false)
-                                        ->dehydratedWhenHidden()
-                                        ->required(fn (Get $get): bool => (bool) $get('apply_signed')),
-                                ])
+                            CleanDatePicker::make('signed_date')
+                                ->label('Signed Date')
+                                ->clearable(false)
+                                ->dehydratedWhenHidden()
+                                ->required(fn (Get $get): bool => (bool) $get('apply_signed'))
                                 ->visible(fn (Get $get): bool => (bool) $get('apply_signed')),
 
                             Toggle::make('apply_copy_provided')
@@ -731,21 +711,12 @@ class EmployeesTable
                                 ->live()
                                 ->afterStateUpdated(function (bool $state, Set $set): void {
                                     $set('copy_provided_date', $state ? now()->toDateString() : null);
-                                    $set('copy_provided_time', $state ? now()->format('H:i') : null);
                                 }),
-                            SchemaGrid::make(['default' => 1, 'sm' => 2])
-                                ->schema([
-                                    CleanDatePicker::make('copy_provided_date')
-                                        ->label('Copy Provided Date')
-                                        ->clearable(false)
-                                        ->dehydratedWhenHidden()
-                                        ->required(fn (Get $get): bool => (bool) $get('apply_copy_provided')),
-                                    CleanTimePicker::make('copy_provided_time')
-                                        ->label('Copy Provided Time (12h)')
-                                        ->clearable(false)
-                                        ->dehydratedWhenHidden()
-                                        ->required(fn (Get $get): bool => (bool) $get('apply_copy_provided')),
-                                ])
+                            CleanDatePicker::make('copy_provided_date')
+                                ->label('Copy Provided Date')
+                                ->clearable(false)
+                                ->dehydratedWhenHidden()
+                                ->required(fn (Get $get): bool => (bool) $get('apply_copy_provided'))
                                 ->visible(fn (Get $get): bool => (bool) $get('apply_copy_provided')),
 
                             Textarea::make('remarks')
@@ -773,15 +744,12 @@ class EmployeesTable
 
                                     if ($data['apply_printed'] ?? false) {
                                         $contract->printed_date = $data['printed_date'];
-                                        $contract->printed_time = $data['printed_time'];
                                     }
                                     if ($data['apply_signed'] ?? false) {
                                         $contract->signed_date = $data['signed_date'];
-                                        $contract->signed_time = $data['signed_time'];
                                     }
                                     if ($data['apply_copy_provided'] ?? false) {
                                         $contract->copy_provided_date = $data['copy_provided_date'];
-                                        $contract->copy_provided_time = $data['copy_provided_time'];
                                     }
                                     if (filled($data['remarks'] ?? null)) {
                                         $contract->remarks = trim((string) $data['remarks']);

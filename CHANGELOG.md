@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.2] - 2026-12-04
+
+### Changed & Removed
+- **Date-Only Employee Contract Milestones (`2026_12_04_124408_drop_time_columns_from_employee_contracts_table`, `EmployeeContract`, `EmployeeContractForm`, `EmployeesTable`)**:
+  - Dropped `printed_time`, `signed_time`, and `copy_provided_time` columns from `employee_contracts` while preserving all existing contract dates and records.
+  - Removed `CleanTimePicker`, time attributes, and time formatting across `EmployeeContract`, `EmployeeContractForm` (now a crisp 3-column date card layout), `EmployeeContractsTable`, `EmployeesTable` bulk contract update, `EmployeeExportService`, `employee-contract-badge.blade.php`, and `employee-contract-timeline.blade.php`.
+
 ## [2.21.1] - 2026-12-04
 
 ### Fixed & Added

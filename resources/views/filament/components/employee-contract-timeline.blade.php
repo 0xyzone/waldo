@@ -57,7 +57,7 @@
                     ['key' => 'copy_provided', 'title' => '3. Copy Provided', 'icon' => 'heroicon-o-hand-raised', 'by' => 'copyProvidedBy', 'color' => 'emerald'],
                 ] as $step)
                     @php
-                        $formatted = $current?->formatMilestoneDateTime($step['key']);
+                        $formatted = $current?->formatMilestoneDate($step['key']);
                         $actor = $current?->{$step['by']}?->name;
                     @endphp
                     <div class="rounded-xl border p-3 {{ $formatted ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-500/25 dark:bg-emerald-950/15' : 'border-gray-200/70 bg-gray-50/60 dark:border-white/10 dark:bg-white/[0.02]' }}">
@@ -107,9 +107,9 @@
                                     {{ $prev->stage_status }}
                                 </span>
                                 <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
-                                    <span>Printed: {{ $prev->formatMilestoneCompact('printed') ?? '—' }}</span>
-                                    <span>Signed: {{ $prev->formatMilestoneCompact('signed') ?? '—' }}</span>
-                                    <span>Copy: {{ $prev->formatMilestoneCompact('copy_provided') ?? '—' }}</span>
+                                    <span>Printed: {{ $prev->formatMilestoneDate('printed') ?? '—' }}</span>
+                                    <span>Signed: {{ $prev->formatMilestoneDate('signed') ?? '—' }}</span>
+                                    <span>Copy: {{ $prev->formatMilestoneDate('copy_provided') ?? '—' }}</span>
                                 </div>
                             </div>
 

@@ -71,7 +71,7 @@ class EmployeeContractsTable
 
                 TextColumn::make('printed_date')
                     ->label('Printed')
-                    ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDateTime('printed') ?? 'Pending')
+                    ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDate('printed') ?? 'Pending')
                     ->badge()
                     ->color(fn (EmployeeContract $record): string => $record->isPrinted() ? 'warning' : 'gray')
                     ->description(fn (EmployeeContract $record): ?string => $record->printedBy?->name ? 'by '.$record->printedBy->name : null)
@@ -79,7 +79,7 @@ class EmployeeContractsTable
 
                 TextColumn::make('signed_date')
                     ->label('Signed')
-                    ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDateTime('signed') ?? 'Pending')
+                    ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDate('signed') ?? 'Pending')
                     ->badge()
                     ->color(fn (EmployeeContract $record): string => $record->isSigned() ? 'primary' : 'gray')
                     ->description(fn (EmployeeContract $record): ?string => $record->signedBy?->name ? 'by '.$record->signedBy->name : null)
@@ -87,7 +87,7 @@ class EmployeeContractsTable
 
                 TextColumn::make('copy_provided_date')
                     ->label('Copy Provided')
-                    ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDateTime('copy_provided') ?? 'Pending')
+                    ->state(fn (EmployeeContract $record): string => $record->formatMilestoneDate('copy_provided') ?? 'Pending')
                     ->badge()
                     ->color(fn (EmployeeContract $record): string => $record->isCopyProvided() ? 'success' : 'gray')
                     ->description(fn (EmployeeContract $record): ?string => $record->copyProvidedBy?->name ? 'by '.$record->copyProvidedBy->name : null)

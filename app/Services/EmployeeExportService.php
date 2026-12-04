@@ -46,9 +46,9 @@ class EmployeeExportService
             'point_value' => 'Point Value',
             'profile_status' => 'Profile Status',
             'contract_status' => 'Contract Status',
-            'contract_printed_at' => 'Contract Printed At',
-            'contract_signed_at' => 'Contract Signed At',
-            'contract_copy_provided_at' => 'Contract Copy Provided At',
+            'contract_printed_at' => 'Contract Printed Date',
+            'contract_signed_at' => 'Contract Signed Date',
+            'contract_copy_provided_at' => 'Contract Copy Provided Date',
         ];
     }
 
@@ -100,9 +100,9 @@ class EmployeeExportService
             'point_value' => $employee->point_value !== null ? (float) $employee->point_value : '-',
             'profile_status' => $employee->isIncomplete() ? 'Incomplete' : 'Complete',
             'contract_status' => EmployeeContract::stageStatusFor($employee->currentContract),
-            'contract_printed_at' => $employee->currentContract?->formatMilestoneDateTime('printed') ?? '-',
-            'contract_signed_at' => $employee->currentContract?->formatMilestoneDateTime('signed') ?? '-',
-            'contract_copy_provided_at' => $employee->currentContract?->formatMilestoneDateTime('copy_provided') ?? '-',
+            'contract_printed_at' => $employee->currentContract?->formatMilestoneDate('printed') ?? '-',
+            'contract_signed_at' => $employee->currentContract?->formatMilestoneDate('signed') ?? '-',
+            'contract_copy_provided_at' => $employee->currentContract?->formatMilestoneDate('copy_provided') ?? '-',
             default => '-',
         };
     }

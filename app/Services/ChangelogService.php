@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.1';
+    public const CURRENT_VERSION = '2.21.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.2',
+                'date' => '2026-12-04',
+                'title' => 'Date-Only Employee Contract Milestones',
+                'type' => 'micro',
+                'badge' => 'Refinement',
+                'badge_color' => 'info',
+                'description' => 'Simplified Employee Contracts to track dates only (Printed Date, Signed Date, Copy Provided Date) by dropping the unused milestone time columns and removing time pickers and timestamps across Contract and Employee views and exports.',
+                'highlights' => [
+                    'Schema & Model Cleanup (`2026_12_04_124408_drop_time_columns_from_employee_contracts_table`, `EmployeeContract`): Dropped `printed_time`, `signed_time`, and `copy_provided_time` columns cleanly and replaced timestamp formatters with `EmployeeContract::formatMilestoneDate()`.',
+                    'Date-Only Forms, Tables & Exports (`EmployeeContractForm`, `EmployeeContractsTable`, `EmployeesTable`, `EmployeeExportService`, `employee-contract-badge`, `employee-contract-timeline`): Removed `CleanTimePicker` and time inputs, restored a clean 3-column date card grid in Contract modals, and updated badges, timelines, and Excel/CSV exports to show dates only.',
+                ],
+            ],
             [
                 'version' => '2.21.1',
                 'date' => '2026-12-04',
