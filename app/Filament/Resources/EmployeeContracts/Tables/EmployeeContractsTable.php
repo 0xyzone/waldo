@@ -177,7 +177,7 @@ class EmployeeContractsTable
             ])
             ->recordActions([
                 EditAction::make()
-                    ->modalWidth('5xl'),
+                    ->modalWidth('6xl'),
                 Action::make('startRenewal')
                     ->label('New Renewal')
                     ->icon('heroicon-o-arrow-path')

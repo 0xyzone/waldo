@@ -215,29 +215,29 @@
                 type="button"
                 @disabled($isLocked)
                 x-on:click="togglePanel()"
-                class="flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                class="flex w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg px-2.5 py-1.5 text-left text-sm transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
-                <span class="flex min-w-0 items-center gap-2.5">
+                <span class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-50 text-orange-600 ring-1 ring-orange-200/70 dark:bg-orange-500/15 dark:text-orange-400 dark:ring-orange-500/25">
                         <x-filament::icon icon="heroicon-o-calendar-days" class="h-4 w-4" />
                     </span>
                     <span
                         x-show="formattedDisplay !== ''"
                         x-text="formattedDisplay"
-                        class="truncate font-medium text-gray-950 dark:text-white"
+                        class="min-w-0 truncate font-medium text-gray-950 dark:text-white"
                     ></span>
                     <span
                         x-show="formattedDisplay === ''"
-                        class="truncate text-gray-400 dark:text-gray-500"
+                        class="min-w-0 truncate text-gray-400 dark:text-gray-500"
                     >{{ $placeholder }}</span>
                     <span
                         x-cloak
                         x-show="isSelectedToday"
-                        class="inline-flex shrink-0 items-center rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:bg-orange-500/20 dark:text-orange-300"
+                        class="hidden shrink-0 items-center rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-600 sm:inline-flex dark:bg-orange-500/20 dark:text-orange-300"
                     >Today</span>
                 </span>
 
-                <span class="flex shrink-0 items-center gap-1">
+                <span class="ml-1 flex shrink-0 items-center gap-1">
                     <span
                         x-cloak
                         x-show="clearable && !locked && formattedDisplay !== ''"

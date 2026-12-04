@@ -3,8 +3,12 @@
 namespace App\Filament\Resources\EmployeeContracts\Pages;
 
 use App\Filament\Resources\EmployeeContracts\EmployeeContractResource;
+use App\Models\Employee;
 use App\Models\EmployeeContract;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Forms\Components\Radio;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,10 +43,39 @@ class ListEmployeeContracts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('syncMissingContracts')
+                ->label('Initialize Missing Contracts')
+                ->icon('heroicon-o-arrow-path')
+                ->color('info')
+                ->badge(fn (): ?string => ($missing = Employee::whereDoesntHave('contracts')->count()) > 0 ? (string) $missing : null)
+                ->badgeColor('warning')
+                ->modalHeading('Initialize Missing Employee Contracts')
+                ->modalDescription('Creates baseline "Not Started" contract records for existing employees who do not have a contract entry yet. Existing contract records remain untouched.')
+                ->modalSubmitActionLabel('Create Missing Entries')
+                ->schema([
+                    Radio::make('scope')
+                        ->label('Employees to Initialize')
+                        ->options([
+                            'all' => 'All Existing Employees Without Contract Records',
+                            'active' => 'Active Employees Only',
+                        ])
+                        ->default('all')
+                        ->required(),
+                ])
+                ->action(function (array $data): void {
+                    $activeOnly = ($data['scope'] ?? 'all') === 'active';
+                    $created = EmployeeContract::syncMissingForEmployees($activeOnly);
+
+                    Notification::make()
+                        ->title('Contract Records Initialized')
+                        ->body("Created baseline contract entries for {$created} employee(s).")
+                        ->success()
+                        ->send();
+                }),
             CreateAction::make()
                 ->label('Record Contract Status')
                 ->icon('heroicon-o-plus')
-                ->modalWidth('5xl'),
+                ->modalWidth('6xl'),
         ];
     }
 }

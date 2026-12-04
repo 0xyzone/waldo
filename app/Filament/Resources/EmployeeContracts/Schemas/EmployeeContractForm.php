@@ -99,43 +99,49 @@ class EmployeeContractForm
             ->description($description)
             ->icon($icon)
             ->compact()
+            ->columnSpanFull()
             ->schema([
-                Toggle::make($toggleName)
-                    ->label("Record {$title}")
-                    ->dehydrated(false)
-                    ->live()
-                    ->afterStateHydrated(function (Toggle $component, mixed $record, Get $get) use ($prefix): void {
-                        $contract = $record instanceof EmployeeContract
-                            ? $record
-                            : ($record instanceof Employee ? $record->currentContract : null);
-
-                        $component->state(filled($get("{$prefix}_date")) || ($contract?->{"{$prefix}_date"} !== null));
-                    })
-                    ->afterStateUpdated(function (bool $state, Set $set) use ($prefix): void {
-                        if ($state) {
-                            $set("{$prefix}_date", now()->toDateString());
-                            $set("{$prefix}_time", now()->format('H:i'));
-                        } else {
-                            $set("{$prefix}_date", null);
-                            $set("{$prefix}_time", null);
-                        }
-                    }),
-
-                Grid::make(['default' => 1, 'sm' => 2])
+                Grid::make(['default' => 1, 'lg' => 12])
                     ->schema([
+                        Toggle::make($toggleName)
+                            ->label("Record {$title}")
+                            ->dehydrated(false)
+                            ->live()
+                            ->inline(false)
+                            ->afterStateHydrated(function (Toggle $component, mixed $record, Get $get) use ($prefix): void {
+                                $contract = $record instanceof EmployeeContract
+                                    ? $record
+                                    : ($record instanceof Employee ? $record->currentContract : null);
+
+                                $component->state(filled($get("{$prefix}_date")) || ($contract?->{"{$prefix}_date"} !== null));
+                            })
+                            ->afterStateUpdated(function (bool $state, Set $set) use ($prefix): void {
+                                if ($state) {
+                                    $set("{$prefix}_date", now()->toDateString());
+                                    $set("{$prefix}_time", now()->format('H:i'));
+                                } else {
+                                    $set("{$prefix}_date", null);
+                                    $set("{$prefix}_time", null);
+                                }
+                            })
+                            ->columnSpan(['default' => 'full', 'lg' => 4]),
+
                         CleanDatePicker::make("{$prefix}_date")
                             ->label('Date')
                             ->clearable(false)
                             ->dehydratedWhenHidden()
-                            ->required(fn (Get $get): bool => (bool) $get($toggleName)),
+                            ->required(fn (Get $get): bool => (bool) $get($toggleName))
+                            ->visible(fn (Get $get): bool => (bool) $get($toggleName))
+                            ->columnSpan(['default' => 'full', 'lg' => 4]),
 
                         CleanTimePicker::make("{$prefix}_time")
                             ->label('Time (12h)')
                             ->clearable(false)
                             ->dehydratedWhenHidden()
-                            ->required(fn (Get $get): bool => (bool) $get($toggleName)),
-                    ])
-                    ->visible(fn (Get $get): bool => (bool) $get($toggleName)),
+                            ->required(fn (Get $get): bool => (bool) $get($toggleName))
+                            ->visible(fn (Get $get): bool => (bool) $get($toggleName))
+                            ->columnSpan(['default' => 'full', 'lg' => 4]),
+                    ]),
 
                 TextEntry::make("{$prefix}_by_info")
                     ->label('Recorded By')
@@ -251,7 +257,7 @@ class EmployeeContractForm
                     ->schema($headerFields),
             ]);
 
-        $components[] = Grid::make(['default' => 1, 'lg' => 3])
+        $components[] = Grid::make(1)
             ->columnSpanFull()
             ->schema([
                 self::milestoneCard(
@@ -348,7 +354,7 @@ class EmployeeContractForm
             ->label($label)
             ->icon('heroicon-o-document-check')
             ->color('info')
-            ->modalWidth('5xl')
+            ->modalWidth('6xl')
             ->modalHeading(fn (Employee $record): string => "Contract Status — {$record->name} ({$record->employee_code})")
             ->modalSubmitActionLabel('Save Contract Status')
             ->visible(function (): bool {

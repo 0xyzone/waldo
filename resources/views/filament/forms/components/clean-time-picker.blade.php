@@ -151,18 +151,18 @@
                 type="button"
                 @disabled($isLocked)
                 x-on:click="togglePanel()"
-                class="flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                class="flex w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg px-2.5 py-1.5 text-left text-sm transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
-                <span class="flex min-w-0 items-center gap-2.5">
+                <span class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-50 text-orange-600 ring-1 ring-orange-200/70 dark:bg-orange-500/15 dark:text-orange-400 dark:ring-orange-500/25">
                         <x-filament::icon icon="heroicon-o-clock" class="h-4 w-4" />
                     </span>
 
-                    <span x-show="formattedTimeOnly !== ''" class="flex items-center gap-2">
+                    <span x-show="formattedTimeOnly !== ''" class="flex min-w-0 items-center gap-1.5">
                         <span x-text="formattedTimeOnly" class="font-mono text-sm font-semibold tabular-nums text-gray-950 dark:text-white"></span>
                         <span
                             x-text="formattedMeridiem"
-                            class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-bold tracking-wide"
+                            class="inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[11px] font-bold tracking-wide"
                             x-bind:class="formattedMeridiem === 'AM'
                                 ? 'bg-amber-100 text-amber-800 ring-1 ring-amber-300/70 dark:bg-amber-500/20 dark:text-amber-200 dark:ring-amber-500/30'
                                 : 'bg-indigo-100 text-indigo-800 ring-1 ring-indigo-300/70 dark:bg-indigo-500/20 dark:text-indigo-200 dark:ring-indigo-500/30'"
@@ -171,11 +171,11 @@
 
                     <span
                         x-show="formattedTimeOnly === ''"
-                        class="truncate text-gray-400 dark:text-gray-500"
+                        class="min-w-0 truncate text-gray-400 dark:text-gray-500"
                     >{{ $placeholder }}</span>
                 </span>
 
-                <span class="flex shrink-0 items-center gap-1">
+                <span class="ml-1 flex shrink-0 items-center gap-1">
                     <span
                         x-cloak
                         x-show="clearable && !locked && formattedTimeOnly !== ''"

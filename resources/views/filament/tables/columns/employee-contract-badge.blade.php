@@ -13,9 +13,9 @@
         default => 'bg-gray-100 text-gray-600 ring-1 ring-gray-300/80 dark:bg-white/10 dark:text-gray-300 dark:ring-white/15',
     };
 
-    $printed = $contract?->formatMilestoneCompact('printed');
-    $signed = $contract?->formatMilestoneCompact('signed');
-    $copyProvided = $contract?->formatMilestoneCompact('copy_provided');
+    $printed = $contract?->formatMilestoneDateTime('printed');
+    $signed = $contract?->formatMilestoneDateTime('signed');
+    $copyProvided = $contract?->formatMilestoneDateTime('copy_provided');
 @endphp
 
 <div class="w-full rounded-xl border border-gray-200/80 bg-gray-50/70 p-2.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
@@ -32,7 +32,7 @@
             @endif
             @if ($historyCount > 0)
                 <span class="shrink-0 rounded bg-indigo-500/10 px-1 py-0.5 text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">
-                    +{{ $historyCount }} prev
+                    +{{ $historyCount }}
                 </span>
             @endif
         </div>
@@ -42,29 +42,29 @@
         </span>
     </div>
 
-    <div class="mt-2 grid grid-cols-3 gap-1.5 text-[10px]">
-        <div class="rounded-lg px-1.5 py-1 {{ $printed ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'bg-white/70 text-gray-400 dark:bg-white/[0.03] dark:text-gray-500' }}">
-            <div class="flex items-center gap-1 font-bold">
+    <div class="mt-2 space-y-1 text-[11px]">
+        <div class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 {{ $printed ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'bg-white/60 text-gray-400 dark:bg-white/[0.03] dark:text-gray-500' }}">
+            <span class="flex shrink-0 items-center gap-1.5 font-semibold">
                 <span>{{ $printed ? '✓' : '○' }}</span>
                 <span>Printed</span>
-            </div>
-            <div class="mt-0.5 truncate font-mono text-[9.5px]">{{ $printed ?? 'Pending' }}</div>
+            </span>
+            <span class="truncate font-mono text-[10.5px]">{{ $printed ?? 'Pending' }}</span>
         </div>
 
-        <div class="rounded-lg px-1.5 py-1 {{ $signed ? 'bg-orange-500/10 text-orange-800 dark:text-orange-200' : 'bg-white/70 text-gray-400 dark:bg-white/[0.03] dark:text-gray-500' }}">
-            <div class="flex items-center gap-1 font-bold">
+        <div class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 {{ $signed ? 'bg-orange-500/10 text-orange-800 dark:text-orange-200' : 'bg-white/60 text-gray-400 dark:bg-white/[0.03] dark:text-gray-500' }}">
+            <span class="flex shrink-0 items-center gap-1.5 font-semibold">
                 <span>{{ $signed ? '✓' : '○' }}</span>
                 <span>Signed</span>
-            </div>
-            <div class="mt-0.5 truncate font-mono text-[9.5px]">{{ $signed ?? 'Pending' }}</div>
+            </span>
+            <span class="truncate font-mono text-[10.5px]">{{ $signed ?? 'Pending' }}</span>
         </div>
 
-        <div class="rounded-lg px-1.5 py-1 {{ $copyProvided ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-200' : 'bg-white/70 text-gray-400 dark:bg-white/[0.03] dark:text-gray-500' }}">
-            <div class="flex items-center gap-1 font-bold">
+        <div class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 {{ $copyProvided ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-200' : 'bg-white/60 text-gray-400 dark:bg-white/[0.03] dark:text-gray-500' }}">
+            <span class="flex shrink-0 items-center gap-1.5 font-semibold">
                 <span>{{ $copyProvided ? '✓' : '○' }}</span>
-                <span>Copy</span>
-            </div>
-            <div class="mt-0.5 truncate font-mono text-[9.5px]">{{ $copyProvided ?? 'Pending' }}</div>
+                <span>Copy Provided</span>
+            </span>
+            <span class="truncate font-mono text-[10.5px]">{{ $copyProvided ?? 'Pending' }}</span>
         </div>
     </div>
 </div>

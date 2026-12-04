@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Employee;
+use App\Models\EmployeeContract;
 use App\Services\GoogleSheetsService;
 use Illuminate\Support\Facades\Log;
 
@@ -13,6 +14,14 @@ class EmployeeObserver
     public function __construct(GoogleSheetsService $sheetsService)
     {
         $this->sheetsService = $sheetsService;
+    }
+
+    /**
+     * Handle the Employee "created" event.
+     */
+    public function created(Employee $employee): void
+    {
+        EmployeeContract::ensureCurrentContractForEmployee($employee->employee_code);
     }
 
     /**

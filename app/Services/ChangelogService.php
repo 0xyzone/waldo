@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.0';
+    public const CURRENT_VERSION = '2.21.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.1',
+                'date' => '2026-12-04',
+                'title' => 'Employee Contract UI Layout Fix & Automatic Initialization',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Fixed tight/overlapping milestone picker layout in Contract forms and Employees cards, added automatic contract initialization for newly created and Biometric-converted employees, and backfilled initial contracts for existing staff.',
+                'highlights' => [
+                    'Spacious Milestone Layout & Picker Overflow Fix (`EmployeeContractForm`, `clean-date-picker.blade.php`, `clean-time-picker.blade.php`, `employee-contract-badge.blade.php`): Replaced squeezed 3-column milestone sub-grids with full-width horizontal step rows inside `6xl` modals, added responsive overflow truncation so the `Today` pill never collides with chevrons, and stacked milestone date/time rows cleanly on Employee cards.',
+                    'Auto-Initialization & Existing Employee Backfill (`EmployeeObserver::created`, `EmployeeContract::syncMissingForEmployees`, migration `backfill_initial_employee_contracts`, `employee-contracts:sync`, `ListEmployeeContracts`): Automatically creates an initial `Not Started` contract record whenever an Employee is created, converted from Biometric Allotments, or synced, backfilled all existing employees cleanly via migration, added an `Initialize Missing Contracts` header action, and scoped the navigation badge to Active staff.',
+                ],
+            ],
             [
                 'version' => '2.21.0',
                 'date' => '2026-12-04',

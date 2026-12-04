@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
@@ -49,6 +50,7 @@ class EmployeeContractResource extends Resource
     {
         $pendingCount = EmployeeContract::query()
             ->where('is_current', true)
+            ->whereHas('employee', fn (Builder $query): Builder => $query->where('employee_status', 'Active'))
             ->where(function ($query): void {
                 $query->whereNull('printed_date')
                     ->orWhereNull('signed_date')
@@ -66,7 +68,7 @@ class EmployeeContractResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Active Contracts Missing Milestones';
+        return 'Active Employees Missing Contract Milestones';
     }
 
     public static function form(Schema $schema): Schema

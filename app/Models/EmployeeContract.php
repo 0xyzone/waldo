@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class EmployeeContract extends Model
@@ -365,5 +366,68 @@ class EmployeeContract extends Model
             'currentContract',
             fn (Builder $c): Builder => static::applyStageConstraintToContractQuery($c, $stage),
         );
+    }
+
+    /**
+     * Ensure an employee has at least one active/current contract tracker row.
+     */
+    public static function ensureCurrentContractForEmployee(string $employeeCode): self
+    {
+        $existing = static::query()
+            ->where('employee_id', $employeeCode)
+            ->where('is_current', true)
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        return static::create([
+            'employee_id' => $employeeCode,
+            'contract_label' => 'Employment Contract',
+            'is_current' => true,
+        ]);
+    }
+
+    /**
+     * Backfill baseline contract records for employees that do not yet have any contract entry.
+     */
+    public static function syncMissingForEmployees(bool $activeOnly = false): int
+    {
+        $codes = Employee::query()
+            ->when($activeOnly, fn (Builder $q): Builder => $q->where('employee_status', 'Active'))
+            ->whereDoesntHave('contracts')
+            ->pluck('employee_code')
+            ->all();
+
+        if (empty($codes)) {
+            return 0;
+        }
+
+        $actorId = Auth::id();
+        $now = now();
+        $created = 0;
+
+        DB::transaction(function () use ($codes, $actorId, $now, &$created): void {
+            foreach (array_chunk($codes, 500) as $batch) {
+                $rows = [];
+                foreach ($batch as $code) {
+                    $rows[] = [
+                        'employee_id' => $code,
+                        'contract_label' => 'Employment Contract',
+                        'is_current' => true,
+                        'created_by' => $actorId,
+                        'updated_by' => $actorId,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+
+                static::query()->insert($rows);
+                $created += count($rows);
+            }
+        });
+
+        return $created;
     }
 }

@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.1] - 2026-12-04
+
+### Fixed & Added
+- **Employee Contract Form Layout & Picker Overflow Fix (`EmployeeContractForm`, `clean-date-picker`, `clean-time-picker`, `employee-contract-badge`)**:
+  - Switched the 3 contract milestones (`Contract Printed`, `Contract Signed`, `Copy Provided`) to spacious full-width 12-column rows in `6xl` modals so separate `CleanDatePicker` and 12h `CleanTimePicker` fields never clip or overlap (`Today` pill / chevron).
+  - Updated `employee-contract-badge.blade.php` to display full un-truncated milestone timestamps vertically on Employee list cards.
+- **Automatic Contract Creation & Existing Employee Backfill (`EmployeeObserver`, `EmployeeContract`, `ListEmployeeContracts`)**:
+  - Hooked `EmployeeObserver::created` to automatically initialize a baseline `Employment Contract` (`is_current = true`) whenever any employee is created directly, converted from `BiometricAllotmentsTable`, or synced from Google Sheets.
+  - Added `EmployeeContract::syncMissingForEmployees()`, `php artisan employee-contracts:sync`, the **Initialize Missing Contracts** action in `ListEmployeeContracts`, Active-staff scoping on `EmployeeContractResource::getNavigationBadge()`, and additive backfill migration `2026_12_04_123448_backfill_initial_employee_contracts`.
+
 ## [2.21.0] - 2026-12-04
 
 ### Added
