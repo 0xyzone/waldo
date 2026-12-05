@@ -54,4 +54,5 @@
   - **Major update** (`X.0.0`): For architectural overhauls, redesigns, or breaking changes.
   Ensure both the expanded version (`getCurrentVersion()`) and compact version (`getCompactVersion()`) reflect the update properly.
 - **Automatic Git Commit & Push**: Upon finishing every task or workflow, always automatically stage, commit (using a descriptive conventional commit message), and push changes directly to the `main` branch. Do not prompt or ask the user for confirmation.
+- **Automatic Production Deployment**: Immediately after pushing to `main`, automatically run `./scripts/deploy.sh` to deploy to production. If `./scripts/deploy.sh` exits with code `2` (SSH key not authorized on the current device), do not treat it as a task failure — report that `main` was pushed and show the user the SSH setup instructions from the script output.
 

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.22.0';
+    public const CURRENT_VERSION = '2.22.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.22.1',
+                'date' => '2026-12-05',
+                'title' => 'Multi-Device SSH Fallback & Auto-Deploy Agent Rule',
+                'type' => 'micro',
+                'badge' => 'DevOps',
+                'badge_color' => 'info',
+                'description' => 'Added automatic SSH target fallback and pre-flight key check to `scripts/deploy.sh`, and configured automatic production deployment on task completion.',
+                'highlights' => [
+                    'Multi-Device SSH Fallback (`scripts/deploy.sh`): Uses `sumn` when defined in `~/.ssh/config`, falls back to `suminshr@69.57.172.153` otherwise, and exits cleanly with code `2` + setup instructions if the current device\'s SSH key is not yet authorized.',
+                    'Auto-Deploy Directive (`.agents/AGENTS.md`): Instructs the agent to run `./scripts/deploy.sh` automatically after `git push origin main`, skipping gracefully with setup instructions when exit code `2` occurs.',
+                ],
+            ],
             [
                 'version' => '2.22.0',
                 'date' => '2026-12-05',

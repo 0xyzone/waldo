@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.22.1] - 2026-12-05
+
+### Changed
+- **Multi-Device SSH Fallback & Automatic Deploy Rule (`scripts/deploy.sh`, `.agents/AGENTS.md`)**:
+  - Updated `scripts/deploy.sh` to automatically fall back to `suminshr@69.57.172.153` when `Host sumn` is not present in `~/.ssh/config`, and to run a pre-flight `BatchMode=yes` SSH check that exits with code `2` and prints clear key-authorization instructions if the device lacks SSH access.
+  - Added an **Automatic Production Deployment** directive in `.agents/AGENTS.md` to run `./scripts/deploy.sh` after every `git push origin main` (skipping gracefully with setup instructions if exit code `2` is returned).
+
 ## [2.22.0] - 2026-12-05
 
 ### Added

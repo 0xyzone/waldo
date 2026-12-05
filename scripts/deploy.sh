@@ -3,11 +3,16 @@ set -euo pipefail
 
 # ==============================================================================
 # Waldo Production Smart Deploy Script
-# Connects via SSH alias `sumn` (~/.ssh/config), activates the `waldo` shell
-# alias (Node 22 virtualenv + /home/suminshr/waldo), pulls `main`, inspects
-# changed files between OLD_HEAD and NEW_HEAD, and runs only the required
-# Composer, migration, and Vite build steps, finishing with `optimize:clear`
-# and `optimize`.
+# Connects via SSH alias `sumn` (or falls back to `suminshr@69.57.172.153`),
+# activates the `waldo` shell alias (Node 22 + /home/suminshr/waldo), pulls
+# `main`, inspects changed files between OLD_HEAD and NEW_HEAD, and runs only
+# the required Composer, migration, and Vite build steps, finishing with
+# `optimize:clear` and `optimize`.
+#
+# Exit codes:
+#   0 = Deployed successfully (or already up to date)
+#   1 = Deployment command error
+#   2 = SSH key authentication not configured on this device
 #
 # Usage:
 #   ./scripts/deploy.sh               # Auto-detect required steps from git diff
@@ -15,7 +20,7 @@ set -euo pipefail
 #   ./scripts/deploy.sh --skip-build  # Skip npm run build even if UI changed
 # ==============================================================================
 
-SSH_HOST="${DEPLOY_SSH_HOST:-sumn}"
+FALLBACK_SSH_TARGET="suminshr@69.57.172.153"
 BRANCH="${DEPLOY_BRANCH:-main}"
 
 FORCE_BUILD=false
@@ -26,7 +31,7 @@ for arg in "$@"; do
         --with-build) FORCE_BUILD=true ;;
         --skip-build) SKIP_BUILD=true ;;
         -h|--help)
-            sed -n '3,16p' "$0"
+            sed -n '3,20p' "$0"
             exit 0
             ;;
         *)
@@ -38,7 +43,37 @@ done
 
 info()  { printf "\033[1;34m[deploy]\033[0m %s\n" "$*"; }
 ok()    { printf "\033[1;32m[  ok  ]\033[0m %s\n" "$*"; }
-skip()  { printf "\033[0;33m[ skip ]\033[0m %s\n" "$*"; }
+warn()  { printf "\033[1;33m[ warn ]\033[0m %s\n" "$*"; }
+
+# Resolve SSH target: env override -> ~/.ssh/config `sumn` alias -> direct user@ip
+if [ -n "${DEPLOY_SSH_HOST:-}" ]; then
+    SSH_HOST="$DEPLOY_SSH_HOST"
+else
+    RESOLVED_HOST=$(ssh -G sumn 2>/dev/null | awk '/^hostname /{print $2; exit}' || true)
+    if [ -n "$RESOLVED_HOST" ] && [ "$RESOLVED_HOST" != "sumn" ]; then
+        SSH_HOST="sumn"
+    else
+        SSH_HOST="$FALLBACK_SSH_TARGET"
+    fi
+fi
+
+# Verify non-interactive SSH key auth before running deploy
+if ! ssh -o BatchMode=yes -o ConnectTimeout=8 "$SSH_HOST" true 2>/dev/null; then
+    warn "SSH key authentication failed for '${SSH_HOST}' on this device."
+    echo ""
+    echo "To enable automatic deployment from this device:"
+    echo "  1. If you don't have an SSH key yet, generate one:"
+    echo "       ssh-keygen -t ed25519"
+    echo "  2. Authorize your public key (~/.ssh/id_ed25519.pub or ~/.ssh/*.pub) on the server:"
+    echo "       ssh-copy-id ${FALLBACK_SSH_TARGET}"
+    echo "     (Or paste your .pub key in cPanel -> SSH Access -> Manage SSH Keys -> Authorize)"
+    echo "  3. Optionally add this to ~/.ssh/config:"
+    echo "       Host sumn"
+    echo "           HostName 69.57.172.153"
+    echo "           User suminshr"
+    echo ""
+    exit 2
+fi
 
 info "Connecting to ${SSH_HOST} (alias: waldo, branch: ${BRANCH})..."
 
