@@ -1,6 +1,6 @@
-@import url('https://fonts.bunny.net/css?family=plus-jakarta-sans:300,400,500,600,700,800&family=jetbrains-mono:400,500,600&display=swap');
-@import 'tailwindcss';
-@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import url("https://fonts.bunny.net/css?family=plus-jakarta-sans:300,400,500,600,700,800&family=jetbrains-mono:400,500,600&display=swap");
+@import "tailwindcss";
+@import "../../../../vendor/filament/filament/resources/css/theme.css";
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
@@ -14,8 +14,10 @@
    Soft, minimal, easy on the eyes with warm corporate sunset orange accents
    ========================================================================== */
 :root {
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-sans:
+        "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
     /* Brand Corporate Palette */
     --brand-orange-50: #fff8f1;
@@ -40,9 +42,14 @@
 
     /* Soft Multi-Layer Diffused Shadows */
     --shadow-soft-xs: 0 1px 2px rgba(15, 23, 42, 0.03);
-    --shadow-soft-sm: 0 2px 6px -1px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
-    --shadow-soft-md: 0 8px 24px -4px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
-    --shadow-soft-lg: 0 16px 36px -6px rgba(15, 23, 42, 0.07), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
+    --shadow-soft-sm:
+        0 2px 6px -1px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+    --shadow-soft-md:
+        0 8px 24px -4px rgba(15, 23, 42, 0.05),
+        0 2px 6px -1px rgba(15, 23, 42, 0.02);
+    --shadow-soft-lg:
+        0 16px 36px -6px rgba(15, 23, 42, 0.07),
+        0 4px 12px -2px rgba(15, 23, 42, 0.03);
     --shadow-orange-glow: 0 8px 20px -4px rgba(249, 115, 22, 0.22);
 
     /* Animation Timings */
@@ -78,14 +85,18 @@
 /* ==========================================================================
    Global Base Typography & Layout
    ========================================================================== */
-html, body, .fi-body {
+html,
+body,
+.fi-body {
     font-family: var(--font-sans) !important;
     background-color: var(--surface-bg) !important;
     color: var(--text-primary) !important;
     letter-spacing: -0.012em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color var(--duration-normal) var(--ease-smooth), color var(--duration-normal) var(--ease-smooth);
+    transition:
+        background-color var(--duration-normal) var(--ease-smooth),
+        color var(--duration-normal) var(--ease-smooth);
 }
 
 /* Page Entry Animations */
@@ -100,7 +111,8 @@ html, body, .fi-body {
     }
 }
 
-.fi-page, .fi-main {
+.fi-page,
+.fi-main {
     animation: fadeInUp var(--duration-normal) var(--ease-spring);
 }
 
@@ -145,11 +157,12 @@ a,
 .fi-icon-btn,
 .fi-badge,
 .fi-tabs-item {
-    transition: transform var(--duration-fast) var(--ease-spring),
-                box-shadow var(--duration-fast) ease,
-                background-color var(--duration-fast) ease,
-                border-color var(--duration-fast) ease,
-                color var(--duration-fast) ease !important;
+    transition:
+        transform var(--duration-fast) var(--ease-spring),
+        box-shadow var(--duration-fast) ease,
+        background-color var(--duration-fast) ease,
+        border-color var(--duration-fast) ease,
+        color var(--duration-fast) ease !important;
 }
 
 .fi-btn:active,
@@ -166,7 +179,9 @@ a,
     position: sticky;
     top: 0;
     z-index: 30;
-    transition: background-color var(--duration-normal) ease, border-color var(--duration-normal) ease;
+    transition:
+        background-color var(--duration-normal) ease,
+        border-color var(--duration-normal) ease;
 }
 
 :is(.dark, :root.dark) .fi-topbar {
@@ -176,7 +191,7 @@ a,
 
 /* Subtle Top Accent Ribbon */
 .fi-topbar::before {
-    content: '';
+    content: "";
     position: absolute;
     top: 0;
     left: 0;
@@ -209,14 +224,15 @@ a,
 .fi-sidebar {
     background-color: var(--surface-card) !important;
     border-right: 1px solid var(--surface-border) !important;
-    transition: translate 350ms cubic-bezier(0.16, 1, 0.3, 1),
-                transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
-                width 300ms cubic-bezier(0.16, 1, 0.3, 1),
-                max-width 300ms cubic-bezier(0.16, 1, 0.3, 1),
-                min-width 300ms cubic-bezier(0.16, 1, 0.3, 1),
-                box-shadow 350ms ease,
-                background-color var(--duration-normal) ease,
-                border-color var(--duration-normal) ease !important;
+    transition:
+        translate 350ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
+        width 300ms cubic-bezier(0.16, 1, 0.3, 1),
+        max-width 300ms cubic-bezier(0.16, 1, 0.3, 1),
+        min-width 300ms cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 350ms ease,
+        background-color var(--duration-normal) ease,
+        border-color var(--duration-normal) ease !important;
     will-change: translate, transform, width;
 }
 
@@ -228,9 +244,10 @@ a,
 /* Mobile Off-Canvas Drawer Slide Animations (< 1024px) */
 @media (max-width: 1023.98px) {
     .fi-sidebar {
-        transition: translate 350ms cubic-bezier(0.16, 1, 0.3, 1),
-                    transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
-                    box-shadow 350ms ease !important;
+        transition:
+            translate 350ms cubic-bezier(0.16, 1, 0.3, 1),
+            transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
+            box-shadow 350ms ease !important;
         will-change: translate, transform;
     }
 
@@ -255,14 +272,19 @@ a,
         -webkit-backdrop-filter: blur(8px) !important;
         background-color: rgba(11, 15, 25, 0.55) !important;
         cursor: pointer !important;
-        transition: opacity 300ms ease, backdrop-filter 300ms ease !important;
+        transition:
+            opacity 300ms ease,
+            backdrop-filter 300ms ease !important;
     }
 
     /* Prevent overlay from intercepting touches or showing when sidebar is closed or dragging is not active */
     .fi-sidebar-close-overlay[style*="display: none"],
     .fi-sidebar-close-overlay[style*="opacity: 0"],
     .fi-sidebar-close-overlay[style*="pointer-events: none"],
-    .fi-layout:not(:has(.fi-sidebar.fi-sidebar-open)):not(:has(.fi-sidebar.fi-sidebar-dragging)) .fi-sidebar-close-overlay {
+    .fi-layout:not(:has(.fi-sidebar.fi-sidebar-open)):not(
+            :has(.fi-sidebar.fi-sidebar-dragging)
+        )
+        .fi-sidebar-close-overlay {
         display: none !important;
         pointer-events: none !important;
         opacity: 0 !important;
@@ -355,7 +377,11 @@ a,
 
 /* Active Navigation Item: Subtle Glow Pill */
 .fi-sidebar-item-active .fi-sidebar-item-btn {
-    background: linear-gradient(135deg, rgba(249, 115, 22, 0.14) 0%, rgba(239, 68, 68, 0.1) 100%) !important;
+    background: linear-gradient(
+        135deg,
+        rgba(249, 115, 22, 0.14) 0%,
+        rgba(239, 68, 68, 0.1) 100%
+    ) !important;
     color: var(--brand-orange-600) !important;
     font-weight: 700 !important;
     border: 1px solid rgba(249, 115, 22, 0.25) !important;
@@ -363,7 +389,11 @@ a,
 }
 
 :is(.dark, :root.dark) .fi-sidebar-item-active .fi-sidebar-item-btn {
-    background: linear-gradient(135deg, rgba(249, 115, 22, 0.2) 0%, rgba(239, 68, 68, 0.15) 100%) !important;
+    background: linear-gradient(
+        135deg,
+        rgba(249, 115, 22, 0.2) 0%,
+        rgba(239, 68, 68, 0.15) 100%
+    ) !important;
     color: #ffedd5 !important;
     border-color: rgba(249, 115, 22, 0.35) !important;
 }
@@ -376,32 +406,39 @@ a,
 /* Desktop Collapsible Sidebar Polish (>= 1024px) */
 @media (min-width: 1024px) {
     .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar {
-        transition: width 300ms cubic-bezier(0.16, 1, 0.3, 1),
-                    min-width 300ms cubic-bezier(0.16, 1, 0.3, 1),
-                    max-width 300ms cubic-bezier(0.16, 1, 0.3, 1),
-                    background-color var(--duration-normal) ease,
-                    border-color var(--duration-normal) ease !important;
+        transition:
+            width 300ms cubic-bezier(0.16, 1, 0.3, 1),
+            min-width 300ms cubic-bezier(0.16, 1, 0.3, 1),
+            max-width 300ms cubic-bezier(0.16, 1, 0.3, 1),
+            background-color var(--duration-normal) ease,
+            border-color var(--duration-normal) ease !important;
     }
 
     .fi-body-has-sidebar-collapsible-on-desktop .fi-main-ctn {
-        transition: padding 300ms cubic-bezier(0.16, 1, 0.3, 1),
-                    margin 300ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+        transition:
+            padding 300ms cubic-bezier(0.16, 1, 0.3, 1),
+            margin 300ms cubic-bezier(0.16, 1, 0.3, 1) !important;
     }
 
     .fi-sidebar-item-label,
     .fi-sidebar-group-label,
     .fi-sidebar-item-badge-ctn,
     .fi-sidebar-group-collapse-btn {
-        transition: opacity 200ms ease, transform 200ms ease !important;
+        transition:
+            opacity 200ms ease,
+            transform 200ms ease !important;
     }
 
-    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) {
+    .fi-body-has-sidebar-collapsible-on-desktop
+        .fi-sidebar:not(.fi-sidebar-open) {
         width: var(--collapsed-sidebar-width, 4.25rem) !important;
         max-width: var(--collapsed-sidebar-width, 4.25rem) !important;
         min-width: var(--collapsed-sidebar-width, 4.25rem) !important;
     }
 
-    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-btn {
+    .fi-body-has-sidebar-collapsible-on-desktop
+        .fi-sidebar:not(.fi-sidebar-open)
+        .fi-sidebar-item-btn {
         justify-content: center !important;
         padding: 0.4375rem !important;
         margin: 0.125rem auto !important;
@@ -421,9 +458,10 @@ a,
     border: 1px solid var(--surface-border) !important;
     border-radius: var(--radius-card) !important;
     box-shadow: var(--shadow-soft-sm) !important;
-    transition: transform var(--duration-fast) var(--ease-spring),
-                box-shadow var(--duration-fast) ease,
-                border-color var(--duration-fast) ease !important;
+    transition:
+        transform var(--duration-fast) var(--ease-spring),
+        box-shadow var(--duration-fast) ease,
+        border-color var(--duration-fast) ease !important;
 }
 
 .fi-section:hover,
@@ -499,14 +537,24 @@ a,
 
 /* Primary Button */
 .fi-btn-color-primary:not(.fi-btn-outlined):not([class*="fi-btn-color-gray"]) {
-    background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #dc2626 100%) !important;
+    background: linear-gradient(
+        135deg,
+        #f97316 0%,
+        #ea580c 50%,
+        #dc2626 100%
+    ) !important;
     color: #ffffff !important;
     box-shadow: var(--shadow-orange-glow) !important;
     border: 1px solid rgba(255, 255, 255, 0.15) !important;
 }
 
 .fi-btn-color-primary:not(.fi-btn-outlined):hover {
-    background: linear-gradient(135deg, #fb923c 0%, #f97316 50%, #ea580c 100%) !important;
+    background: linear-gradient(
+        135deg,
+        #fb923c 0%,
+        #f97316 50%,
+        #ea580c 100%
+    ) !important;
     box-shadow: 0 10px 25px -3px rgba(249, 115, 22, 0.32) !important;
     transform: translateY(-1px);
 }
@@ -556,7 +604,9 @@ a,
     border: 1px solid var(--surface-border) !important;
     background-color: #ffffff !important;
     box-shadow: var(--shadow-soft-xs) !important;
-    transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease !important;
+    transition:
+        border-color var(--duration-fast) ease,
+        box-shadow var(--duration-fast) ease !important;
 }
 
 :is(.dark, :root.dark) .fi-input-wrp {
@@ -611,7 +661,9 @@ select:not(.fi-input-wrp select):not([multiple]) {
 }
 
 /* Standalone inputs/textareas/selects outside fi-input-wrp */
-input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not(
+        [type="radio"]
+    ):not([type="hidden"]),
 textarea:not(.fi-input-wrp textarea),
 select:not(.fi-input-wrp select) {
     font-family: var(--font-sans) !important;
@@ -624,23 +676,44 @@ select:not(.fi-input-wrp select) {
     transition: all var(--duration-fast) var(--ease-spring) !important;
 }
 
-input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="py-"]):not([class*="pt-"]):not([class*="pb-"]):not([class*="p-"]),
-textarea:not(.fi-input-wrp textarea):not([class*="py-"]):not([class*="pt-"]):not([class*="pb-"]):not([class*="p-"]) {
+input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not(
+        [type="radio"]
+    ):not([type="hidden"]):not([class*="py-"]):not([class*="pt-"]):not(
+        [class*="pb-"]
+    ):not([class*="p-"]),
+textarea:not(.fi-input-wrp textarea):not([class*="py-"]):not(
+        [class*="pt-"]
+    ):not([class*="pb-"]):not([class*="p-"]) {
     padding-top: 0.55rem !important;
     padding-bottom: 0.55rem !important;
 }
 
-input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="pl-"]):not([class*="px-"]):not([class*="ps-"]):not([class*="p-"]),
-textarea:not(.fi-input-wrp textarea):not([class*="pl-"]):not([class*="px-"]):not([class*="ps-"]):not([class*="p-"]) {
+input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not(
+        [type="radio"]
+    ):not([type="hidden"]):not([class*="pl-"]):not([class*="px-"]):not(
+        [class*="ps-"]
+    ):not([class*="p-"]),
+textarea:not(.fi-input-wrp textarea):not([class*="pl-"]):not(
+        [class*="px-"]
+    ):not([class*="ps-"]):not([class*="p-"]) {
     padding-left: 0.875rem !important;
 }
 
-input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="pr-"]):not([class*="px-"]):not([class*="pe-"]):not([class*="p-"]),
-textarea:not(.fi-input-wrp textarea):not([class*="pr-"]):not([class*="px-"]):not([class*="pe-"]):not([class*="p-"]) {
+input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not(
+        [type="radio"]
+    ):not([type="hidden"]):not([class*="pr-"]):not([class*="px-"]):not(
+        [class*="pe-"]
+    ):not([class*="p-"]),
+textarea:not(.fi-input-wrp textarea):not([class*="pr-"]):not(
+        [class*="px-"]
+    ):not([class*="pe-"]):not([class*="p-"]) {
     padding-right: 0.875rem !important;
 }
 
-:is(.dark, :root.dark) input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+:is(.dark, :root.dark)
+    input:not(.fi-input-wrp input):not([data-ot-cell]):not(
+        [type="checkbox"]
+    ):not([type="radio"]):not([type="hidden"]),
 :is(.dark, :root.dark) textarea:not(.fi-input-wrp textarea),
 :is(.dark, :root.dark) select:not(.fi-input-wrp select) {
     background-color: #0c101c !important;
@@ -683,7 +756,9 @@ input[type="radio"] {
     border-radius: var(--radius-control) !important;
     background-color: var(--surface-card) !important;
     border: 1px solid var(--surface-border) !important;
-    box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.04) !important;
+    box-shadow:
+        0 12px 32px -4px rgba(15, 23, 42, 0.12),
+        0 4px 12px -2px rgba(15, 23, 42, 0.04) !important;
     overflow-y: auto !important;
     max-height: 20rem !important;
 }
@@ -701,7 +776,9 @@ input[type="radio"] {
     padding: 0.5rem 0.75rem !important;
     font-size: 0.8125rem !important;
     color: var(--text-primary) !important;
-    transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease !important;
+    transition:
+        background-color var(--duration-fast) ease,
+        color var(--duration-fast) ease !important;
 }
 
 .fi-dropdown-list-item:hover,
@@ -755,7 +832,8 @@ select optgroup {
     cursor: pointer;
 }
 
-.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-start > .fi-modal-window-ctn {
+.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-start
+    > .fi-modal-window-ctn {
     justify-content: flex-start !important;
 }
 
@@ -781,18 +859,24 @@ select optgroup {
     align-self: stretch !important;
     background-color: var(--surface-card) !important;
     overflow: hidden !important;
-    transition: translate 350ms cubic-bezier(0.16, 1, 0.3, 1),
-                transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
-                opacity 300ms ease !important;
+    transition:
+        translate 350ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 300ms ease !important;
     will-change: translate, transform;
 }
 
-:is(.dark, :root.dark) .fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window {
+:is(.dark, :root.dark)
+    .fi-modal.fi-modal-slide-over
+    > .fi-modal-window-ctn
+    > .fi-modal-window {
     border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
     box-shadow: -12px 0 40px -5px rgba(0, 0, 0, 0.6) !important;
 }
 
-.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-start > .fi-modal-window-ctn > .fi-modal-window {
+.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-start
+    > .fi-modal-window-ctn
+    > .fi-modal-window {
     margin-left: 0 !important;
     margin-right: auto !important;
     border-left: none !important;
@@ -801,7 +885,10 @@ select optgroup {
 }
 
 /* Header, content, and footer layout inside slide-overs */
-.fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-header {
+.fi-modal.fi-modal-slide-over
+    > .fi-modal-window-ctn
+    > .fi-modal-window
+    > .fi-modal-header {
     position: sticky !important;
     top: 0 !important;
     z-index: 10 !important;
@@ -811,18 +898,28 @@ select optgroup {
     padding: 1.25rem 1.5rem !important;
 }
 
-:is(.dark, :root.dark) .fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-header {
+:is(.dark, :root.dark)
+    .fi-modal.fi-modal-slide-over
+    > .fi-modal-window-ctn
+    > .fi-modal-window
+    > .fi-modal-header {
     border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
-.fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-content {
+.fi-modal.fi-modal-slide-over
+    > .fi-modal-window-ctn
+    > .fi-modal-window
+    > .fi-modal-content {
     flex: 1 1 auto !important;
     overflow-y: auto !important;
     overscroll-behavior: contain !important;
     padding: 1.5rem !important;
 }
 
-.fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-footer {
+.fi-modal.fi-modal-slide-over
+    > .fi-modal-window-ctn
+    > .fi-modal-window
+    > .fi-modal-footer {
     position: sticky !important;
     bottom: 0 !important;
     z-index: 10 !important;
@@ -833,25 +930,41 @@ select optgroup {
     padding: 1rem 1.5rem !important;
 }
 
-:is(.dark, :root.dark) .fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window > .fi-modal-footer {
+:is(.dark, :root.dark)
+    .fi-modal.fi-modal-slide-over
+    > .fi-modal-window-ctn
+    > .fi-modal-window
+    > .fi-modal-footer {
     border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 /* Slide-over horizontal slide transitions */
-.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-end > .fi-modal-window-ctn > .fi-modal-window.fi-transition-enter-start,
-.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-end > .fi-modal-window-ctn > .fi-modal-window.fi-transition-leave-end {
+.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-end
+    > .fi-modal-window-ctn
+    > .fi-modal-window.fi-transition-enter-start,
+.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-end
+    > .fi-modal-window-ctn
+    > .fi-modal-window.fi-transition-leave-end {
     translate: 100% 0 !important;
     transform: translateX(100%) !important;
 }
 
-.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-start > .fi-modal-window-ctn > .fi-modal-window.fi-transition-enter-start,
-.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-start > .fi-modal-window-ctn > .fi-modal-window.fi-transition-leave-end {
+.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-start
+    > .fi-modal-window-ctn
+    > .fi-modal-window.fi-transition-enter-start,
+.fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-start
+    > .fi-modal-window-ctn
+    > .fi-modal-window.fi-transition-leave-end {
     translate: -100% 0 !important;
     transform: translateX(-100%) !important;
 }
 
-.fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window.fi-transition-enter-end,
-.fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window.fi-transition-leave-start {
+.fi-modal.fi-modal-slide-over
+    > .fi-modal-window-ctn
+    > .fi-modal-window.fi-transition-enter-end,
+.fi-modal.fi-modal-slide-over
+    > .fi-modal-window-ctn
+    > .fi-modal-window.fi-transition-leave-start {
     translate: 0 0 !important;
     transform: translateX(0) !important;
 }
@@ -870,7 +983,9 @@ select optgroup {
         cursor: pointer;
     }
 
-    .fi-modal:not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window {
+    .fi-modal:not(.fi-modal-slide-over)
+        > .fi-modal-window-ctn
+        > .fi-modal-window {
         grid-row-start: 2 !important;
         margin: auto !important;
         align-self: center !important;
@@ -881,23 +996,32 @@ select optgroup {
         box-shadow: var(--shadow-soft-lg) !important;
         cursor: default;
         pointer-events: auto !important;
-        transition: translate 340ms cubic-bezier(0.16, 1, 0.3, 1),
-                    transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
-                    scale 340ms cubic-bezier(0.16, 1, 0.3, 1),
-                    opacity 280ms ease !important;
+        transition:
+            translate 340ms cubic-bezier(0.16, 1, 0.3, 1),
+            transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
+            scale 340ms cubic-bezier(0.16, 1, 0.3, 1),
+            opacity 280ms ease !important;
         will-change: translate, transform, opacity, scale;
     }
 
     /* Centered modal sliding enter & leave animations */
-    .fi-modal:not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-enter-start,
-    .fi-modal:not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-leave-end {
+    .fi-modal:not(.fi-modal-slide-over)
+        > .fi-modal-window-ctn
+        > .fi-modal-window.fi-transition-enter-start,
+    .fi-modal:not(.fi-modal-slide-over)
+        > .fi-modal-window-ctn
+        > .fi-modal-window.fi-transition-leave-end {
         translate: 0 45px !important;
         transform: translateY(45px) scale(0.96) !important;
         opacity: 0 !important;
     }
 
-    .fi-modal:not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-enter-end,
-    .fi-modal:not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-leave-start {
+    .fi-modal:not(.fi-modal-slide-over)
+        > .fi-modal-window-ctn
+        > .fi-modal-window.fi-transition-enter-end,
+    .fi-modal:not(.fi-modal-slide-over)
+        > .fi-modal-window-ctn
+        > .fi-modal-window.fi-transition-leave-start {
         translate: 0 0 !important;
         transform: translateY(0) scale(1) !important;
         opacity: 1 !important;
@@ -946,21 +1070,30 @@ select optgroup {
         align-self: stretch !important;
         background-color: var(--surface-card) !important;
         overflow: hidden !important;
-        transition: translate 340ms cubic-bezier(0.16, 1, 0.3, 1),
-                    transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
-                    opacity 300ms ease !important;
+        transition:
+            translate 340ms cubic-bezier(0.16, 1, 0.3, 1),
+            transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
+            opacity 300ms ease !important;
         will-change: translate, transform;
     }
 
-    .fi-modal:not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-enter-start,
-    .fi-modal:not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-leave-end {
+    .fi-modal:not(.fi-modal-slide-over)
+        > .fi-modal-window-ctn
+        > .fi-modal-window.fi-transition-enter-start,
+    .fi-modal:not(.fi-modal-slide-over)
+        > .fi-modal-window-ctn
+        > .fi-modal-window.fi-transition-leave-end {
         translate: 100% 0 !important;
         transform: translateX(100%) !important;
         opacity: 0.7 !important;
     }
 
-    .fi-modal:not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-enter-end,
-    .fi-modal:not(.fi-modal-slide-over) > .fi-modal-window-ctn > .fi-modal-window.fi-transition-leave-start {
+    .fi-modal:not(.fi-modal-slide-over)
+        > .fi-modal-window-ctn
+        > .fi-modal-window.fi-transition-enter-end,
+    .fi-modal:not(.fi-modal-slide-over)
+        > .fi-modal-window-ctn
+        > .fi-modal-window.fi-transition-leave-start {
         translate: 0 0 !important;
         transform: translateX(0) !important;
         opacity: 1 !important;
@@ -1027,12 +1160,18 @@ table.fi-ta-table > thead > tr > th {
 }
 
 /* When first visible column (no checkbox), add comfortable margin */
-table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > thead > tr > th.fi-ta-header-cell:first-child {
+table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile)
+    > thead
+    > tr
+    > th.fi-ta-header-cell:first-child {
     padding-left: 1.5rem !important;
 }
 
 /* When last visible column (no actions), add comfortable margin */
-table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > thead > tr > th.fi-ta-header-cell:last-child {
+table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile)
+    > thead
+    > tr
+    > th.fi-ta-header-cell:last-child {
     padding-right: 1.5rem !important;
 }
 
@@ -1048,6 +1187,7 @@ table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > thead > tr > th.fi-ta-he
     letter-spacing: inherit !important;
     color: inherit !important;
     cursor: pointer !important;
+    -webkit-user-select: none !important;
     user-select: none !important;
 }
 
@@ -1068,7 +1208,8 @@ table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > thead > tr > th.fi-ta-he
 
 .fi-ta-header-cell.fi-align-start,
 .fi-ta-header-cell.fi-align-left,
-.fi-ta-header-cell:not(.fi-align-center):not(.fi-align-end):not(.fi-align-right) .fi-ta-header-cell-sort-btn {
+.fi-ta-header-cell:not(.fi-align-center):not(.fi-align-end):not(.fi-align-right)
+    .fi-ta-header-cell-sort-btn {
     text-align: start !important;
     justify-content: flex-start !important;
 }
@@ -1092,12 +1233,20 @@ table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > thead > tr > th.fi-ta-he
     width: 100% !important;
 }
 
-table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > thead > tr > th.fi-ta-header-cell.fi-align-center:first-child {
+table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile)
+    > thead
+    > tr
+    > th.fi-ta-header-cell.fi-align-center:first-child {
     padding-left: 0.75rem !important;
     padding-right: 0.75rem !important;
 }
 
-table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > tbody > tr > td.fi-ta-cell.fi-align-center:first-child > .fi-ta-col > * {
+table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile)
+    > tbody
+    > tr
+    > td.fi-ta-cell.fi-align-center:first-child
+    > .fi-ta-col
+    > * {
     padding-left: 0.75rem !important;
     padding-right: 0.75rem !important;
 }
@@ -1108,7 +1257,9 @@ table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > tbody > tr > td.fi-ta-ce
     height: 0.8125rem !important;
     flex-shrink: 0 !important;
     opacity: 0.45;
-    transition: opacity var(--duration-fast) ease, color var(--duration-fast) ease;
+    transition:
+        opacity var(--duration-fast) ease,
+        color var(--duration-fast) ease;
 }
 
 .fi-ta-header-cell-sorted .fi-ta-header-cell-sort-btn .fi-icon,
@@ -1131,7 +1282,10 @@ table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > tbody > tr > td.fi-ta-ce
 }
 
 /* Table Body Cells - clean borders and vertical alignment */
-table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > tbody > tr > td.fi-ta-cell {
+table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile)
+    > tbody
+    > tr
+    > td.fi-ta-cell {
     padding: 0 !important;
     border-bottom: 1px solid var(--surface-border-subtle) !important;
     vertical-align: middle !important;
@@ -1140,7 +1294,12 @@ table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > tbody > tr > td.fi-ta-ce
 }
 
 /* Standardize column content padding to exactly 0.75rem matching the header */
-table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > tbody > tr > td.fi-ta-cell > .fi-ta-col > * {
+table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile)
+    > tbody
+    > tr
+    > td.fi-ta-cell
+    > .fi-ta-col
+    > * {
     padding-top: 0.85rem !important;
     padding-bottom: 0.85rem !important;
     padding-left: 0.75rem !important;
@@ -1148,7 +1307,12 @@ table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > tbody > tr > td.fi-ta-ce
 }
 
 /* When first visible column (no checkbox), match the 1.5rem header margin */
-table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile) > tbody > tr > td.fi-ta-cell:first-child:not(.fi-ta-selection-cell) > .fi-ta-col > * {
+table.fi-ta-table:not(.fi-ta-table-stacked-on-mobile)
+    > tbody
+    > tr
+    > td.fi-ta-cell:first-child:not(.fi-ta-selection-cell)
+    > .fi-ta-col
+    > * {
     padding-left: 1.5rem !important;
 }
 
@@ -1165,7 +1329,11 @@ table.fi-ta-table > tbody > tr > td.fi-ta-selection-cell {
 }
 
 table.fi-ta-table > thead > tr > th.fi-ta-selection-cell input[type="checkbox"],
-table.fi-ta-table > tbody > tr > td.fi-ta-selection-cell input[type="checkbox"] {
+table.fi-ta-table
+    > tbody
+    > tr
+    > td.fi-ta-selection-cell
+    input[type="checkbox"] {
     display: inline-block !important;
     margin: auto !important;
     vertical-align: middle !important;
@@ -1219,7 +1387,9 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
         box-shadow: var(--shadow-soft-sm) !important;
         padding: 1.1rem !important;
         position: relative !important;
-        transition: transform var(--duration-fast) var(--ease-spring), box-shadow var(--duration-fast) ease !important;
+        transition:
+            transform var(--duration-fast) var(--ease-spring),
+            box-shadow var(--duration-fast) ease !important;
         gap: 0.45rem !important;
     }
 
@@ -1228,7 +1398,10 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     }
 
     /* Dedicated top row for mobile selection checkbox - clean without label and unsqueezed */
-    table.fi-ta-table.fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-selection-cell {
+    table.fi-ta-table.fi-ta-table-stacked-on-mobile
+        > tbody
+        > tr
+        > .fi-ta-selection-cell {
         display: flex !important;
         flex-direction: row !important;
         justify-content: flex-start !important;
@@ -1244,13 +1417,24 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
         z-index: 2 !important;
     }
 
-    table.fi-ta-table.fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-selection-cell::before {
+    table.fi-ta-table.fi-ta-table-stacked-on-mobile
+        > tbody
+        > tr
+        > .fi-ta-selection-cell::before {
         content: none !important;
         display: none !important;
     }
 
-    table.fi-ta-table.fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-selection-cell input[type="checkbox"],
-    table.fi-ta-table.fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-selection-cell .fi-checkbox-input {
+    table.fi-ta-table.fi-ta-table-stacked-on-mobile
+        > tbody
+        > tr
+        > .fi-ta-selection-cell
+        input[type="checkbox"],
+    table.fi-ta-table.fi-ta-table-stacked-on-mobile
+        > tbody
+        > tr
+        > .fi-ta-selection-cell
+        .fi-checkbox-input {
         width: 1.125rem !important;
         height: 1.125rem !important;
         min-width: 1.125rem !important;
@@ -1270,7 +1454,8 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     }
 
     /* Stacked select-all page header cell */
-    table.fi-ta-table.fi-ta-table-stacked-on-mobile .fi-ta-table-stacked-header-cell {
+    table.fi-ta-table.fi-ta-table-stacked-on-mobile
+        .fi-ta-table-stacked-header-cell {
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
