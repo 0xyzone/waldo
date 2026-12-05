@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.13';
+    public const CURRENT_VERSION = '2.22.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.22.0',
+                'date' => '2026-12-05',
+                'title' => 'Smart SSH Production Deploy Script',
+                'type' => 'minor',
+                'badge' => 'DevOps',
+                'badge_color' => 'info',
+                'description' => 'Added a smart local SSH deployment script (`scripts/deploy.sh`) that pulls `main` on `sumn` and dynamically runs only the required Composer, migration, Filament asset, and Vite build steps.',
+                'highlights' => [
+                    'Dynamic Diff-Based Deploy (`scripts/deploy.sh`): Connects to `sumn`, activates the `waldo` shell alias (`nodevenv/waldo/22` + `/home/suminshr/waldo`), runs `git pull --ff-only origin main`, and inspects `git diff --name-only` between `OLD_HEAD` and `NEW_HEAD` to run `composer install --no-dev` / `filament:assets` only when `composer.json`/`composer.lock` changed, `php artisan migrate --force` only when `database/migrations/` changed, and `npm ci` / `npm run build` on the server only when frontend/UI files changed.',
+                    'Guaranteed Cache Refresh: Always ensures `public/storage` symlink and runs `php artisan optimize:clear` followed by `php artisan optimize` at the end of every deploy.',
+                ],
+            ],
             [
                 'version' => '2.21.13',
                 'date' => '2026-12-05',

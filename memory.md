@@ -1044,6 +1044,9 @@
 - **Cause**: When a session expired during inactivity (e.g. sleep or `SESSION_LIFETIME` expiry before `SessionGuard::logout()` or user click), `/livewire/update` returned `401 Unauthorized`, causing Livewire v4 `showHtmlModal()` to display a white `401 | Unauthorized` overlay.
 - **Fix (`resources/views/filament/session-expiry-redirect.blade.php`, `KamkajPanelProvider`)**: Hooked `Livewire.interceptRequest(({ onError }))` via `PanelsRenderHook::BODY_END` to call `preventDefault()` on `401` and `419` responses and redirect to `filament()->getLoginUrl()`.
 
+### 104. Smart Local SSH Production Deploy Script (v2.22.0)
+- **Script (`scripts/deploy.sh`)**: Connects to SSH alias `sumn`, activates the server's `waldo` alias (`source /home/suminshr/nodevenv/waldo/22/bin/activate && cd /home/suminshr/waldo`), pulls `main` (`--ff-only`), diffs `OLD_HEAD..NEW_HEAD`, and conditionally runs `composer install --no-dev`, `filament:assets`, `php artisan migrate --force`, and `npm ci` / `npm run build` on the server, always finishing with `optimize:clear` and `optimize`.
+
 
 
 

@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.22.0] - 2026-12-05
+
+### Added
+- **Smart Local SSH Production Deploy Script (`scripts/deploy.sh`)**:
+  - Connects to `sumn` using the `waldo` shell alias (activating Node 22 virtualenv + `/home/suminshr/waldo`), runs `git pull --ff-only origin main`, and inspects `git diff --name-only` between `OLD_HEAD` and `NEW_HEAD` to dynamically run only what changed:
+    - `composer install --no-dev --optimize-autoloader` (and `php artisan filament:assets` if `composer.lock` changed).
+    - `php artisan migrate --force` (only when `database/migrations/` changed).
+    - `npm ci` (if `package*.json` changed) and `npm run build` on the server (only when `resources/css/`, `resources/js/`, `resources/views/`, `app/Filament/`, `app/Livewire/`, `vite.config.*`, or `package*.json` changed, with `--with-build` / `--skip-build` flags).
+  - Always ensures `public/storage` symlink and runs `php artisan optimize:clear` + `php artisan optimize` at the end.
+
 ## [2.21.13] - 2026-12-05
 
 ### Fixed
