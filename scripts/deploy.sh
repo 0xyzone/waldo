@@ -78,10 +78,11 @@ fi
 info "Connecting to ${SSH_HOST} (alias: waldo, branch: ${BRANCH})..."
 
 REMOTE_META=$(ssh -o BatchMode=yes -o ConnectTimeout=15 "$SSH_HOST" bash -s -- "$BRANCH" <<'EOF'
-set -euo pipefail
+set -eo pipefail
 shopt -s expand_aliases
 [ -f ~/.bashrc ] && source ~/.bashrc
 waldo
+set -u
 
 BRANCH="$1"
 OLD_HEAD=$(git rev-parse HEAD)
@@ -156,10 +157,11 @@ ssh -o BatchMode=yes "$SSH_HOST" bash -s -- \
     "$NEED_MIGRATE" \
     "$NEED_NPM_INSTALL" \
     "$NEED_VITE_BUILD" <<'EOF'
-set -euo pipefail
+set -eo pipefail
 shopt -s expand_aliases
 [ -f ~/.bashrc ] && source ~/.bashrc
 waldo
+set -u
 
 NEED_COMPOSER="$1"
 NEED_FILAMENT_ASSETS="$2"
