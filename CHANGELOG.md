@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.21.13] - 2026-12-05
+
+### Fixed
+- **Livewire `401 Unauthorized` Modal After Inactivity (`session-expiry-redirect.blade.php`, `KamkajPanelProvider.php`)**:
+  - Registered a global `Livewire.interceptRequest` error handler via `PanelsRenderHook::BODY_END` to intercept `401` and `419` Livewire responses, suppress the default HTML error modal (`preventDefault()`), and redirect cleanly to the Filament login page.
+
 ## [2.21.12] - 2026-12-04
 
 ### Fixed

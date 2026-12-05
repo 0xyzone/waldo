@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.21.12';
+    public const CURRENT_VERSION = '2.21.13';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.21.13',
+                'date' => '2026-12-05',
+                'title' => 'Graceful Redirect on Livewire 401/419 Session Expiry',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Prevented the Livewire 401 Unauthorized modal after inactivity or session expiry by intercepting 401/419 Livewire responses and redirecting cleanly to the login page.',
+                'highlights' => [
+                    'Livewire Session Expiry Interceptor (`session-expiry-redirect.blade.php`, `KamkajPanelProvider`): Registered a global `Livewire.interceptRequest` `onError` hook via `PanelsRenderHook::BODY_END` that calls `preventDefault()` on HTTP `401` and `419` responses and redirects to `filament()->getLoginUrl()`.',
+                ],
+            ],
             [
                 'version' => '2.21.12',
                 'date' => '2026-12-04',

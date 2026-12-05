@@ -1040,6 +1040,10 @@
 ### 102. OT Monthly Reports List Totals Fix & UI Upgrade (v2.20.1)
 - **Fix & UI (`OvertimeReportResource::getPeriodStats`, `table()`)**: Included `overtime_adjustments` alongside `overtime_entries` (using `whereBetween` and respecting user OT exclusions + `canViewOtherOtBlocks()`), memoized per-record stats, and upgraded the list table with `Staff`, `Normal (×1.5)`, `Special (×2)`, and `Total OT Hours` badges, `Year` filter, and `Open Sheet` button.
 
+### 103. Livewire 401/419 Session Expiry Redirect (v2.21.13)
+- **Cause**: When a session expired during inactivity (e.g. sleep or `SESSION_LIFETIME` expiry before `SessionGuard::logout()` or user click), `/livewire/update` returned `401 Unauthorized`, causing Livewire v4 `showHtmlModal()` to display a white `401 | Unauthorized` overlay.
+- **Fix (`resources/views/filament/session-expiry-redirect.blade.php`, `KamkajPanelProvider`)**: Hooked `Livewire.interceptRequest(({ onError }))` via `PanelsRenderHook::BODY_END` to call `preventDefault()` on `401` and `419` responses and redirect to `filament()->getLoginUrl()`.
+
 
 
 
