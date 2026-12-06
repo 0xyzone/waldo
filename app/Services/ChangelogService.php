@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.26.0';
+    public const CURRENT_VERSION = '2.26.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.26.1',
+                'date' => '2026-12-06',
+                'title' => 'Opposing Wing-Slide Scroll Motion for Cards & Boxes',
+                'type' => 'micro',
+                'badge' => 'Motion',
+                'badge_color' => 'info',
+                'description' => 'Added bidirectional opposing lateral slide-in and slide-out scroll choreography across all homepage cards, stage boxes, pipeline blocks, and closing callouts.',
+                'highlights' => [
+                    'Opposing Lateral Wing Slides (`resources/views/welcome.blade.php`): Cards and stage containers on the left and right wings smoothly glide ~68–108px inward with subtle scale and rotation upon entering the viewport, hold squarely centered across the reading zone, slide cleanly back outward near the exit threshold, and reverse seamlessly when scrolling back up (preserving `position: sticky` via `overflow-x: clip` and `prefers-reduced-motion` safety).',
+                ],
+            ],
             [
                 'version' => '2.26.0',
                 'date' => '2026-12-06',

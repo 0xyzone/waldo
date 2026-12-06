@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.26.1] - 2026-12-06
+
+### Added & Changed
+- **Bidirectional Wing-Slide Card Motion (`resources/views/welcome.blade.php`)**:
+  - Added opposing left/right scroll-reactive wing-slides across the Suite Bento cards, Engine Explorer rail & stage container, Pipeline steps & trajectory stage, Realtime Pulse cards, and section headers—gliding in (`64–108px`), resting crisp through the viewport sweet-spot, and gliding cleanly back out near exit edges in both scroll directions (`overflow-x: clip` sticky-safe, reduced-motion guarded).
+
 ## [2.26.0] - 2026-12-06
 
 ### Changed
