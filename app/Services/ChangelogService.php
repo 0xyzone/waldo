@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.26.1';
+    public const CURRENT_VERSION = '2.26.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.26.2',
+                'date' => '2026-12-06',
+                'title' => 'Topbar Homepage Quick-Launch Button in Kamkaj Panel',
+                'type' => 'micro',
+                'badge' => 'Navigation',
+                'badge_color' => 'info',
+                'description' => 'Added a dedicated Homepage icon button directly inside the Kamkaj Filament panel topbar so authenticated users can open the public portal in a new tab from any workspace page.',
+                'highlights' => [
+                    'Topbar Homepage Launcher (`resources/views/filament/homepage-topbar-button.blade.php`, `KamkajPanelProvider`): Registered a sleek `w-9 h-9` home icon button via `PanelsRenderHook::USER_MENU_BEFORE` opening `url("/")` cleanly in a new browser tab (`target="_blank" rel="noopener noreferrer"`), preserving active panel filters and state.',
+                ],
+            ],
             [
                 'version' => '2.26.1',
                 'date' => '2026-12-06',
