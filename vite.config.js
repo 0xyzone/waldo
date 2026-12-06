@@ -26,7 +26,12 @@ const activeSsl = possibleSslPaths.find(
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/css/filament/kamkaj/theme.css'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.js',
+                'resources/js/welcome-3d.js',
+                'resources/css/filament/kamkaj/theme.css',
+            ],
             refresh: true,
             fonts: [
                 bunny('Plus Jakarta Sans', {

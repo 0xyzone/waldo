@@ -4,11 +4,15 @@
     'iconOnly' => false,
     'subtitle' => null,
     'theme' => 'auto',
+    'showVersion' => false,
+    'authVersion' => false,
 ])
 
 @php
     $isLocal = \App\Helpers\FaviconHelper::isLocal();
     $shouldShowText = (bool) $showText && ! (bool) $iconOnly;
+    $hasVersionPill = (bool) $showVersion || (bool) $authVersion;
+    $currentVersion = $hasVersionPill ? \App\Services\ChangelogService::getCurrentVersion() : null;
     $uid = \Illuminate\Support\Str::random(8);
 
     $metrics = match ($size) {
@@ -262,6 +266,83 @@
                 animation: none !important;
             }
         }
+
+        .waldo-brand__version {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.34rem;
+            margin-left: 0.42rem;
+            padding: 0.22rem 0.56rem;
+            border-radius: 9999px;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            line-height: 1;
+            white-space: nowrap;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .waldo-brand__version--auth-only {
+            display: none;
+        }
+
+        .fi-simple-header .waldo-brand__version--auth-only {
+            display: inline-flex;
+        }
+
+        .waldo-brand--prod .waldo-brand__version {
+            background: rgba(249, 115, 22, 0.12);
+            color: #c2410c;
+            border: 1px solid rgba(249, 115, 22, 0.28);
+            box-shadow: 0 2px 10px rgba(249, 115, 22, 0.14);
+        }
+
+        .dark .waldo-brand--auto.waldo-brand--prod .waldo-brand__version,
+        .waldo-brand--dark.waldo-brand--prod .waldo-brand__version {
+            background: rgba(249, 115, 22, 0.16);
+            color: #fdba74;
+            border-color: rgba(249, 115, 22, 0.34);
+            box-shadow: 0 2px 14px rgba(249, 115, 22, 0.22);
+        }
+
+        .waldo-brand--local .waldo-brand__version {
+            background: rgba(56, 189, 248, 0.12);
+            color: #0369a1;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            box-shadow: 0 2px 10px rgba(56, 189, 248, 0.15);
+        }
+
+        .dark .waldo-brand--auto.waldo-brand--local .waldo-brand__version,
+        .waldo-brand--dark.waldo-brand--local .waldo-brand__version {
+            background: rgba(56, 189, 248, 0.16);
+            color: #7dd3fc;
+            border-color: rgba(56, 189, 248, 0.34);
+            box-shadow: 0 2px 14px rgba(56, 189, 248, 0.22);
+        }
+
+        .waldo-brand__vdot {
+            width: 0.36rem;
+            height: 0.36rem;
+            border-radius: 9999px;
+            flex-shrink: 0;
+            animation: waldo-vdot-pulse 2.4s ease-in-out infinite;
+        }
+
+        .waldo-brand--prod .waldo-brand__vdot {
+            background: #f97316;
+            box-shadow: 0 0 6px rgba(249, 115, 22, 0.8);
+        }
+
+        .waldo-brand--local .waldo-brand__vdot {
+            background: #38bdf8;
+            box-shadow: 0 0 6px rgba(56, 189, 248, 0.8);
+        }
+
+        @keyframes waldo-vdot-pulse {
+            0%, 100% { opacity: 0.7; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1.18); }
+        }
     </style>
 @endonce
 
@@ -355,6 +436,16 @@
             @if (filled($subtitle))
                 <span class="waldo-brand__sub">{{ $subtitle }}</span>
             @endif
+        </span>
+    @endif
+
+    @if ($hasVersionPill && filled($currentVersion))
+        <span @class([
+            'waldo-brand__version',
+            'waldo-brand__version--auth-only' => (bool) $authVersion && ! (bool) $showVersion,
+        ])>
+            <span class="waldo-brand__vdot" aria-hidden="true"></span>
+            <span>v{{ $currentVersion }}</span>
         </span>
     @endif
 </span>

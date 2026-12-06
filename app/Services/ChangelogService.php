@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.23.1';
+    public const CURRENT_VERSION = '2.24.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.24.0',
+                'date' => '2026-12-06',
+                'title' => 'Spatial Editorial Homepage Redesign, Three.js Emblem & Auth Version Pill',
+                'type' => 'minor',
+                'badge' => 'Design',
+                'badge_color' => 'primary',
+                'description' => 'Redesigned the public homepage using an architectural spatial-obsidian visual system with a dedicated Three.js 3D W-ribbon centerpiece, monumental ultra-thin typography, and interactive zero-leak capability schematics, while exposing the live glowing version pill alongside the animated logo on Auth pages and unifying login, deactivation, and error screens.',
+                'highlights' => [
+                    'Auth Brand Version Pill (`<x-animated-logo />`, `KamkajPanelProvider`): Added `showVersion` and `authVersion` props plus DOM-scoped `.fi-simple-header .waldo-brand__version--auth-only` rules so `Login`, `Password Reset`, and `Email Verification` render the glowing environment-aware `v2.24.0` badge beside the logo (persisting across Livewire validation re-renders) without duplicating it in the logged-in panel topbar.',
+                    'Interactive 3D Homepage & Spatial Redesign (`resources/views/welcome.blade.php`, `resources/js/welcome-3d.js`): Built a dedicated Vite entry loading Three.js (`THREE.Timer`, `ACESFilmicToneMapping`, `ResizeObserver`, `IntersectionObserver`, pointer parallax, and reduced-motion guard) for an interactive 4-ribbon 3D `W` sculpture, paired with monumental ultra-thin `Outfit` typography (`<= 6–7` word captions), 6 interactive vector capability schematics (`Workforce & Contracts`, `Biometric Identity`, `Attendance & OT Matrix`, `Document Studio`, `Finance & Tips Engine`, `Sync & Shield Security`), dark/light mode toggle, and zero exposed operational headcounts or internal URLs.',
+                    'Unified Auth, Deactivated & Error Surfaces (`theme.css`, `auth/deactivated.blade.php`, `errors/*.blade.php`): Applied matching hairline architectural grid backdrops, frosted obsidian/porcelain glass containers, thin `Outfit` status numerals, and streamlined recovery controls across Filament simple/auth views, account deactivation, and all HTTP error & server migration screens.',
+                ],
+            ],
             [
                 'version' => '2.23.1',
                 'date' => '2026-12-06',

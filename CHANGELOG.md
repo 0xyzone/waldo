@@ -4,6 +4,17 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.24.0] - 2026-12-06
+
+### Added & Changed
+- **Auth Version Pill on Animated Brand Logo (`<x-animated-logo />`, `KamkajPanelProvider`)**:
+  - Added `showVersion` and `authVersion` props plus `.fi-simple-header .waldo-brand__version--auth-only` styling in [animated-logo.blade.php](resources/views/components/animated-logo.blade.php) and enabled `:auth-version="true"` in [KamkajPanelProvider.php](app/Providers/Filament/KamkajPanelProvider.php), displaying the glowing environment-aware version pill (`v2.24.0`) right beside `<x-animated-logo />` on Login, Password Reset, and Email Verification screens while remaining hidden in the main panel topbar.
+- **Spatial Editorial Homepage & Three.js 3D Emblem (`welcome.blade.php`, `resources/js/welcome-3d.js`, `vite.config.js`)**:
+  - Installed `three` via npm and registered `resources/js/welcome-3d.js` in `vite.config.js` to render an interactive 4-ribbon 3D `W` sculpture (`THREE.Timer`, `ACESFilmicToneMapping`, orbital rings, shader particles, `ResizeObserver`, `IntersectionObserver`, pointer parallax, and reduced-motion support).
+  - Rebuilt [welcome.blade.php](resources/views/welcome.blade.php) around monumental ultra-thin `Outfit` typography (`100–300` weights), crisp minimal captions (`<= 6–7` words), interactive 6-pillar SVG architectural schematics, dark/light polarity switcher, and zero public exposure of staff counts, internal codes, or directory links.
+- **Unified Auth, Deactivated & Error Pages (`theme.css`, `auth/deactivated.blade.php`, `errors/*.blade.php`)**:
+  - Styled `.fi-simple-layout`, `.fi-simple-main`, `.fi-simple-header`, and updated [deactivated.blade.php](resources/views/auth/deactivated.blade.php) plus [errors/layout.blade.php](resources/views/errors/layout.blade.php) and HTTP status views (`403`, `404`, `419`, `429`, `500`, `503`, `migration-maintenance`) with matching `#06070a` hairline grids, frosted surfaces, and thin editorial typography while keeping functional checks, impersonation controls, countdowns, and migration locks intact.
+
 ## [2.23.1] - 2026-12-06
 
 ### Changed

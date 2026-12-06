@@ -40,7 +40,7 @@ class KamkajPanelProvider extends PanelProvider
             ->id('kamkaj')
             ->path('kamkaj')
             ->brandName('Waldo Dynasty Kamkaj')
-            ->brandLogo(fn (): HtmlString => new HtmlString(Blade::render('<x-animated-logo size="md" />')))
+            ->brandLogo(fn (): HtmlString => new HtmlString(Blade::render('<x-animated-logo size="md" :auth-version="true" />')))
             ->brandLogoHeight('2.25rem')
             ->viteTheme('resources/css/filament/kamkaj/theme.css')
             ->login(Login::class)

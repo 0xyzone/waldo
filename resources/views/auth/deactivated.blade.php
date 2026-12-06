@@ -7,7 +7,7 @@
     <x-favicon />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         *, *::before, *::after {
             box-sizing: border-box;
@@ -17,12 +17,12 @@
 
         :root {
             --rose: #f43f5e;
-            --rose-glow: rgba(244, 63, 94, 0.28);
+            --rose-glow: rgba(244, 63, 94, 0.22);
             --amber: #f59e0b;
-            --amber-glow: rgba(245, 158, 11, 0.2);
-            --bg-dark: #0a0b10;
-            --card-bg: rgba(18, 20, 29, 0.82);
-            --card-border: rgba(255, 255, 255, 0.08);
+            --amber-glow: rgba(245, 158, 11, 0.16);
+            --bg-dark: #06070a;
+            --card-bg: rgba(13, 16, 24, 0.78);
+            --card-border: rgba(255, 255, 255, 0.09);
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
         }
@@ -38,48 +38,36 @@
             padding: 1.5rem;
             position: relative;
             overflow-x: hidden;
+            isolation: isolate;
         }
 
-        /* Ambient glowing orbs */
-        .orb {
+        /* Architectural spatial grid & calm directional aura */
+        .spatial-backdrop {
             position: fixed;
-            border-radius: 50%;
-            filter: blur(100px);
+            inset: 0;
             pointer-events: none;
             z-index: 0;
-            animation: float 14s ease-in-out infinite alternate;
         }
-        .orb-1 {
-            width: 480px;
-            height: 480px;
-            background: radial-gradient(circle, var(--rose-glow), transparent 70%);
-            top: -120px;
-            left: -100px;
-            opacity: 0.75;
+        .spatial-backdrop::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.036) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.036) 1px, transparent 1px);
+            background-size: 56px 56px;
+            mask-image: radial-gradient(ellipse 74% 64% at 50% 42%, #000 35%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 74% 64% at 50% 42%, #000 35%, transparent 100%);
         }
-        .orb-2 {
-            width: 520px;
-            height: 520px;
-            background: radial-gradient(circle, var(--amber-glow), transparent 70%);
-            bottom: -140px;
-            right: -100px;
-            opacity: 0.65;
-            animation-delay: -6s;
-        }
-        .orb-3 {
-            width: 320px;
-            height: 320px;
-            background: radial-gradient(circle, rgba(168, 85, 247, 0.18), transparent 70%);
-            top: 40%;
-            left: 55%;
-            transform: translate(-50%, -50%);
-            opacity: 0.4;
-            animation-delay: -10s;
-        }
-
-        @keyframes float {
-            0% { transform: translate(0, 0) scale(1); }
-            100% { transform: translate(45px, 30px) scale(1.08); }
+        .spatial-backdrop::after {
+            content: '';
+            position: absolute;
+            inset: -10% -10% auto -10%;
+            height: 60vh;
+            background:
+                radial-gradient(ellipse 46% 52% at 50% 24%, rgba(244, 63, 94, 0.14), transparent 72%),
+                radial-gradient(ellipse 38% 44% at 76% 20%, rgba(245, 158, 11, 0.1), transparent 76%);
+            filter: blur(28px);
         }
 
         /* Container & Glass Card */
@@ -87,16 +75,23 @@
             position: relative;
             z-index: 10;
             width: 100%;
-            max-width: 560px;
+            max-width: 540px;
             background: var(--card-bg);
-            backdrop-filter: blur(32px);
-            -webkit-backdrop-filter: blur(32px);
+            backdrop-filter: blur(28px) saturate(140%);
+            -webkit-backdrop-filter: blur(28px) saturate(140%);
             border: 1px solid var(--card-border);
-            border-radius: 1.75rem;
-            padding: 2.75rem 2.25rem;
-            box-shadow: 0 0 80px rgba(244, 63, 94, 0.12), 0 35px 70px -15px rgba(0, 0, 0, 0.7);
+            border-radius: 1.5rem;
+            padding: 2.5rem 2.25rem;
+            box-shadow:
+                0 32px 84px -22px rgba(0, 0, 0, 0.8),
+                inset 0 1px 0 rgba(255, 255, 255, 0.07);
             text-align: center;
-            animation: card-appear 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: card-appear 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .deactivated-card, .status-dot, .icon-glow-ring {
+                animation: none !important;
+            }
         }
 
         @keyframes card-appear {
@@ -176,17 +171,20 @@
 
         /* Typography */
         h1 {
-            font-size: 1.85rem;
-            font-weight: 800;
-            letter-spacing: -0.02em;
+            font-size: clamp(1.95rem, 4vw, 2.55rem);
+            font-weight: 200;
+            letter-spacing: -0.03em;
+            line-height: 1.08;
             margin-bottom: 0.75rem;
             color: #ffffff;
         }
         .lead-text {
-            font-size: 0.98rem;
-            line-height: 1.6;
+            font-size: 0.94rem;
+            line-height: 1.55;
             color: var(--text-muted);
-            margin-bottom: 1.75rem;
+            margin-bottom: 1.65rem;
+            max-width: 36ch;
+            margin-inline: auto;
         }
         .highlight-notice {
             color: #f1f5f9;
@@ -492,10 +490,8 @@
         </div>
     @endif
 
-    <!-- Ambient glowing backdrops -->
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
+    <!-- Architectural spatial backdrop -->
+    <div class="spatial-backdrop" aria-hidden="true"></div>
 
     <main class="deactivated-card">
         <div style="margin-bottom: 1.5rem; display: flex; justify-content: center;">
@@ -521,7 +517,7 @@
         <h1>Account Deactivated</h1>
 
         <p class="lead-text">
-            Your account has been deactivated and your access to the <strong class="highlight-notice">Kamkaj</strong> panel has been revoked. If you want to continue having access, please contact the system administration personnel <strong class="highlight-notice">Mr. Sumin Shrestha</strong>.
+            Panel access paused. Coordinate reactivation with <strong class="highlight-notice">Mr. Sumin Shrestha</strong> below.
         </p>
 
         @if(session('still_inactive'))
