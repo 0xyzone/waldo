@@ -85,6 +85,14 @@
             display: block;
         }
 
+        .waldo-w-ghost {
+            fill: none;
+            stroke-width: 160;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            opacity: 0.16;
+        }
+
         .waldo-w-stroke {
             fill: none;
             stroke-width: 160;
@@ -92,10 +100,11 @@
             stroke-linejoin: round;
             stroke-dasharray: 1;
             stroke-dashoffset: 1;
-            animation-name: waldo-w-draw;
-            animation-duration: 0.36s;
-            animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-            animation-fill-mode: forwards;
+            opacity: 0;
+            animation-name: waldo-w-trace;
+            animation-duration: 6.8s;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+            animation-iteration-count: infinite;
         }
 
         .waldo-w-s1 { animation-delay: 0s; }
@@ -115,12 +124,30 @@
         .waldo-w-f3 { animation-delay: 1.39s; }
         .waldo-w-f4 { animation-delay: 1.66s; }
 
-        @keyframes waldo-w-draw {
-            from {
+        @keyframes waldo-w-trace {
+            0% {
                 stroke-dashoffset: 1;
+                opacity: 0;
             }
-            to {
+            0.5% {
+                stroke-dashoffset: 0.98;
+                opacity: 1;
+            }
+            7.5% {
                 stroke-dashoffset: 0;
+                opacity: 1;
+            }
+            84% {
+                stroke-dashoffset: 0;
+                opacity: 1;
+            }
+            91.5% {
+                stroke-dashoffset: -1;
+                opacity: 1;
+            }
+            92.5%, 100% {
+                stroke-dashoffset: -1;
+                opacity: 0;
             }
         }
 
@@ -215,6 +242,7 @@
         @media (prefers-reduced-motion: reduce) {
             .waldo-w-stroke {
                 stroke-dashoffset: 0 !important;
+                opacity: 1 !important;
                 animation: none !important;
             }
             .waldo-w-fold {
@@ -226,6 +254,7 @@
         @media print {
             .waldo-w-stroke {
                 stroke-dashoffset: 0 !important;
+                opacity: 1 !important;
                 animation: none !important;
             }
             .waldo-w-fold {
@@ -272,6 +301,14 @@
                     </linearGradient>
                 @endif
             </defs>
+
+            {{-- Subtle ghost track so the emblem stays anchored between periodic redraw sweeps --}}
+            <g aria-hidden="true">
+                <path class="waldo-w-ghost" d="M 110 114 Q 235 290 295 523" stroke="url(#waldo-w-grad-a-{{ $uid }})" />
+                <path class="waldo-w-ghost" d="M 295 523 Q 355 290 480 114" stroke="url(#waldo-w-grad-b-{{ $uid }})" />
+                <path class="waldo-w-ghost" d="M 480 114 Q 605 290 665 523" stroke="url(#waldo-w-grad-a-{{ $uid }})" />
+                <path class="waldo-w-ghost" d="M 665 523 Q 725 290 850 114" stroke="url(#waldo-w-grad-b-{{ $uid }})" />
+            </g>
 
             {{-- Exact 4-ribbon folded W traced from public/img/logo.png & logo-http.png --}}
             <g class="waldo-w-fold waldo-w-f1">

@@ -1051,8 +1051,8 @@
 ### 105. Guest Authentication Redirect Fix for Non-Panel Web Routes (v2.22.2)
 - **Fix (`bootstrap/app.php`)**: Added `$middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('api/*') ? null : route('filament.kamkaj.auth.login'))` so Laravel's `auth` middleware redirects unauthenticated web requests (e.g., `/letters/generate`, print controllers, push endpoints) to `/kamkaj/login` instead of failing on a missing `login` named route.
 
-### 106. Animated Folded-W Logo & Unified Brand Lockup (v2.23.0)
-- **Component (`resources/views/components/animated-logo.blade.php`)**: Faithful vector trace of the 4-ribbon folded `W` from `public/img/logo.png` (warm coral-orange-gold) and `public/img/logo-http.png` (cyan-sky-cobalt when `FaviconHelper::isLocal()`), using unique per-instance `<defs>` IDs, sequential 4-stroke SVG draw-in (`pathLength="1"`), continuous staggered ribbon pulse loop, and self-contained scoped CSS for dark/light/auto polarity.
+### 106. Animated Folded-W Logo & Unified Brand Lockup (v2.23.0 - v2.23.1)
+- **Component (`resources/views/components/animated-logo.blade.php`)**: Faithful vector trace of the 4-ribbon folded `W` from `public/img/logo.png` (warm coral-orange-gold) and `public/img/logo-http.png` (cyan-sky-cobalt when `FaviconHelper::isLocal()`), using unique per-instance `<defs>` IDs, periodic `6.8s` sequential 4-stroke draw-in/sweep-out replay (`waldo-w-trace`) over a `16%` ghost silhouette under-track, continuous staggered ribbon pulse (`waldo-w-pulse`), and self-contained scoped CSS for dark/light/auto polarity.
 - **App-Wide Integration**: Wired into `KamkajPanelProvider::brandLogo()` (sidebar, topbar, login, custom pages) plus `welcome` (nav & footer), `letters/layout`, `employees/ssid-list`, `salary-calculator/index`, `reports/departments-view`, `docs/api-docs`, `auth/deactivated`, and `errors/layout`.
 
 

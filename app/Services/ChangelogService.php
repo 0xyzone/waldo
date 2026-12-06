@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.23.0';
+    public const CURRENT_VERSION = '2.23.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.23.1',
+                'date' => '2026-12-06',
+                'title' => 'Periodic Replay Animation on Folded-W Brand Logo',
+                'type' => 'micro',
+                'badge' => 'Polish',
+                'badge_color' => 'info',
+                'description' => 'Updated the `<x-animated-logo />` keyframes so the sequential 4-ribbon W trace animation replays smoothly every ~6.8 seconds after resting cleanly with the ambient pulse.',
+                'highlights' => [
+                    'Periodic Stroke Redraw (`resources/views/components/animated-logo.blade.php`): Replaced one-shot load-only draw-in with a smooth `6.8s` infinite `waldo-w-trace` cycle (~5.2s full display + ambient pulse, sequential forward sweep-out, and sequential redraw) over a faint `16%` ghost silhouette track so the emblem stays anchored without blinking.',
+                ],
+            ],
             [
                 'version' => '2.23.0',
                 'date' => '2026-12-06',

@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.23.1] - 2026-12-06
+
+### Changed
+- **Periodic W Logo Redraw Animation (`<x-animated-logo />`)**:
+  - Updated [animated-logo.blade.php](resources/views/components/animated-logo.blade.php) with a continuous `6.8s` `waldo-w-trace` cycle (sequential 4-stroke draw-in, ~5.2s resting display with staggered ribbon pulse, sequential forward sweep-out, and automatic replay) backed by a subtle `16%` ghost under-track so the folded `W` never flashes blank between cycles.
+
 ## [2.23.0] - 2026-12-06
 
 ### Added & Changed
