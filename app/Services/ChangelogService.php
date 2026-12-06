@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.29.0';
+    public const CURRENT_VERSION = '2.29.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.29.1',
+                'date' => '2026-12-07',
+                'title' => 'Restore Missing Imports in EmployeesTable',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Restored `DatePicker`, `EmployeeContract`, and `User` imports in `EmployeesTable.php` used by the join date filter and bulk contract actions.',
+                'highlights' => [
+                    'Import Fix (`EmployeesTable.php`): Restored `DatePicker`, `EmployeeContract`, and `User` imports.',
+                ],
+            ],
             [
                 'version' => '2.29.0',
                 'date' => '2026-12-07',
