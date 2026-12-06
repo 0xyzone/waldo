@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.30.3';
+    public const CURRENT_VERSION = '2.30.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.30.4',
+                'date' => '2026-12-07',
+                'title' => 'Frosted Glass Modals, Slideover Z-Index Fix & Thin Outfit Modal Headings',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Fixed the standalone page navbar overlapping Filament slideover modals (`z-30` vs `z-40`), applied frosted glass + gigantic thin `Outfit` headings across all Filament Kamkaj modals/slideovers, and matched `employee-slideover-view.blade.php` to the same frosted thin typography.',
+                'highlights' => [
+                    'Modal Stacking Fix (`employee-profile-page.blade.php`): Lowered fixed header to `z-30` so Filament slideover headers and close buttons sit cleanly above the navbar.',
+                    'Frosted Glass & Thin Display Modals (`theme.css`, `employee-slideover-view.blade.php`): Added `backdrop-filter: blur(26px)` translucent glass surfaces, hairline borders, and thin `Outfit` `.fi-modal-heading` typography across all Filament modals and the Employee slideover.',
+                ],
+            ],
             [
                 'version' => '2.30.3',
                 'date' => '2026-12-07',

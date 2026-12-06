@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.30.4] - 2026-12-07
+
+### Fixed & Changed
+- **Frosted Glass Modals & Slideover Z-Index (`theme.css`, `employee-profile-page.blade.php`, `employee-slideover-view.blade.php`)**:
+  - Lowered the standalone Employee Profile fixed `<header>` from `z-50` to `z-30` so Filament slideover headers and close buttons are never clipped behind the navbar.
+  - Added frosted glass surfaces (`backdrop-filter: blur(26px)`), hairline borders, and thin `Outfit` display headings (`.fi-modal-heading`) across all Filament Kamkaj modals and slideovers.
+  - Updated `employee-slideover-view.blade.php` with translucent frosted cards and thin `Outfit` display metrics.
+
 ## [2.30.3] - 2026-12-07
 
 ### Changed

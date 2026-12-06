@@ -77,8 +77,8 @@
             }
         }"
     >
-        {{-- Minimalistic Identity Header --}}
-        <div class="rounded-2xl border border-gray-200/80 bg-gray-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+        {{-- Minimalistic Frosted Identity Header --}}
+        <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                     <button
@@ -119,16 +119,17 @@
             </div>
 
             <div class="mt-3">
-                <h2 class="text-xl font-semibold tracking-tight text-gray-950 dark:text-white">
+                <h2 style="font-family: 'Outfit', system-ui, sans-serif; font-weight: 200; font-size: clamp(1.9rem, 3.8vw, 2.85rem); line-height: 0.98; letter-spacing: -0.04em;"
+                    class="text-gray-950 dark:text-white">
                     {{ $record->name }}
                 </h2>
-                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                <p class="mt-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
                     {{ $record->department?->name ?? 'Unassigned Dept' }}
                     @if ($record->designation?->name)
-                        · {{ $record->designation->name }}
+                        / {{ $record->designation->name }}
                     @endif
                     @if ($record->shift)
-                        · {{ $record->shift }} Shift
+                        / {{ $record->shift }} Shift
                     @endif
                 </p>
             </div>
@@ -156,25 +157,25 @@
 
         {{-- Compact 4-Metric Summary --}}
         <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div class="rounded-xl border border-gray-200/80 bg-white p-3 dark:border-white/10 dark:bg-white/[0.03]">
-                <div class="text-[11px] text-gray-500 dark:text-gray-400">Tenure</div>
-                <div class="mt-0.5 font-semibold">{{ $tenureText ?? '—' }}</div>
-                <div class="text-[11px] text-gray-400">{{ $record->join_date_formatted ?: 'No join date' }}</div>
+            <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-3.5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
+                <div class="font-mono text-[10px] uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400">Tenure</div>
+                <div class="mt-1.5 text-2xl font-extralight tracking-tight" style="font-family: 'Outfit', system-ui, sans-serif;">{{ $tenureText ?? '—' }}</div>
+                <div class="mt-0.5 text-[11px] text-gray-400">{{ $record->join_date_formatted ?: 'No join date' }}</div>
             </div>
-            <div class="rounded-xl border border-gray-200/80 bg-white p-3 dark:border-white/10 dark:bg-white/[0.03]">
-                <div class="text-[11px] text-gray-500 dark:text-gray-400">Tips &amp; Points</div>
-                <div class="mt-0.5 font-semibold">₹{{ $tipsDisplay }}</div>
-                <div class="text-[11px] text-gray-400">Pt {{ $record->point_value ?? 1 }} · {{ $record->tips_status ?: 'Hold' }}</div>
+            <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-3.5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
+                <div class="font-mono text-[10px] uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400">Tips &amp; Points</div>
+                <div class="mt-1.5 text-2xl font-extralight tracking-tight" style="font-family: 'Outfit', system-ui, sans-serif;">₹{{ $tipsDisplay }}</div>
+                <div class="mt-0.5 text-[11px] text-gray-400">Pt {{ $record->point_value ?? 1 }} · {{ $record->tips_status ?: 'Hold' }}</div>
             </div>
-            <div class="rounded-xl border border-gray-200/80 bg-white p-3 dark:border-white/10 dark:bg-white/[0.03]">
-                <div class="text-[11px] text-gray-500 dark:text-gray-400">Contract</div>
-                <div class="mt-0.5 font-semibold">{{ $contractStage['label'] ?? 'None' }}</div>
-                <div class="text-[11px] text-gray-400">{{ $currentContract?->end_date ? \Carbon\Carbon::parse($currentContract->end_date)->format('d M, Y') : 'No end date' }}</div>
+            <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-3.5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
+                <div class="font-mono text-[10px] uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400">Contract</div>
+                <div class="mt-1.5 text-2xl font-extralight tracking-tight" style="font-family: 'Outfit', system-ui, sans-serif;">{{ $contractStage['label'] ?? 'None' }}</div>
+                <div class="mt-0.5 text-[11px] text-gray-400">{{ $currentContract?->end_date ? \Carbon\Carbon::parse($currentContract->end_date)->format('d M, Y') : 'No end date' }}</div>
             </div>
-            <div class="rounded-xl border border-gray-200/80 bg-white p-3 dark:border-white/10 dark:bg-white/[0.03]">
-                <div class="text-[11px] text-gray-500 dark:text-gray-400">Shift &amp; Attendance</div>
-                <div class="mt-0.5 font-semibold">{{ $record->shift ?: 'Morning' }}</div>
-                <div class="text-[11px] text-gray-400">{{ ($record->manualAttendance || $record->manualAttendanceStaff) ? 'Manual Attendance' : 'Standard' }}</div>
+            <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-3.5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
+                <div class="font-mono text-[10px] uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400">Shift</div>
+                <div class="mt-1.5 text-2xl font-extralight tracking-tight" style="font-family: 'Outfit', system-ui, sans-serif;">{{ $record->shift ?: 'Morning' }}</div>
+                <div class="mt-0.5 text-[11px] text-gray-400">{{ ($record->manualAttendance || $record->manualAttendanceStaff) ? 'Manual Attendance' : 'Standard' }}</div>
             </div>
         </div>
 

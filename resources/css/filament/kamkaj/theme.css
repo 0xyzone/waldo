@@ -2105,4 +2105,56 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     }
 }
 
+/* ============================================================================
+ * Frosted Glass & Thin Outfit Modals / Slideovers (Kamkaj & Standalone)
+ * ============================================================================ */
+.fi-modal-window {
+    background-color: rgba(255, 255, 255, 0.84) !important;
+    backdrop-filter: blur(26px) saturate(1.15) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(1.15) !important;
+    border: 1px solid rgba(9, 13, 22, 0.1) !important;
+    box-shadow: 0 28px 80px -20px rgba(9, 13, 22, 0.22) !important;
+}
+
+.dark .fi-modal-window {
+    background-color: rgba(10, 13, 20, 0.82) !important;
+    border-color: rgba(248, 250, 252, 0.1) !important;
+    box-shadow: 0 28px 90px -18px rgba(0, 0, 0, 0.65) !important;
+}
+
+.fi-modal-window.fi-modal-slide-over-window {
+    border-radius: 0 !important;
+    border-top: 0 !important;
+    border-bottom: 0 !important;
+    border-right: 0 !important;
+}
+
+.fi-modal-header {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(9, 13, 22, 0.08) !important;
+    padding-top: 1.35rem !important;
+    padding-bottom: 1.25rem !important;
+}
+
+.dark .fi-modal-header {
+    border-bottom-color: rgba(248, 250, 252, 0.08) !important;
+}
+
+.fi-modal-heading {
+    font-family: "Outfit", var(--font-sans) !important;
+    font-weight: 200 !important;
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem) !important;
+    line-height: 1.06 !important;
+    letter-spacing: -0.035em !important;
+}
+
+.fi-modal-footer {
+    background: transparent !important;
+    border-top: 1px solid rgba(9, 13, 22, 0.08) !important;
+}
+
+.dark .fi-modal-footer {
+    border-top-color: rgba(248, 250, 252, 0.08) !important;
+}
+
 

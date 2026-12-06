@@ -291,7 +291,7 @@
     </div>
 
     {{-- Homepage-Style Fixed Full-Width Hairline Navigation Bar --}}
-    <header class="fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-colors"
+    <header class="fixed inset-x-0 top-0 z-30 border-b backdrop-blur-xl transition-colors"
             style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
         <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4 lg:px-12">
             <div class="flex items-center gap-3 sm:gap-5">
