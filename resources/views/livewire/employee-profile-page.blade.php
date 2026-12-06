@@ -58,9 +58,9 @@
         [
             'key' => 'contract',
             'index' => '01',
-            'title' => 'Contract & Lifecycle',
+            'title' => 'Contract',
             'caption' => ($contractStage['label'] ?? 'No Contract') . ' · ' . $record->contracts->count() . ' ' . \Illuminate\Support\Str::plural('record', $record->contracts->count()),
-            'tag' => 'Agreements',
+            'tag' => 'Contract',
         ],
     ];
     if ($record->promotions->isNotEmpty()) {
@@ -68,8 +68,8 @@
             'key' => 'promotions',
             'index' => str_pad((string) (count($dossierTabs) + 1), 2, '0', STR_PAD_LEFT),
             'title' => 'Promotions',
-            'caption' => $record->promotions->count() . ' career progression ' . \Illuminate\Support\Str::plural('entry', $record->promotions->count()),
-            'tag' => 'Growth',
+            'caption' => $record->promotions->count() . ' role ' . \Illuminate\Support\Str::plural('change', $record->promotions->count()),
+            'tag' => 'Role',
         ];
     }
     if ($hasTransfers) {
@@ -78,8 +78,8 @@
             'key' => 'transfers',
             'index' => str_pad((string) (count($dossierTabs) + 1), 2, '0', STR_PAD_LEFT),
             'title' => 'Transfers',
-            'caption' => $totalTransfers . ' department ' . \Illuminate\Support\Str::plural('movement', $totalTransfers),
-            'tag' => 'Mobility',
+            'caption' => $totalTransfers . ' department ' . \Illuminate\Support\Str::plural('move', $totalTransfers),
+            'tag' => 'Team',
         ];
     }
     if ($record->suspensions->isNotEmpty()) {
@@ -87,8 +87,8 @@
             'key' => 'suspensions',
             'index' => str_pad((string) (count($dossierTabs) + 1), 2, '0', STR_PAD_LEFT),
             'title' => 'Suspensions',
-            'caption' => $record->suspensions->count() . ' disciplinary ' . \Illuminate\Support\Str::plural('record', $record->suspensions->count()),
-            'tag' => 'Compliance',
+            'caption' => $record->suspensions->count() . ' suspension ' . \Illuminate\Support\Str::plural('record', $record->suspensions->count()),
+            'tag' => 'Status',
         ];
     }
     if ($hasNameTagRecords || $hasAdjustments) {
@@ -96,19 +96,26 @@
             'key' => 'records',
             'index' => str_pad((string) (count($dossierTabs) + 1), 2, '0', STR_PAD_LEFT),
             'title' => 'Nametags & Adjustments',
-            'caption' => 'Equipment issues, returns, fines & payroll adjustments.',
-            'tag' => 'Operations',
+            'caption' => 'Issued nametags, fines, and pay adjustments.',
+            'tag' => 'Other',
         ];
     }
     if ($hasSeparation) {
         $dossierTabs[] = [
             'key' => 'separation',
             'index' => str_pad((string) (count($dossierTabs) + 1), 2, '0', STR_PAD_LEFT),
-            'title' => 'Separation',
-            'caption' => 'Resignation / termination dates and letter release status.',
+            'title' => 'Resignation / Exit',
+            'caption' => 'Exit dates and letter status.',
             'tag' => 'Exit',
         ];
     }
+
+    $canOnboard = $this->onboardAction->isVisible();
+    $canSuspend = $this->suspendAction->isVisible();
+    $canTerminate = $this->terminateAction->isVisible();
+    $canMarkManager = $this->markManagerAction->isVisible();
+    $canRemoveManager = $this->removeManagerAction->isVisible();
+    $hasLifecycleActions = $canOnboard || $canSuspend || $canTerminate || $canMarkManager || $canRemoveManager;
 @endphp
 
 <div
@@ -234,6 +241,47 @@
         .wk-pillar-row[data-active="true"] {
             border-color: var(--wk-accent);
         }
+
+        .wk-menu-item {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            gap: 0.65rem;
+            border-radius: 0.75rem;
+            padding: 0.55rem 0.75rem;
+            font-size: 0.8125rem;
+            font-weight: 400;
+            color: var(--wk-ink);
+            text-align: left;
+            transition: background-color 0.16s ease, color 0.16s ease;
+        }
+
+        .wk-menu-item:hover {
+            background-color: color-mix(in srgb, var(--wk-accent) 12%, transparent);
+            color: var(--wk-accent);
+        }
+
+        .wk-menu-item--warn {
+            color: #d97706;
+        }
+        html.dark .wk-menu-item--warn {
+            color: #fbbf24;
+        }
+        .wk-menu-item--warn:hover {
+            background-color: rgba(245, 158, 11, 0.12);
+            color: #f59e0b;
+        }
+
+        .wk-menu-item--danger {
+            color: #e11d48;
+        }
+        html.dark .wk-menu-item--danger {
+            color: #fb7185;
+        }
+        .wk-menu-item--danger:hover {
+            background-color: rgba(244, 63, 94, 0.12);
+            color: #f43f5e;
+        }
     </style>
 
     {{-- Fixed Spatial Architectural Backdrop + Live Scroll-Reactive 3D Waldo "W" Sculpture --}}
@@ -260,49 +308,78 @@
 
             <nav class="hidden items-center gap-8 lg:flex" aria-label="Employee profile sections">
                 <a href="#top" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">Overview</a>
-                <a href="#telemetry" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">Telemetry</a>
-                <a href="#dossier" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">Dossier</a>
+                <a href="#details" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">Details</a>
+                <a href="#history" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">History</a>
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-2.5">
-                <div class="relative" x-data="{ openMenu: false }">
-                    <button
-                        type="button"
-                        @click="openMenu = !openMenu"
-                        @click.outside="openMenu = false"
-                        class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium tracking-wide transition hover:opacity-85"
-                        style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
-                    >
-                        <span>Actions</span>
-                        <span class="text-[10px]" aria-hidden="true">▾</span>
-                    </button>
+                @if ($hasLifecycleActions)
+                    <div class="relative" x-data="{ openMenu: false }">
+                        <button
+                            type="button"
+                            @click="openMenu = !openMenu"
+                            @click.outside="openMenu = false"
+                            class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium tracking-wide transition hover:opacity-85"
+                            style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
+                        >
+                            <span>Actions</span>
+                            <span class="text-[10px]" aria-hidden="true">▾</span>
+                        </button>
 
-                    <div
-                        x-show="openMenu"
-                        x-transition.opacity.duration.150ms
-                        x-cloak
-                        class="absolute right-0 mt-2 flex w-56 flex-col gap-1.5 rounded-2xl border p-2.5 shadow-2xl backdrop-blur-xl"
-                        style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-surface-solid) 94%, transparent);"
-                    >
-                        <div @click="openMenu = false">{{ $this->editAction }}</div>
-                        <div @click="openMenu = false">{{ $this->contractStatusAction }}</div>
-                        @if ($this->onboardAction->isVisible())
-                            <div @click="openMenu = false">{{ $this->onboardAction }}</div>
-                        @endif
-                        @if ($this->suspendAction->isVisible())
-                            <div @click="openMenu = false">{{ $this->suspendAction }}</div>
-                        @endif
-                        @if ($this->terminateAction->isVisible())
-                            <div @click="openMenu = false">{{ $this->terminateAction }}</div>
-                        @endif
-                        @if ($this->markManagerAction->isVisible())
-                            <div @click="openMenu = false">{{ $this->markManagerAction }}</div>
-                        @endif
-                        @if ($this->removeManagerAction->isVisible())
-                            <div @click="openMenu = false">{{ $this->removeManagerAction }}</div>
-                        @endif
+                        <div
+                            x-show="openMenu"
+                            x-transition.opacity.duration.150ms
+                            x-cloak
+                            class="absolute right-0 mt-2 flex w-52 flex-col gap-0.5 rounded-2xl border p-1.5 shadow-2xl backdrop-blur-xl"
+                            style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-surface-solid) 95%, transparent);"
+                        >
+                            @if ($canOnboard)
+                                <button type="button" wire:click="mountAction('onboard')" @click="openMenu = false" class="wk-menu-item">
+                                    <svg class="h-4 w-4 shrink-0 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span>Onboard Employee</span>
+                                </button>
+                            @endif
+
+                            @if ($canMarkManager)
+                                <button type="button" wire:click="mountAction('markManager')" @click="openMenu = false" class="wk-menu-item">
+                                    <svg class="h-4 w-4 shrink-0 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+                                    </svg>
+                                    <span>Mark as Manager</span>
+                                </button>
+                            @endif
+
+                            @if ($canRemoveManager)
+                                <button type="button" wire:click="mountAction('removeManager')" @click="openMenu = false" class="wk-menu-item">
+                                    <svg class="h-4 w-4 shrink-0 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                                    </svg>
+                                    <span>Remove Manager</span>
+                                </button>
+                            @endif
+
+                            @if ($canSuspend)
+                                <button type="button" wire:click="mountAction('suspend')" @click="openMenu = false" class="wk-menu-item wk-menu-item--warn">
+                                    <svg class="h-4 w-4 shrink-0 opacity-85" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                                    </svg>
+                                    <span>Suspend Employee</span>
+                                </button>
+                            @endif
+
+                            @if ($canTerminate)
+                                <button type="button" wire:click="mountAction('terminate')" @click="openMenu = false" class="wk-menu-item wk-menu-item--danger">
+                                    <svg class="h-4 w-4 shrink-0 opacity-85" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M22 10.5h-6m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
+                                    </svg>
+                                    <span>Terminate Employee</span>
+                                </button>
+                            @endif
+                        </div>
                     </div>
-                </div>
+                @endif
 
                 <button
                     id="ep-theme-toggle"
@@ -323,7 +400,7 @@
         <div id="ep-scroll-line" class="h-[2px] w-full origin-left scale-x-0" style="background: linear-gradient(90deg, var(--wk-accent), var(--wk-accent-lt));"></div>
     </header>
 
-    <main id="top" class="relative z-10">
+    <main id="top" class="relative z-10 scroll-mt-24">
         {{-- HERO: 3D W + GIGANTIC THIN EMPLOYEE IDENTITY --}}
         <section class="relative pb-10 pt-28 sm:pb-14 sm:pt-32">
             <div class="wk-hero-scrim pointer-events-none absolute inset-0 z-0"></div>
@@ -410,11 +487,11 @@
                         </button>
 
                         <a
-                            href="#dossier"
+                            href="#history"
                             class="inline-flex items-center gap-2 rounded-full border px-6 py-3.5 text-sm font-light transition hover:opacity-80"
                             style="border-color: var(--wk-hairline); color: var(--wk-ink-soft);"
                         >
-                            <span>Explore Dossier</span>
+                            <span>Work History</span>
                             <span aria-hidden="true">↓</span>
                         </a>
                     </div>
@@ -461,13 +538,13 @@
             </div>
         </section>
 
-        {{-- TELEMETRY & CORE BENTO GRID --}}
-        <section id="telemetry" class="relative py-10 sm:py-14">
+        {{-- DETAILS & CORE BENTO GRID --}}
+        <section id="details" class="relative scroll-mt-24 py-10 sm:scroll-mt-28 sm:py-14">
             <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
                 <div class="mb-10 flex flex-wrap items-end justify-between gap-4" data-scroll-item>
                     <div>
-                        <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent);">01 / Telemetry &amp; Profile</p>
-                        <h2 class="wk-section-title mt-2">Core Metrics.</h2>
+                        <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent);">01 / Overview</p>
+                        <h2 class="wk-section-title mt-2">Key Details.</h2>
                     </div>
                     @if ($missingFields->isNotEmpty())
                         <span class="font-mono-tech rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-600 dark:text-amber-300" title="Missing: {{ $missingFields->implode(', ') }}">
@@ -568,8 +645,8 @@
                     <div class="wk-bento-card rounded-[26px] p-6 sm:p-8 lg:col-span-6" data-scroll-item>
                         <div class="flex items-center justify-between border-b pb-4" style="border-color: var(--wk-hairline);">
                             <div>
-                                <div class="font-mono-tech text-[11px] uppercase tracking-[0.16em]" style="color: var(--wk-accent);">Compliance</div>
-                                <h3 class="font-thin-display mt-1 text-2xl font-extralight tracking-tight">Legal ID &amp; HRMS</h3>
+                                <div class="font-mono-tech text-[11px] uppercase tracking-[0.16em]" style="color: var(--wk-accent);">ID &amp; Login</div>
+                                <h3 class="font-thin-display mt-1 text-2xl font-extralight tracking-tight">Citizenship &amp; HRMS</h3>
                             </div>
                             <span class="font-mono-tech text-xs" style="color: var(--wk-ink-soft);">{{ $record->citizenship_issue_place ?: 'Nepal' }}</span>
                         </div>
@@ -634,12 +711,12 @@
             </div>
         </section>
 
-        {{-- INTERACTIVE DOSSIER EXPLORER (MATCHING HOMEPAGE #ARCHITECTURE STAGE) --}}
-        <section id="dossier" class="relative py-10 sm:py-14 pb-20 sm:pb-24">
+        {{-- INTERACTIVE WORK HISTORY EXPLORER --}}
+        <section id="history" class="relative scroll-mt-24 py-10 pb-20 sm:scroll-mt-28 sm:py-14 sm:pb-24">
             <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
                 <div class="mb-10" data-scroll-item>
-                    <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent);">02 / Interactive Dossier</p>
-                    <h2 class="wk-section-title mt-2">Records &amp; History.</h2>
+                    <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent);">02 / History</p>
+                    <h2 class="wk-section-title mt-2">Work History.</h2>
                 </div>
 
                 <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">

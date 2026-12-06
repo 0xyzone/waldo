@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.30.2';
+    public const CURRENT_VERSION = '2.30.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.30.3',
+                'date' => '2026-12-07',
+                'title' => 'Theme-Matched Actions Dropdown, Plain-English Labels & Section Scroll Offset',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Replaced raw Filament pill buttons inside the `Actions` dropdown with minimal environment-aware menu rows, simplified section copy into plain English, and added `scroll-mt-24`/`scroll-mt-28` so anchor navigation stops cleanly below the fixed header.',
+                'highlights' => [
+                    'Minimal Actions Menu (`employee-profile-page.blade.php`): Styled `Onboard`, `Mark/Remove Manager`, `Suspend`, and `Terminate` as clean minimal rows with environment-aware accent hover and muted amber/rose status tints.',
+                    'Plain-English Copy & Scroll Stop Points: Simplified labels (`Key Details.`, `Work History.`, `ID & Login`) and added `scroll-mt-24 sm:scroll-mt-28` on `#top`, `#details`, and `#history`.',
+                ],
+            ],
             [
                 'version' => '2.30.2',
                 'date' => '2026-12-07',

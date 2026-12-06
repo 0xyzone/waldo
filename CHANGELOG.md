@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.30.3] - 2026-12-07
+
+### Changed
+- **Actions Dropdown, Plain-English Copy & Scroll Offsets (`employee-profile-page.blade.php`)**:
+  - Replaced raw colored Filament pills inside `Actions ▾` with minimal Obsidian/Porcelain menu rows featuring environment-aware `--wk-accent` hover and subtle amber/rose tints on `Suspend` / `Terminate`.
+  - Simplified headings and navigation labels to plain English (`Overview`, `Details`, `History`, `Key Details.`, `Work History.`, `ID & Login`).
+  - Added `scroll-mt-24 sm:scroll-mt-28` on `#top`, `#details`, and `#history` so anchor links stop cleanly below the fixed top bar.
+
 ## [2.30.2] - 2026-12-07
 
 ### Changed
