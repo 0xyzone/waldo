@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.31.1';
+    public const CURRENT_VERSION = '2.31.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.31.2',
+                'date' => '2026-12-07',
+                'title' => 'Cleaner & Stronger Employee Hero Card',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Removed the redundant 4-item quick-copy strip from the Employee hero sections (now covered by the Serial Copy Kit) and boosted the hero card’s accent border, dual radial glow, and gigantic thin `Outfit` scale.',
+                'highlights' => [
+                    'Hero Cleanup (`employee-slideover-view.blade.php`, `employee-profile-page.blade.php`): Removed the duplicate quick-copy strip from the hero.',
+                    'Hero Visual Presence (`employee-slideover-view.blade.php`): Added environment-aware accent border, dual radial glow, and larger `Outfit` name sizing.',
+                ],
+            ],
             [
                 'version' => '2.31.1',
                 'date' => '2026-12-07',

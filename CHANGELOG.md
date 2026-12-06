@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.31.2] - 2026-12-07
+
+### Changed
+- **Employee Hero Cleanup & Visual Presence (`employee-slideover-view.blade.php`, `employee-profile-page.blade.php`)**:
+  - Removed the redundant 4-button quick-copy strip from both hero sections (now handled cleanly by the Serial Copy Kit).
+  - Boosted the slideover hero card with an environment-aware accent border, dual radial glow, larger `Outfit` name scale, and higher-contrast role eyebrow.
+
 ## [2.31.1] - 2026-12-07
 
 ### Changed

@@ -69,7 +69,8 @@
         $nameGradient = $isLocal
             ? 'linear-gradient(125deg, #60a5fa 0%, #38bdf8 48%, #93c5fd 100%)'
             : 'linear-gradient(125deg, #fb923c 0%, #f97316 48%, #fcd34d 100%)';
-        $heroGlow = $isLocal ? 'rgba(56, 189, 248, 0.16)' : 'rgba(249, 115, 22, 0.16)';
+        $heroGlow = $isLocal ? 'rgba(56, 189, 248, 0.28)' : 'rgba(249, 115, 22, 0.28)';
+        $heroBorder = $isLocal ? 'border-sky-500/25 dark:border-sky-400/25' : 'border-orange-500/25 dark:border-orange-400/25';
     @endphp
 
     <div
@@ -86,9 +87,10 @@
             }
         }"
     >
-        {{-- Minimalistic Frosted Identity Header --}}
-        <div class="relative overflow-hidden rounded-2xl border border-gray-200/70 bg-white/55 p-5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
-            <div class="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full blur-3xl" style="background: radial-gradient(circle, {{ $heroGlow }}, transparent 70%);"></div>
+        {{-- Prominent Frosted Identity Hero --}}
+        <div class="relative overflow-hidden rounded-2xl border {{ $heroBorder }} bg-white/70 p-6 shadow-lg backdrop-blur-xl dark:bg-white/[0.06]">
+            <div class="pointer-events-none absolute -right-14 -top-14 h-56 w-56 rounded-full blur-3xl" style="background: radial-gradient(circle, {{ $heroGlow }}, transparent 68%);"></div>
+            <div class="pointer-events-none absolute -bottom-16 -left-16 h-44 w-44 rounded-full blur-3xl opacity-60" style="background: radial-gradient(circle, {{ $heroGlow }}, transparent 72%);"></div>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                     <button
@@ -128,12 +130,12 @@
                 </a>
             </div>
 
-            <div class="relative mt-3">
-                <h2 style="font-family: 'Outfit', system-ui, sans-serif; font-weight: 200; font-size: clamp(2rem, 4vw, 3.1rem); line-height: 0.96; letter-spacing: -0.04em;"
+            <div class="relative mt-4">
+                <h2 style="font-family: 'Outfit', system-ui, sans-serif; font-weight: 200; font-size: clamp(2.35rem, 4.6vw, 3.65rem); line-height: 0.94; letter-spacing: -0.045em;"
                     class="text-gray-950 transition-transform duration-500 dark:text-white">
                     <span>{{ $nameLead }}</span>@if ($nameLast !== '') <span style="background: {{ $nameGradient }}; -webkit-background-clip: text; background-clip: text; color: transparent;">{{ $nameLast }}</span>@endif
                 </h2>
-                <p class="mt-2 font-mono text-[11px] uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
+                <p class="mt-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-gray-600 dark:text-gray-300">
                     {{ $record->department?->name ?? 'Unassigned Dept' }}
                     @if ($record->designation?->name)
                         / {{ $record->designation->name }}
@@ -142,26 +144,6 @@
                         / {{ $record->shift }} Shift
                     @endif
                 </p>
-            </div>
-
-            {{-- Compact Quick-Copy Row --}}
-            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <button type="button" @click="copyValue('phone', @js($record->contact_number))" class="flex items-center justify-between rounded-xl border border-gray-200/80 bg-white px-3 py-2 text-left text-xs hover:border-primary-500 dark:border-white/10 dark:bg-white/[0.03]">
-                    <span class="truncate font-mono">{{ $record->contact_number ?: 'No phone' }}</span>
-                    <span class="ml-2 shrink-0 text-[10px] uppercase text-gray-400" x-text="copiedKey === 'phone' ? 'Copied' : 'Phone'"></span>
-                </button>
-                <button type="button" @click="copyValue('email', @js($record->email))" class="flex items-center justify-between rounded-xl border border-gray-200/80 bg-white px-3 py-2 text-left text-xs hover:border-primary-500 dark:border-white/10 dark:bg-white/[0.03]">
-                    <span class="truncate">{{ $record->email ?: 'No email' }}</span>
-                    <span class="ml-2 shrink-0 text-[10px] uppercase text-gray-400" x-text="copiedKey === 'email' ? 'Copied' : 'Email'"></span>
-                </button>
-                <button type="button" @click="copyValue('ssid', @js($record->ssid))" class="flex items-center justify-between rounded-xl border border-gray-200/80 bg-white px-3 py-2 text-left text-xs hover:border-primary-500 dark:border-white/10 dark:bg-white/[0.03]">
-                    <span @class(['truncate font-mono', 'text-rose-500' => blank($record->ssid)])>{{ $record->ssid ?: 'No SSID' }}</span>
-                    <span class="ml-2 shrink-0 text-[10px] uppercase text-gray-400" x-text="copiedKey === 'ssid' ? 'Copied' : 'SSID'"></span>
-                </button>
-                <button type="button" @click="copyValue('cit', @js($record->citizenship_number))" class="flex items-center justify-between rounded-xl border border-gray-200/80 bg-white px-3 py-2 text-left text-xs hover:border-primary-500 dark:border-white/10 dark:bg-white/[0.03]">
-                    <span class="truncate font-mono">{{ $record->citizenship_number ?: 'No citizenship' }}</span>
-                    <span class="ml-2 shrink-0 text-[10px] uppercase text-gray-400" x-text="copiedKey === 'cit' ? 'Copied' : 'ID'"></span>
-                </button>
             </div>
         </div>
 

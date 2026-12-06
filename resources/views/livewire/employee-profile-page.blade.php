@@ -502,45 +502,6 @@
                             <span aria-hidden="true">↓</span>
                         </a>
                     </div>
-
-                    {{-- Interactive Quick-Copy Strip --}}
-                    <div class="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <button type="button" @click="copyValue('phone', @js($record->contact_number))" class="wk-bento-card flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left">
-                            <div class="min-w-0">
-                                <div class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">Contact</div>
-                                <div class="font-mono-tech mt-1 truncate text-xs font-medium">{{ $record->contact_number ?: 'Not provided' }}</div>
-                            </div>
-                            <span class="font-mono-tech shrink-0 text-[10px] uppercase" style="color: var(--wk-accent);" x-text="copiedKey === 'phone' ? 'Copied ✓' : 'Copy'"></span>
-                        </button>
-
-                        <button type="button" @click="copyValue('email', @js($record->email))" class="wk-bento-card flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left">
-                            <div class="min-w-0">
-                                <div class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">Email</div>
-                                <div class="mt-1 truncate text-xs font-medium">{{ $record->email ?: 'Not provided' }}</div>
-                            </div>
-                            <span class="font-mono-tech shrink-0 text-[10px] uppercase" style="color: var(--wk-accent);" x-text="copiedKey === 'email' ? 'Copied ✓' : 'Copy'"></span>
-                        </button>
-
-                        <button type="button" @click="copyValue('ssid', @js($record->ssid))" class="wk-bento-card flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left">
-                            <div class="min-w-0">
-                                <div class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">SSID</div>
-                                <div @class(['font-mono-tech mt-1 truncate text-xs font-medium', 'text-rose-500' => blank($record->ssid)])>{{ $record->ssid ?: 'Not assigned' }}</div>
-                            </div>
-                            @if (filled($record->ssid))
-                                <span class="font-mono-tech shrink-0 text-[10px] uppercase" style="color: var(--wk-accent);" x-text="copiedKey === 'ssid' ? 'Copied ✓' : 'Copy'"></span>
-                            @endif
-                        </button>
-
-                        <button type="button" @click="copyValue('cit', @js($record->citizenship_number))" class="wk-bento-card flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left">
-                            <div class="min-w-0">
-                                <div class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">Citizenship</div>
-                                <div class="font-mono-tech mt-1 truncate text-xs font-medium">{{ $record->citizenship_number ?: 'Not provided' }}</div>
-                            </div>
-                            @if (filled($record->citizenship_number))
-                                <span class="font-mono-tech shrink-0 text-[10px] uppercase" style="color: var(--wk-accent);" x-text="copiedKey === 'cit' ? 'Copied ✓' : 'Copy'"></span>
-                            @endif
-                        </button>
-                    </div>
                 </div>
             </div>
         </section>
