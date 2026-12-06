@@ -88,7 +88,7 @@
         }"
     >
         {{-- Prominent Frosted Identity Hero --}}
-        <div class="relative overflow-hidden rounded-2xl border {{ $heroBorder }} bg-white/70 p-6 shadow-lg backdrop-blur-xl dark:bg-white/[0.06]">
+        <div class="relative overflow-hidden rounded-2xl border {{ $heroBorder }} bg-white/80 p-6 shadow-lg backdrop-blur-xl dark:bg-[#0a0d16]/85">
             <div class="pointer-events-none absolute -right-14 -top-14 h-56 w-56 rounded-full blur-3xl" style="background: radial-gradient(circle, {{ $heroGlow }}, transparent 68%);"></div>
             <div class="pointer-events-none absolute -bottom-16 -left-16 h-44 w-44 rounded-full blur-3xl opacity-60" style="background: radial-gradient(circle, {{ $heroGlow }}, transparent 72%);"></div>
             <div class="flex flex-wrap items-center justify-between gap-2">

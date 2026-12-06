@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.31.3';
+    public const CURRENT_VERSION = '2.31.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.31.4',
+                'date' => '2026-12-07',
+                'title' => 'Mobile Hero Contrast & Darker Frosted Glass Surfaces',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Improved mobile legibility over the 3D W with a stronger hero scrim and frosted `Work History` button, and darkened frosted glass surfaces across the standalone profile, Copy Kit, slideovers, and Filament modals.',
+                'highlights' => [
+                    'Mobile Hero Readability (`employee-profile-page.blade.php`): Strengthened mobile `.wk-hero-scrim` (`92%` radial backdrop), added a frosted background to `Work History ↓`, and tightened mobile top padding.',
+                    'Darker Frosted Glass (`theme.css`, `employee-profile-page.blade.php`, `employee-copy-kit.blade.php`, `employee-slideover-view.blade.php`): Increased frosted glass opacity (`rgba(8, 10, 16, 0.91)` on modals, `rgba(10, 13, 20, 0.90)` on profile cards) for sharper text contrast.',
+                ],
+            ],
             [
                 'version' => '2.31.3',
                 'date' => '2026-12-07',

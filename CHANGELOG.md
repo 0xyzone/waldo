@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.31.4] - 2026-12-07
+
+### Changed
+- **Mobile Hero Contrast & Darker Frosted Glass (`employee-profile-page.blade.php`, `theme.css`, `employee-copy-kit.blade.php`, `employee-slideover-view.blade.php`)**:
+  - Strengthened mobile `.wk-hero-scrim` (`92%` center radial scrim), added a frosted surface to the `Work History ↓` button, and tightened mobile hero spacing so text and CTAs remain crisp over the 3D W.
+  - Darkened frosted glass surfaces across Filament modals/slideovers (`rgba(8, 10, 16, 0.91)`), profile cards (`rgba(10, 13, 20, 0.90)`), and the Serial Copy Kit (`#0a0d15/85`).
+
 ## [2.31.3] - 2026-12-07
 
 ### Changed

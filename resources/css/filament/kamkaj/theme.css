@@ -2109,17 +2109,17 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
  * Frosted Glass & Thin Outfit Modals / Slideovers (Kamkaj & Standalone)
  * ============================================================================ */
 .fi-modal-window {
-    background-color: rgba(255, 255, 255, 0.84) !important;
-    backdrop-filter: blur(26px) saturate(1.15) !important;
-    -webkit-backdrop-filter: blur(26px) saturate(1.15) !important;
+    background-color: rgba(255, 255, 255, 0.90) !important;
+    backdrop-filter: blur(28px) saturate(1.15) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(1.15) !important;
     border: 1px solid rgba(9, 13, 22, 0.1) !important;
     box-shadow: 0 28px 80px -20px rgba(9, 13, 22, 0.22) !important;
 }
 
 .dark .fi-modal-window {
-    background-color: rgba(10, 13, 20, 0.82) !important;
-    border-color: rgba(248, 250, 252, 0.1) !important;
-    box-shadow: 0 28px 90px -18px rgba(0, 0, 0, 0.65) !important;
+    background-color: rgba(8, 10, 16, 0.91) !important;
+    border-color: rgba(248, 250, 252, 0.11) !important;
+    box-shadow: 0 28px 90px -18px rgba(0, 0, 0, 0.72) !important;
 }
 
 .fi-modal-window.fi-modal-slide-over-window {
@@ -2171,8 +2171,8 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
 .dark .fi-modal-window .fi-sc-wizard,
 .dark .fi-modal-window .fi-fo-wizard,
 .dark .fi-modal-window .fi-section {
-    background-color: rgba(255, 255, 255, 0.035) !important;
-    border-color: rgba(248, 250, 252, 0.09) !important;
+    background-color: rgba(10, 13, 21, 0.72) !important;
+    border-color: rgba(248, 250, 252, 0.1) !important;
 }
 
 .fi-modal-window .fi-sc-wizard-header,
@@ -2201,8 +2201,8 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
 }
 
 .dark .fi-modal-window .fi-input-wrp {
-    background-color: rgba(255, 255, 255, 0.035) !important;
-    border-color: rgba(248, 250, 252, 0.1) !important;
+    background-color: rgba(8, 11, 18, 0.78) !important;
+    border-color: rgba(248, 250, 252, 0.12) !important;
 }
 
 .fi-modal-window .fi-fo-field-label-content {

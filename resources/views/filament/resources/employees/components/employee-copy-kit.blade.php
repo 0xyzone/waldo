@@ -67,7 +67,7 @@
 @endphp
 
 <div
-    class="rounded-2xl border border-gray-200/70 bg-white/55 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]"
+    class="rounded-2xl border border-gray-200/75 bg-white/75 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0d15]/85"
     x-data="{
         openKit: @js(! $isOnboarded),
         revealSecret: false,
@@ -153,7 +153,7 @@
                                 @endif
                                 @class([
                                     'group flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition',
-                                    'cursor-pointer border-gray-200/70 bg-white/60 hover:border-sky-500/50 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/25' => $hasVal,
+                                    'cursor-pointer border-gray-200/75 bg-white/75 hover:border-sky-500/50 dark:border-white/10 dark:bg-[#0e131f]/85 dark:hover:border-white/25' => $hasVal,
                                     'cursor-not-allowed border-dashed border-gray-200/50 bg-transparent opacity-50 dark:border-white/[0.06]' => ! $hasVal,
                                 ])
                                 :class="copiedMap['{{ $item['key'] }}'] ? 'border-emerald-500/40 bg-emerald-500/[0.06] dark:border-emerald-500/30 dark:bg-emerald-500/[0.06]' : ''"

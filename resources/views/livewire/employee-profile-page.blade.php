@@ -160,12 +160,12 @@
 
         html.dark .wk-ep-root {
             --wk-bg: #06070a;
-            --wk-surface: rgba(12, 15, 23, 0.8);
+            --wk-surface: rgba(10, 13, 20, 0.90);
             --wk-surface-solid: #0c0f17;
             --wk-surface-2: #121724;
             --wk-ink: #f8fafc;
             --wk-ink-soft: #94a3b8;
-            --wk-hairline: rgba(248, 250, 252, 0.09);
+            --wk-hairline: rgba(248, 250, 252, 0.11);
             --wk-accent: {{ $isLocal ? '#38bdf8' : '#f97316' }};
             --wk-accent-lt: {{ $isLocal ? '#7dd3fc' : '#fdba74' }};
             --wk-accent-glow: {{ $isLocal ? 'rgba(56, 189, 248, 0.30)' : 'rgba(249, 115, 22, 0.30)' }};
@@ -211,17 +211,19 @@
         }
 
         .wk-hero-scrim {
-            background: radial-gradient(ellipse 95% 75% at 22% 52%, color-mix(in srgb, var(--wk-bg) 82%, transparent) 0%, transparent 72%);
+            background: radial-gradient(ellipse 100% 85% at 32% 48%, color-mix(in srgb, var(--wk-bg) 92%, transparent) 0%, color-mix(in srgb, var(--wk-bg) 70%, transparent) 48%, transparent 82%);
         }
 
         @media (min-width: 1024px) {
             .wk-hero-scrim {
-                background: radial-gradient(ellipse 68% 68% at 20% 52%, color-mix(in srgb, var(--wk-bg) 60%, transparent) 0%, transparent 72%);
+                background: radial-gradient(ellipse 68% 68% at 20% 52%, color-mix(in srgb, var(--wk-bg) 68%, transparent) 0%, transparent 74%);
             }
         }
 
         .wk-bento-card {
-            background: color-mix(in srgb, var(--wk-surface-solid) 92%, var(--wk-surface-2));
+            background: color-mix(in srgb, var(--wk-surface) 96%, transparent);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             border: 1px solid var(--wk-hairline);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
             transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
@@ -409,7 +411,7 @@
 
     <main id="top" class="relative z-10 scroll-mt-24">
         {{-- HERO: 3D W + GIGANTIC THIN EMPLOYEE IDENTITY --}}
-        <section class="relative pb-10 pt-28 sm:pb-14 sm:pt-32">
+        <section class="relative pb-8 pt-24 sm:pb-14 sm:pt-32">
             <div class="wk-hero-scrim pointer-events-none absolute inset-0 z-0"></div>
 
             <div class="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-12">
@@ -495,8 +497,8 @@
 
                         <a
                             href="#history"
-                            class="inline-flex items-center gap-2 rounded-full border px-6 py-3.5 text-sm font-light transition hover:opacity-80"
-                            style="border-color: var(--wk-hairline); color: var(--wk-ink-soft);"
+                            class="inline-flex items-center gap-2 rounded-full border px-6 py-3.5 text-sm font-light backdrop-blur-md transition hover:opacity-85"
+                            style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink);"
                         >
                             <span>Work History</span>
                             <span aria-hidden="true">↓</span>
