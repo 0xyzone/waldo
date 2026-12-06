@@ -1064,6 +1064,9 @@
 - **Sharp Crystal-Blade WebGL W (`resources/js/welcome-3d.js`)**: Replaced `TubeGeometry` / `SphereGeometry` with 4 bevelled flat-shaded `ExtrudeGeometry` prism louver blades, `EdgesGeometry` edge highlights, metallic backing spines, polygon reticles, and instanced `OctahedronGeometry` shards whose dispersion, tilt, and camera Z respond continuously to `scrollY` and pointer parallax.
 - **Expanded Minimal Sections & Bidirectional Scroll Engine (`resources/views/welcome.blade.php`)**: Added opposing scroll-scrubbed typographic ticker (`#manifesto`), asymmetric visual bento (`#suite`: Print Studio, Payroll & SSF, Roster Grid, Letter Studio), sticky scroll-scrubbed circuit pipeline (`#pipeline`), and realtime pulse strip (`#realtime`), all animated smoothly on both down and up scroll via a lerped `requestAnimationFrame` loop (`prefers-reduced-motion` guarded).
 
+### 109. Orbital GLSL Shader Particle Constellation (v2.25.1)
+- **Hero Constellation Centerpiece (`resources/js/welcome-3d.js`)**: Replaced the beveled 3D W with a GPU-morphed 4,400-particle `ShaderMaterial` constellation + gossamer orbital rings morphing seamlessly between a Fibonacci sphere + inclined triple halo (`scroll = 0`), torus-helix vortex (`scroll = 0.5`), and portal wave horizon (`scroll = 1.0`), with cursor magnetic deflection and dark/light blending polarity.
+
 
 
 

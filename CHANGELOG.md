@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.25.1] - 2026-12-06
+
+### Changed
+- **Orbital Shader Particle Constellation (`resources/js/welcome-3d.js`)**:
+  - Replaced the beveled 3D W prism blades on the homepage with a custom GPU-morphed 4,400-particle WebGL constellation (`ShaderMaterial` + dual orbital rings) transitioning continuously on scroll between a Fibonacci sphere with inclined triple halo, a torus-helix vortex, and an architectural portal wave ring, reacting smoothly to pointer magnetism, dark/light polarity, and bidirectional scrolling.
+
 ## [2.25.0] - 2026-12-06
 
 ### Added & Changed

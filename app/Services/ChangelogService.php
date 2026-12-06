@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.25.0';
+    public const CURRENT_VERSION = '2.25.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.25.1',
+                'date' => '2026-12-06',
+                'title' => 'Orbital GLSL Shader Particle Constellation Hero Centerpiece',
+                'type' => 'micro',
+                'badge' => 'Design',
+                'badge_color' => 'info',
+                'description' => 'Replaced the beveled 3D W geometry on the homepage with a custom GLSL GPU-morphed 4,400-particle orbital constellation that seamlessly transitions across sphere-halo, torus vortex, and portal wave states on scroll.',
+                'highlights' => [
+                    'Orbital Shader Particle Field (`resources/js/welcome-3d.js`): Built a single-draw-call `BufferGeometry` + custom `ShaderMaterial` morphing 4,400 radial-glow points smoothly on GPU across a Fibonacci Geodesic Sphere + Triple Halo (`scroll = 0`), Torus-Helix Vortex (`scroll = 0.5`), and Portal Horizon (`scroll = 1.0`), with cursor magnetic deflection, `Additive`/`Normal` polarity switching, and lossless bidirectional scroll scrubbing.',
+                ],
+            ],
             [
                 'version' => '2.25.0',
                 'date' => '2026-12-06',

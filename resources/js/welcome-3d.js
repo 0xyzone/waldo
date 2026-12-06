@@ -28,299 +28,249 @@ function initWelcomeScene() {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.15;
     renderer.setClearColor(0x000000, 0);
 
     const scene = new THREE.Scene();
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    const camera = new THREE.PerspectiveCamera(40, width / Math.max(height, 1), 0.1, 100);
-    camera.position.set(0, 0.1, 9.8);
+    const camera = new THREE.PerspectiveCamera(42, width / Math.max(height, 1), 0.1, 100);
+    camera.position.set(0, 0, 9.6);
 
     const isDarkMode = () => document.documentElement.classList.contains('dark');
 
-    // Environment-synchronized architectural color palettes
-    const palette = isLocal
-        ? {
-              top: new THREE.Color('#3bd8ed'),
-              mid: new THREE.Color('#2563eb'),
-              bot: new THREE.Color('#0ea5e9'),
-              edgeHex: 0x7dd3fc,
-              accentLight: 0x38bdf8,
-              fillLight: 0x1d4ed8,
-              wireHex: 0x38bdf8,
-              particleRgb: new THREE.Color('#38bdf8'),
-          }
-        : {
-              top: new THREE.Color('#ff5e3a'),
-              mid: new THREE.Color('#f97316'),
-              bot: new THREE.Color('#facc15'),
-              edgeHex: 0xfdba74,
-              accentLight: 0xf97316,
-              fillLight: 0xfacc15,
-              wireHex: 0xf97316,
-              particleRgb: new THREE.Color('#fb923c'),
-          };
+    // Environment-synchronized color stops matching Waldo iconography
+    const darkPalette = isLocal
+        ? [new THREE.Color('#38bdf8'), new THREE.Color('#3b82f6'), new THREE.Color('#a5f3fc')]
+        : [new THREE.Color('#ff5e3a'), new THREE.Color('#f97316'), new THREE.Color('#fde047')];
 
-    // High-contrast architectural 3-point lighting to sharpen flat prism facets
-    const ambientLight = new THREE.AmbientLight(0xffffff, isDarkMode() ? 0.52 : 0.85);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
-    keyLight.position.set(5, 7, 6);
-    const rimLight = new THREE.DirectionalLight(palette.accentLight, 2.2);
-    rimLight.position.set(-6, -2, 4);
-    const fillPoint = new THREE.PointLight(palette.fillLight, 38, 22, 2);
-    fillPoint.position.set(3.5, -3.5, 4.2);
-    scene.add(ambientLight, keyLight, rimLight, fillPoint);
+    const lightPalette = isLocal
+        ? [new THREE.Color('#0284c7'), new THREE.Color('#1d4ed8'), new THREE.Color('#0ea5e9')]
+        : [new THREE.Color('#c2410c'), new THREE.Color('#ea580c'), new THREE.Color('#d97706')];
 
     const heroGroup = new THREE.Group();
     scene.add(heroGroup);
 
     const disposables = [];
 
-    function applyVerticalGradient(geometry) {
-        const pos = geometry.attributes.position;
-        const colors = new Float32Array(pos.count * 3);
-        const temp = new THREE.Color();
+    // -------------------------------------------------------------------------
+    // GPU-Morphed 3-Stage Constellation Particle Field (~4,400 particles)
+    // Stage 0 (Hero): Fibonacci Geodesic Sphere + Inclined Triple Halo Ring
+    // Stage 1 (Mid Scroll): Torus-Helix Constellation Vortex
+    // Stage 2 (Bottom Scroll): Architectural Portal Horizon Ring
+    // -------------------------------------------------------------------------
+    const COUNT = 4400;
+    const posHero = new Float32Array(COUNT * 3);
+    const posTorus = new Float32Array(COUNT * 3);
+    const posPortal = new Float32Array(COUNT * 3);
+    const seeds = new Float32Array(COUNT * 3); // [size, phase, paletteMix]
 
-        for (let i = 0; i < pos.count; i++) {
-            const y = pos.getY(i);
-            const t = THREE.MathUtils.clamp((1.65 - y) / 3.3, 0, 1);
-            if (t < 0.5) {
-                temp.copy(palette.top).lerp(palette.mid, t * 2);
-            } else {
-                temp.copy(palette.mid).lerp(palette.bot, (t - 0.5) * 2);
-            }
-            colors[i * 3] = temp.r;
-            colors[i * 3 + 1] = temp.g;
-            colors[i * 3 + 2] = temp.b;
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const sphereCount = Math.floor(COUNT * 0.62);
+
+    for (let i = 0; i < COUNT; i++) {
+        const i3 = i * 3;
+        const randA = Math.random();
+        const randB = Math.random();
+        const randC = Math.random();
+
+        // ---- Target A: Hero Sphere + Inclined Halo ----
+        if (i < sphereCount) {
+            const t = i / sphereCount;
+            const y = 1 - t * 2;
+            const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
+            const theta = goldenAngle * i;
+            const shellJitter = 2.15 + (randA - 0.5) * 0.24;
+
+            posHero[i3] = Math.cos(theta) * radiusAtY * shellJitter;
+            posHero[i3 + 1] = y * shellJitter;
+            posHero[i3 + 2] = Math.sin(theta) * radiusAtY * shellJitter;
+        } else {
+            const ringIdx = (i - sphereCount) / (COUNT - sphereCount);
+            const band = i % 3;
+            const ringRadius = 2.75 + band * 0.42 + (randA - 0.5) * 0.2;
+            const angle = ringIdx * Math.PI * 2 * (band + 1) + randB * 0.15;
+
+            const rx = Math.cos(angle) * ringRadius;
+            const ry = (randC - 0.5) * 0.14;
+            const rz = Math.sin(angle) * ringRadius;
+
+            // Tilt orbital halo 26 degrees around Z and 18 degrees around X
+            const tiltZ = 0.45;
+            const tiltX = 0.32;
+            const y1 = ry * Math.cos(tiltZ) - rx * Math.sin(tiltZ);
+            const x1 = rx * Math.cos(tiltZ) + ry * Math.sin(tiltZ);
+            const z2 = rz * Math.cos(tiltX) - y1 * Math.sin(tiltX);
+            const y2 = y1 * Math.cos(tiltX) + rz * Math.sin(tiltX);
+
+            posHero[i3] = x1;
+            posHero[i3 + 1] = y2;
+            posHero[i3 + 2] = z2;
         }
 
-        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        // ---- Target B: Mid-Page Torus Vortex ----
+        const u = (i / COUNT) * Math.PI * 2 * 13;
+        const v = (i / COUNT) * Math.PI * 2 + randA * 0.4;
+        const R = 2.55;
+        const r = 0.78 + (randB - 0.5) * 0.25;
+        const tx = (R + r * Math.cos(v)) * Math.cos(u * 0.16);
+        const ty = (R + r * Math.cos(v)) * Math.sin(u * 0.16) * 0.72 + Math.sin(u * 0.32) * 0.45;
+        const tz = r * Math.sin(v) + Math.cos(u * 0.16) * 0.4;
+        posTorus[i3] = tx;
+        posTorus[i3 + 1] = ty;
+        posTorus[i3 + 2] = tz;
+
+        // ---- Target C: Closing Architectural Portal Wave Ring ----
+        const pAngle = (i / COUNT) * Math.PI * 2 * 5;
+        const pRadius = 1.95 + Math.pow(randA, 0.7) * 2.55;
+        posPortal[i3] = Math.cos(pAngle) * pRadius;
+        posPortal[i3 + 1] = Math.sin(pAngle * 2) * 0.52 + (randB - 0.5) * 0.65;
+        posPortal[i3 + 2] = Math.sin(pAngle) * pRadius * 0.62 - 0.4;
+
+        seeds[i3] = 0.55 + Math.pow(randC, 1.8) * 1.65;
+        seeds[i3 + 1] = randA * Math.PI * 2;
+        seeds[i3 + 2] = i / COUNT;
     }
 
-    // Build sharp faceted chamfered blade extruded from 4 angular corners (zero tubes/spheres)
-    function createFacetedBladeGeometry(corners) {
-        const shape = new THREE.Shape();
-        shape.moveTo(corners[0][0], corners[0][1]);
-        for (let i = 1; i < corners.length; i++) {
-            shape.lineTo(corners[i][0], corners[i][1]);
-        }
-        shape.closePath();
+    const constellationGeo = new THREE.BufferGeometry();
+    constellationGeo.setAttribute('position', new THREE.BufferAttribute(posHero, 3));
+    constellationGeo.setAttribute('aTorus', new THREE.BufferAttribute(posTorus, 3));
+    constellationGeo.setAttribute('aPortal', new THREE.BufferAttribute(posPortal, 3));
+    constellationGeo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 3));
 
-        const geometry = new THREE.ExtrudeGeometry(shape, {
-            depth: 0.16,
-            steps: 1,
-            bevelEnabled: true,
-            bevelThickness: 0.065,
-            bevelSize: 0.055,
-            bevelSegments: 1,
-        });
+    const getPaletteSet = () => (isDarkMode() ? darkPalette : lightPalette);
+    const activeColors = getPaletteSet();
 
-        geometry.translate(0, 0, -0.08);
-        geometry.computeVertexNormals();
-        applyVerticalGradient(geometry);
-        return geometry;
-    }
-
-    const bladeMaterial = new THREE.MeshPhysicalMaterial({
-        vertexColors: true,
-        flatShading: true,
-        metalness: 0.42,
-        roughness: 0.14,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-        reflectivity: 0.95,
-    });
-
-    const bladeEdgeMaterial = new THREE.LineBasicMaterial({
-        color: palette.edgeHex,
-        transparent: true,
-        opacity: isDarkMode() ? 0.72 : 0.45,
-    });
-
-    // Dark obsidian inner-structural core framing
-    const innerCoreMaterial = new THREE.MeshStandardMaterial({
-        color: isDarkMode() ? 0x090c14 : 0x1e293b,
-        metalness: 0.78,
-        roughness: 0.28,
-        flatShading: true,
-    });
-
-    // 4 interwoven razor-cut prism blades forming the folded W silhouette
-    const bladeDefs = [
-        {
-            corners: [[-2.9, 1.55], [-2.12, 1.55], [-1.08, -1.45], [-1.86, -1.45]],
-            zBase: 0.24,
-            rotY: -0.08,
-            spreadDir: -1.5,
-        },
-        {
-            corners: [[-1.82, -1.45], [-1.04, -1.45], [0.36, 1.55], [-0.42, 1.55]],
-            zBase: -0.18,
-            rotY: 0.08,
-            spreadDir: -0.5,
-        },
-        {
-            corners: [[-0.36, 1.55], [0.42, 1.55], [1.82, -1.45], [1.04, -1.45]],
-            zBase: 0.18,
-            rotY: -0.08,
-            spreadDir: 0.5,
-        },
-        {
-            corners: [[1.08, -1.45], [1.86, -1.45], [2.9, 1.55], [2.12, 1.55]],
-            zBase: -0.24,
-            rotY: 0.08,
-            spreadDir: 1.5,
-        },
-    ];
-
-    const bladeUnits = bladeDefs.map((def) => {
-        const bladeGeo = createFacetedBladeGeometry(def.corners);
-        const edgeGeo = new THREE.EdgesGeometry(bladeGeo, 18);
-
-        // Recessed shadow backing fin for knife-edge architectural depth
-        const spineGeo = createFacetedBladeGeometry(def.corners);
-        spineGeo.scale(0.96, 0.96, 0.55);
-
-        const group = new THREE.Group();
-        const mesh = new THREE.Mesh(bladeGeo, bladeMaterial);
-        const edgeLines = new THREE.LineSegments(edgeGeo, bladeEdgeMaterial);
-        const spineMesh = new THREE.Mesh(spineGeo, innerCoreMaterial);
-        spineMesh.position.z = -0.11;
-
-        group.add(mesh, edgeLines, spineMesh);
-        group.position.z = def.zBase;
-        group.rotation.y = def.rotY;
-        heroGroup.add(group);
-
-        disposables.push(bladeGeo, edgeGeo, spineGeo);
-        return {
-            group,
-            baseZ: def.zBase,
-            baseRotY: def.rotY,
-            spreadDir: def.spreadDir,
-        };
-    });
-
-    // Precision architectural polygon reticle frames
-    const frameMatPrimary = new THREE.LineBasicMaterial({
-        color: palette.wireHex,
-        transparent: true,
-        opacity: isDarkMode() ? 0.28 : 0.35,
-    });
-    const frameMatSecondary = new THREE.LineBasicMaterial({
-        color: isDarkMode() ? 0x94a3b8 : 0x475569,
-        transparent: true,
-        opacity: isDarkMode() ? 0.16 : 0.22,
-    });
-
-    function createPolygonFrame(radius, sides, material, rx, ry) {
-        const pts = [];
-        for (let i = 0; i <= sides; i++) {
-            const a = (i / sides) * Math.PI * 2;
-            pts.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0));
-        }
-        const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        const line = new THREE.Line(geo, material);
-        line.rotation.set(rx, ry, 0);
-        disposables.push(geo);
-        return line;
-    }
-
-    const reticleHexOuter = createPolygonFrame(4.3, 6, frameMatPrimary, Math.PI * 0.36, -0.22);
-    const reticleOctInner = createPolygonFrame(3.45, 8, frameMatSecondary, -Math.PI * 0.3, 0.28);
-    heroGroup.add(reticleHexOuter, reticleOctInner);
-
-    // Instanced floating micro crystal octahedron shards (single draw call)
-    const shardGeo = new THREE.OctahedronGeometry(0.085, 0);
-    const shardMat = new THREE.MeshStandardMaterial({
-        color: palette.accentLight,
-        metalness: 0.7,
-        roughness: 0.2,
-        flatShading: true,
-    });
-    const shardCount = 18;
-    const shards = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
-    const shardDummy = new THREE.Object3D();
-    const shardMeta = [];
-    for (let i = 0; i < shardCount; i++) {
-        const angle = (i / shardCount) * Math.PI * 2;
-        const radius = 2.9 + (i % 3) * 0.75;
-        const yOff = ((i % 5) - 2) * 0.65;
-        shardMeta.push({ angle, radius, yOff, speed: 0.18 + (i % 4) * 0.06, scale: 0.65 + (i % 3) * 0.4 });
-        shardDummy.position.set(Math.cos(angle) * radius, yOff, Math.sin(angle) * radius * 0.55);
-        shardDummy.updateMatrix();
-        shards.setMatrixAt(i, shardDummy.matrix);
-    }
-    shards.instanceMatrix.needsUpdate = true;
-    heroGroup.add(shards);
-
-    // Subtle crisp point cloud field with circular shader falloff
-    const particleCount = 130;
-    const pPositions = new Float32Array(particleCount * 3);
-    const pScales = new Float32Array(particleCount);
-    for (let i = 0; i < particleCount; i++) {
-        pPositions[i * 3] = (Math.random() - 0.5) * 16;
-        pPositions[i * 3 + 1] = (Math.random() - 0.5) * 10;
-        pPositions[i * 3 + 2] = (Math.random() - 0.5) * 7 - 1.8;
-        pScales[i] = 0.5 + Math.random() * 1.1;
-    }
-
-    const particleGeo = new THREE.BufferGeometry();
-    particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-    particleGeo.setAttribute('aScale', new THREE.BufferAttribute(pScales, 1));
-
-    const particleMat = new THREE.ShaderMaterial({
+    const constMat = new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        blending: isDarkMode() ? THREE.AdditiveBlending : THREE.NormalBlending,
         uniforms: {
             uTime: { value: 0 },
+            uScroll: { value: 0 },
             uPixelRatio: { value: renderer.getPixelRatio() },
-            uColor: { value: palette.particleRgb },
-            uAlpha: { value: isDarkMode() ? 0.45 : 0.24 },
+            uPointer: { value: new THREE.Vector2(0, 0) },
+            uColorA: { value: activeColors[0].clone() },
+            uColorB: { value: activeColors[1].clone() },
+            uColorC: { value: activeColors[2].clone() },
+            uAlpha: { value: isDarkMode() ? 0.92 : 0.72 },
         },
         vertexShader: /* glsl */ `
-            attribute float aScale;
+            attribute vec3 aTorus;
+            attribute vec3 aPortal;
+            attribute vec3 aSeed;
+
             uniform float uTime;
+            uniform float uScroll;
             uniform float uPixelRatio;
+            uniform vec2 uPointer;
+
+            varying float vMix;
+            varying float vTwinkle;
+            varying float vDepth;
+
             void main() {
-                vec3 p = position;
-                p.y += sin(uTime * 0.35 + p.x * 0.6) * 0.14;
-                vec4 mv = modelViewMatrix * vec4(p, 1.0);
-                gl_Position = projectionMatrix * mv;
-                gl_PointSize = aScale * 14.0 * uPixelRatio * (1.0 / -mv.z);
+                float s1 = smoothstep(0.05, 0.52, uScroll);
+                float s2 = smoothstep(0.50, 0.96, uScroll);
+
+                vec3 morphed = mix(position, aTorus, s1);
+                morphed = mix(morphed, aPortal, s2);
+
+                float phase = aSeed.y;
+                float sizeSeed = aSeed.x;
+
+                // Subtle architectural harmonic breathing on GPU
+                float breath = sin(uTime * 0.72 + phase + morphed.y * 0.9) * 0.085;
+                vec3 radialDir = normalize(morphed + vec3(0.0001));
+                morphed += radialDir * breath;
+
+                // Cursor magnetic field deflection in hero & scroll
+                vec3 pointerOffset = vec3(uPointer.x * 0.32, -uPointer.y * 0.24, 0.0);
+                float distPointer = length(morphed.xy - pointerOffset.xy * 4.0);
+                morphed += radialDir * smoothstep(2.6, 0.0, distPointer) * 0.22;
+
+                vec4 mvPosition = modelViewMatrix * vec4(morphed, 1.0);
+                gl_Position = projectionMatrix * mvPosition;
+
+                float perspectiveScale = 18.0 / max(-mvPosition.z, 1.5);
+                gl_PointSize = sizeSeed * uPixelRatio * perspectiveScale;
+
+                vMix = aSeed.z;
+                vTwinkle = 0.68 + 0.32 * sin(uTime * 1.45 + phase * 3.0);
+                vDepth = smoothstep(-14.0, -4.5, mvPosition.z);
             }
         `,
         fragmentShader: /* glsl */ `
-            uniform vec3 uColor;
+            uniform vec3 uColorA;
+            uniform vec3 uColorB;
+            uniform vec3 uColorC;
             uniform float uAlpha;
+
+            varying float vMix;
+            varying float vTwinkle;
+            varying float vDepth;
+
             void main() {
-                float d = distance(gl_PointCoord, vec2(0.5));
+                float d = length(gl_PointCoord - vec2(0.5));
                 if (d > 0.5) discard;
-                float strength = pow(1.0 - d * 2.0, 2.4);
-                gl_FragColor = vec4(uColor, strength * uAlpha);
+
+                // Crisp bright core + atmospheric glow falloff
+                float core = exp(-d * 10.5);
+                float halo = pow(max(0.0, 1.0 - d * 2.0), 2.8) * 0.55;
+                float alpha = (core + halo) * vTwinkle * vDepth * uAlpha;
+
+                vec3 baseColor = vMix < 0.5
+                    ? mix(uColorA, uColorB, vMix * 2.0)
+                    : mix(uColorB, uColorC, (vMix - 0.5) * 2.0);
+
+                // Warm white-hot starlight tip inside core
+                vec3 finalColor = mix(baseColor, vec3(1.0), core * 0.42);
+
+                gl_FragColor = vec4(finalColor, alpha);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
             }
         `,
     });
 
-    const particles = new THREE.Points(particleGeo, particleMat);
-    scene.add(particles);
+    const constellation = new THREE.Points(constellationGeo, constMat);
+    heroGroup.add(constellation);
 
-    disposables.push(
-        shardGeo,
-        shardMat,
-        particleGeo,
-        particleMat,
-        bladeMaterial,
-        bladeEdgeMaterial,
-        innerCoreMaterial,
-        frameMatPrimary,
-        frameMatSecondary,
-    );
+    // Subtle gossamer orbital rings framing the constellation without clutter
+    const ringHex = isLocal ? 0x38bdf8 : 0xf97316;
+    const ringMatOuter = new THREE.LineBasicMaterial({
+        color: ringHex,
+        transparent: true,
+        opacity: isDarkMode() ? 0.2 : 0.26,
+    });
+    const ringMatInner = new THREE.LineBasicMaterial({
+        color: isDarkMode() ? 0x94a3b8 : 0x475569,
+        transparent: true,
+        opacity: isDarkMode() ? 0.12 : 0.16,
+    });
 
-    const layoutState = { baseX: 2.15, baseScale: 0.96 };
+    function createOrbitLoop(radius, segments, material, rx, ry) {
+        const pts = [];
+        for (let i = 0; i < segments; i++) {
+            const a = (i / segments) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const loop = new THREE.LineLoop(geo, material);
+        loop.rotation.set(rx, ry, 0);
+        disposables.push(geo);
+        return loop;
+    }
+
+    const orbitRingA = createOrbitLoop(3.95, 144, ringMatOuter, Math.PI * 0.38, -0.26);
+    const orbitRingB = createOrbitLoop(3.15, 128, ringMatInner, -Math.PI * 0.3, 0.34);
+    heroGroup.add(orbitRingA, orbitRingB);
+
+    disposables.push(constellationGeo, constMat, ringMatOuter, ringMatInner);
+
+    // Responsive positioning matching split desktop & centered mobile layouts
+    const layoutState = { baseX: 2.05, baseScale: 1.0 };
 
     function syncLayoutScale() {
         const w = container.clientWidth || window.innerWidth;
@@ -329,8 +279,8 @@ function initWelcomeScene() {
         camera.aspect = w / Math.max(h, 1);
 
         if (w >= 1024) {
-            layoutState.baseX = 2.15;
-            layoutState.baseScale = 0.96;
+            layoutState.baseX = 2.05;
+            layoutState.baseScale = 1.0;
         } else {
             layoutState.baseX = 0;
             layoutState.baseScale = 0.72;
@@ -347,13 +297,18 @@ function initWelcomeScene() {
 
     const themeObserver = new MutationObserver(() => {
         const dark = isDarkMode();
-        ambientLight.intensity = dark ? 0.52 : 0.85;
-        bladeEdgeMaterial.opacity = dark ? 0.72 : 0.45;
-        innerCoreMaterial.color.setHex(dark ? 0x090c14 : 0x1e293b);
-        frameMatPrimary.opacity = dark ? 0.28 : 0.35;
-        frameMatSecondary.color.setHex(dark ? 0x94a3b8 : 0x475569);
-        frameMatSecondary.opacity = dark ? 0.16 : 0.22;
-        particleMat.uniforms.uAlpha.value = dark ? 0.45 : 0.22;
+        const cols = getPaletteSet();
+        constMat.uniforms.uColorA.value.copy(cols[0]);
+        constMat.uniforms.uColorB.value.copy(cols[1]);
+        constMat.uniforms.uColorC.value.copy(cols[2]);
+        constMat.uniforms.uAlpha.value = dark ? 0.92 : 0.72;
+        constMat.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+        constMat.needsUpdate = true;
+
+        ringMatOuter.opacity = dark ? 0.2 : 0.26;
+        ringMatInner.color.setHex(dark ? 0x94a3b8 : 0x475569);
+        ringMatInner.opacity = dark ? 0.12 : 0.18;
+
         if (prefersReducedMotion) {
             renderer.render(scene, camera);
         }
@@ -393,64 +348,38 @@ function initWelcomeScene() {
     timer.connect(document);
 
     function renderFrame(elapsed) {
-        // Bidirectional scroll scrub: unfolds blades apart, pitches sculpture, & sweeps reticle depth
-        const scrollDepth = scrollCurrent * 2.2;
-        const heroLift = Math.min(scrollCurrent * 4.5, 1.4);
+        const targetRotY = elapsed * 0.09 + pointerCurrent.x * 0.42 + scrollCurrent * Math.PI * 1.45;
+        const targetRotX = Math.sin(elapsed * 0.28) * 0.09 + pointerCurrent.y * 0.24 - scrollCurrent * 0.35;
+        const targetRotZ = scrollCurrent * 0.25;
 
-        const idleFloatY = Math.sin(elapsed * 0.48) * 0.1;
-        const targetRotY = pointerCurrent.x * 0.38 + Math.sin(elapsed * 0.32) * 0.14 + scrollCurrent * Math.PI * 1.15;
-        const targetRotX = pointerCurrent.y * 0.2 + Math.cos(elapsed * 0.38) * 0.06 - scrollCurrent * 0.45;
-        const targetRotZ = -scrollCurrent * 0.22;
+        heroGroup.rotation.y = THREE.MathUtils.lerp(heroGroup.rotation.y, targetRotY, 0.08);
+        heroGroup.rotation.x = THREE.MathUtils.lerp(heroGroup.rotation.x, targetRotX, 0.08);
+        heroGroup.rotation.z = THREE.MathUtils.lerp(heroGroup.rotation.z, targetRotZ, 0.08);
 
-        heroGroup.rotation.y = THREE.MathUtils.lerp(heroGroup.rotation.y, targetRotY, 0.09);
-        heroGroup.rotation.x = THREE.MathUtils.lerp(heroGroup.rotation.x, targetRotX, 0.09);
-        heroGroup.rotation.z = THREE.MathUtils.lerp(heroGroup.rotation.z, targetRotZ, 0.09);
-
-        const targetX = layoutState.baseX - scrollCurrent * (layoutState.baseX > 0 ? 1.55 : 0);
-        const targetScale = layoutState.baseScale * (1 - scrollCurrent * 0.18);
+        // Centered cleanly behind lower sections, glides right back into hero split on scroll-up
+        const targetX = layoutState.baseX * (1 - THREE.MathUtils.smoothstep(scrollCurrent, 0.0, 0.42));
+        const idleY = Math.sin(elapsed * 0.42) * 0.1;
         heroGroup.position.x = THREE.MathUtils.lerp(heroGroup.position.x, targetX, 0.08);
-        heroGroup.position.y = THREE.MathUtils.lerp(heroGroup.position.y, idleFloatY - heroLift * 0.15, 0.08);
+        heroGroup.position.y = THREE.MathUtils.lerp(heroGroup.position.y, idleY, 0.08);
+
+        const targetScale = layoutState.baseScale * (1 + Math.sin(scrollCurrent * Math.PI) * 0.16);
         heroGroup.scale.setScalar(THREE.MathUtils.lerp(heroGroup.scale.x, targetScale, 0.08));
 
-        // Camera glides closer briefly mid-scroll, then pulls back cleanly
-        const camZ = 9.8 + Math.sin(scrollCurrent * Math.PI) * -1.15;
+        const camZ = 9.6 - Math.sin(scrollCurrent * Math.PI) * 1.1;
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, camZ, 0.08);
 
-        bladeUnits.forEach((unit, idx) => {
-            const harmonic = Math.sin(elapsed * 1.05 - idx * 0.72) * 0.07;
-            unit.group.position.z = unit.baseZ + harmonic + unit.spreadDir * scrollDepth * 0.42;
-            unit.group.position.x = unit.spreadDir * heroLift * 0.36;
-            unit.group.rotation.y = unit.baseRotY + unit.spreadDir * scrollDepth * 0.18;
-            unit.group.rotation.z = unit.spreadDir * scrollCurrent * -0.12;
-        });
+        orbitRingA.rotation.z = elapsed * 0.08 + scrollCurrent * 1.8;
+        orbitRingB.rotation.z = -elapsed * 0.1 - scrollCurrent * 1.4;
 
-        reticleHexOuter.rotation.z = elapsed * 0.09 + scrollCurrent * 1.4;
-        reticleOctInner.rotation.z = -elapsed * 0.12 - scrollCurrent * 1.1;
-
-        for (let i = 0; i < shardCount; i++) {
-            const m = shardMeta[i];
-            const theta = m.angle + elapsed * m.speed + scrollCurrent * 1.6;
-            const spread = m.radius + scrollDepth * 0.55;
-            shardDummy.position.set(
-                Math.cos(theta) * spread,
-                m.yOff + Math.sin(elapsed * 0.9 + i) * 0.18,
-                Math.sin(theta) * spread * 0.5,
-            );
-            shardDummy.rotation.set(elapsed * 0.7 + i, elapsed * 0.9, scrollCurrent * 2);
-            shardDummy.scale.setScalar(m.scale);
-            shardDummy.updateMatrix();
-            shards.setMatrixAt(i, shardDummy.matrix);
-        }
-        shards.instanceMatrix.needsUpdate = true;
-
-        particles.rotation.y = elapsed * 0.025 + scrollCurrent * 0.35;
-        particleMat.uniforms.uTime.value = elapsed;
+        constMat.uniforms.uTime.value = elapsed;
+        constMat.uniforms.uScroll.value = scrollCurrent;
+        constMat.uniforms.uPointer.value.set(pointerCurrent.x, pointerCurrent.y);
 
         renderer.render(scene, camera);
     }
 
     if (prefersReducedMotion) {
-        heroGroup.rotation.set(0.08, -0.26, 0);
+        heroGroup.rotation.set(0.14, -0.35, 0);
         renderer.render(scene, camera);
     } else {
         renderer.setAnimationLoop(() => {
@@ -458,9 +387,9 @@ function initWelcomeScene() {
                 return;
             }
             timer.update();
-            pointerCurrent.x = THREE.MathUtils.lerp(pointerCurrent.x, pointerTarget.x, 0.07);
-            pointerCurrent.y = THREE.MathUtils.lerp(pointerCurrent.y, pointerTarget.y, 0.07);
-            scrollCurrent = THREE.MathUtils.lerp(scrollCurrent, scrollTarget, 0.09);
+            pointerCurrent.x = THREE.MathUtils.lerp(pointerCurrent.x, pointerTarget.x, 0.06);
+            pointerCurrent.y = THREE.MathUtils.lerp(pointerCurrent.y, pointerTarget.y, 0.06);
+            scrollCurrent = THREE.MathUtils.lerp(scrollCurrent, scrollTarget, 0.085);
             renderFrame(timer.getElapsed());
         });
     }
