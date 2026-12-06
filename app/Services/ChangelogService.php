@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.25.1';
+    public const CURRENT_VERSION = '2.25.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.25.2',
+                'date' => '2026-12-06',
+                'title' => 'High-Luminance Shader Constellation, 3D Halo Ring & CTA Contrast Polish',
+                'type' => 'micro',
+                'badge' => 'Polish',
+                'badge_color' => 'info',
+                'description' => 'Tuned the Three.js orbital shader particle field for bright volumetric depth and luminous node glow, replaced the edge-on wireframe circle with an ultra-fine 3D torus halo plus inner geodesic lattice, and improved gradient CTA button text contrast across local and production environments.',
+                'highlights' => [
+                    'Constellation Luminosity & Geometry (`resources/js/welcome-3d.js`): Organized 6,400 GPU-morphed particles along 6 spiral meridian streams and tilted Saturnian halo bands, boosted shader `gl_PointSize` and back-hemisphere depth visibility, added a subtle backlit radial shader aura and inner icosahedral lattice, and replaced the edge-on 1px ring line with a sleek `TorusGeometry` halo.',
+                    'CTA Button Contrast (`resources/views/welcome.blade.php`): Updated primary `Enter Portal` and `Launch Kamkaj` pill button gradients to use crisp deep environment tones behind white labels.',
+                ],
+            ],
             [
                 'version' => '2.25.1',
                 'date' => '2026-12-06',

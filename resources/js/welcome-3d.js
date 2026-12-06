@@ -28,7 +28,7 @@ function initWelcomeScene() {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.28;
     renderer.setClearColor(0x000000, 0);
 
     const scene = new THREE.Scene();
@@ -36,18 +36,17 @@ function initWelcomeScene() {
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
     const camera = new THREE.PerspectiveCamera(42, width / Math.max(height, 1), 0.1, 100);
-    camera.position.set(0, 0, 9.6);
+    camera.position.set(0, 0, 9.4);
 
     const isDarkMode = () => document.documentElement.classList.contains('dark');
 
-    // Environment-synchronized color stops matching Waldo iconography
     const darkPalette = isLocal
-        ? [new THREE.Color('#38bdf8'), new THREE.Color('#3b82f6'), new THREE.Color('#a5f3fc')]
-        : [new THREE.Color('#ff5e3a'), new THREE.Color('#f97316'), new THREE.Color('#fde047')];
+        ? [new THREE.Color('#38bdf8'), new THREE.Color('#60a5fa'), new THREE.Color('#e0f2fe')]
+        : [new THREE.Color('#ff5e3a'), new THREE.Color('#fb923c'), new THREE.Color('#fef08a')];
 
     const lightPalette = isLocal
         ? [new THREE.Color('#0284c7'), new THREE.Color('#1d4ed8'), new THREE.Color('#0ea5e9')]
-        : [new THREE.Color('#c2410c'), new THREE.Color('#ea580c'), new THREE.Color('#d97706')];
+        : [new THREE.Color('#c2410c'), new THREE.Color('#ea580c'), new THREE.Color('#f59e0b')];
 
     const heroGroup = new THREE.Group();
     scene.add(heroGroup);
@@ -55,19 +54,19 @@ function initWelcomeScene() {
     const disposables = [];
 
     // -------------------------------------------------------------------------
-    // GPU-Morphed 3-Stage Constellation Particle Field (~4,400 particles)
-    // Stage 0 (Hero): Fibonacci Geodesic Sphere + Inclined Triple Halo Ring
-    // Stage 1 (Mid Scroll): Torus-Helix Constellation Vortex
-    // Stage 2 (Bottom Scroll): Architectural Portal Horizon Ring
+    // GPU-Morphed 6,400-Particle Structured Constellation
+    // Hero (scroll=0): Dual-Spiral Geodesic Core + Dense Triple Saturnian Disk
+    // Mid (scroll=0.5): Sweeping Ribbed Torus Vortex
+    // End (scroll=1.0): Concentric Architectural Portal Ring
     // -------------------------------------------------------------------------
-    const COUNT = 4400;
+    const COUNT = 6400;
     const posHero = new Float32Array(COUNT * 3);
     const posTorus = new Float32Array(COUNT * 3);
     const posPortal = new Float32Array(COUNT * 3);
-    const seeds = new Float32Array(COUNT * 3); // [size, phase, paletteMix]
+    const seeds = new Float32Array(COUNT * 3); // [size, phase, colorMix]
 
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    const sphereCount = Math.floor(COUNT * 0.62);
+    const coreCount = Math.floor(COUNT * 0.52);
 
     for (let i = 0; i < COUNT; i++) {
         const i3 = i * 3;
@@ -75,61 +74,65 @@ function initWelcomeScene() {
         const randB = Math.random();
         const randC = Math.random();
 
-        // ---- Target A: Hero Sphere + Inclined Halo ----
-        if (i < sphereCount) {
-            const t = i / sphereCount;
+        // ---- Target A: Structured Spiral Core + Tilted Orbital Disk ----
+        if (i < coreCount) {
+            // Layer 6 spiral meridian streams on sphere for clear sculptural form
+            const t = i / coreCount;
             const y = 1 - t * 2;
-            const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
-            const theta = goldenAngle * i;
-            const shellJitter = 2.15 + (randA - 0.5) * 0.24;
+            const rAtY = Math.sqrt(Math.max(0, 1 - y * y));
+            const arm = i % 6;
+            const theta = goldenAngle * i + arm * ((Math.PI * 2) / 6) + y * 1.45;
+            const radialShell = 2.08 + (randA - 0.5) * 0.14;
 
-            posHero[i3] = Math.cos(theta) * radiusAtY * shellJitter;
-            posHero[i3 + 1] = y * shellJitter;
-            posHero[i3 + 2] = Math.sin(theta) * radiusAtY * shellJitter;
+            posHero[i3] = Math.cos(theta) * rAtY * radialShell;
+            posHero[i3 + 1] = y * radialShell;
+            posHero[i3 + 2] = Math.sin(theta) * rAtY * radialShell;
         } else {
-            const ringIdx = (i - sphereCount) / (COUNT - sphereCount);
+            const ringFrac = (i - coreCount) / (COUNT - coreCount);
             const band = i % 3;
-            const ringRadius = 2.75 + band * 0.42 + (randA - 0.5) * 0.2;
-            const angle = ringIdx * Math.PI * 2 * (band + 1) + randB * 0.15;
+            const bandRadius = 2.68 + band * 0.48 + (randA - 0.5) * 0.18;
+            const spiralArms = 2;
+            const angle = ringFrac * Math.PI * 2 * (3 + band) + (i % spiralArms) * Math.PI;
 
-            const rx = Math.cos(angle) * ringRadius;
-            const ry = (randC - 0.5) * 0.14;
-            const rz = Math.sin(angle) * ringRadius;
+            const rx = Math.cos(angle) * bandRadius;
+            const ry = (randC - 0.5) * 0.08 + Math.sin(angle * 3) * 0.05;
+            const rz = Math.sin(angle) * bandRadius;
 
-            // Tilt orbital halo 26 degrees around Z and 18 degrees around X
-            const tiltZ = 0.45;
-            const tiltX = 0.32;
-            const y1 = ry * Math.cos(tiltZ) - rx * Math.sin(tiltZ);
-            const x1 = rx * Math.cos(tiltZ) + ry * Math.sin(tiltZ);
-            const z2 = rz * Math.cos(tiltX) - y1 * Math.sin(tiltX);
-            const y2 = y1 * Math.cos(tiltX) + rz * Math.sin(tiltX);
+            // Balanced tilt so rings open cleanly across view (never edge-on slash!)
+            const tiltX = 0.72;
+            const tiltZ = -0.32;
+            const y1 = ry * Math.cos(tiltX) - rz * Math.sin(tiltX);
+            const z1 = rz * Math.cos(tiltX) + ry * Math.sin(tiltX);
+            const x2 = rx * Math.cos(tiltZ) - y1 * Math.sin(tiltZ);
+            const y2 = y1 * Math.cos(tiltZ) + rx * Math.sin(tiltZ);
 
-            posHero[i3] = x1;
+            posHero[i3] = x2;
             posHero[i3 + 1] = y2;
-            posHero[i3 + 2] = z2;
+            posHero[i3 + 2] = z1;
         }
 
-        // ---- Target B: Mid-Page Torus Vortex ----
-        const u = (i / COUNT) * Math.PI * 2 * 13;
-        const v = (i / COUNT) * Math.PI * 2 + randA * 0.4;
-        const R = 2.55;
-        const r = 0.78 + (randB - 0.5) * 0.25;
-        const tx = (R + r * Math.cos(v)) * Math.cos(u * 0.16);
-        const ty = (R + r * Math.cos(v)) * Math.sin(u * 0.16) * 0.72 + Math.sin(u * 0.32) * 0.45;
-        const tz = r * Math.sin(v) + Math.cos(u * 0.16) * 0.4;
-        posTorus[i3] = tx;
-        posTorus[i3 + 1] = ty;
-        posTorus[i3 + 2] = tz;
+        // ---- Target B: Sculpted Torus-Helix Ribbon ----
+        const strand = i % 8;
+        const u = (i / COUNT) * Math.PI * 2 * 10 + strand * 0.785;
+        const v = (i / COUNT) * Math.PI * 2 + (randA - 0.5) * 0.22;
+        const R = 2.6;
+        const r = 0.72 + (randB - 0.5) * 0.16;
+        posTorus[i3] = (R + r * Math.cos(v)) * Math.cos(u * 0.2);
+        posTorus[i3 + 1] = (R + r * Math.cos(v)) * Math.sin(u * 0.2) * 0.74 + Math.sin(u * 0.4) * 0.35;
+        posTorus[i3 + 2] = r * Math.sin(v) + Math.cos(u * 0.2) * 0.35;
 
-        // ---- Target C: Closing Architectural Portal Wave Ring ----
-        const pAngle = (i / COUNT) * Math.PI * 2 * 5;
-        const pRadius = 1.95 + Math.pow(randA, 0.7) * 2.55;
+        // ---- Target C: Expanding Portal Mandala ----
+        const pRing = i % 5;
+        const pAngle = (i / COUNT) * Math.PI * 2 * (4 + pRing);
+        const pRadius = 1.65 + pRing * 0.58 + (randA - 0.5) * 0.14;
         posPortal[i3] = Math.cos(pAngle) * pRadius;
-        posPortal[i3 + 1] = Math.sin(pAngle * 2) * 0.52 + (randB - 0.5) * 0.65;
-        posPortal[i3 + 2] = Math.sin(pAngle) * pRadius * 0.62 - 0.4;
+        posPortal[i3 + 1] = Math.sin(pAngle * 2) * 0.38 + (randB - 0.5) * 0.25;
+        posPortal[i3 + 2] = Math.sin(pAngle) * pRadius * 0.52 - 0.35;
 
-        seeds[i3] = 0.55 + Math.pow(randC, 1.8) * 1.65;
-        seeds[i3 + 1] = randA * Math.PI * 2;
+        // Weight 15% of points as bright larger hero nodes, rest crisp pinpoint star dust
+        const isHeroNode = randC > 0.85;
+        seeds[i3] = isHeroNode ? 1.7 + randA * 1.45 : 0.68 + randA * 0.95;
+        seeds[i3 + 1] = randB * Math.PI * 2;
         seeds[i3 + 2] = i / COUNT;
     }
 
@@ -154,7 +157,7 @@ function initWelcomeScene() {
             uColorA: { value: activeColors[0].clone() },
             uColorB: { value: activeColors[1].clone() },
             uColorC: { value: activeColors[2].clone() },
-            uAlpha: { value: isDarkMode() ? 0.92 : 0.72 },
+            uAlpha: { value: isDarkMode() ? 0.98 : 0.86 },
         },
         vertexShader: /* glsl */ `
             attribute vec3 aTorus;
@@ -180,25 +183,25 @@ function initWelcomeScene() {
                 float phase = aSeed.y;
                 float sizeSeed = aSeed.x;
 
-                // Subtle architectural harmonic breathing on GPU
-                float breath = sin(uTime * 0.72 + phase + morphed.y * 0.9) * 0.085;
+                // Subtle organic wave drift along surface
+                float breath = sin(uTime * 0.85 + phase + morphed.y * 1.15) * 0.075;
                 vec3 radialDir = normalize(morphed + vec3(0.0001));
                 morphed += radialDir * breath;
 
-                // Cursor magnetic field deflection in hero & scroll
-                vec3 pointerOffset = vec3(uPointer.x * 0.32, -uPointer.y * 0.24, 0.0);
-                float distPointer = length(morphed.xy - pointerOffset.xy * 4.0);
-                morphed += radialDir * smoothstep(2.6, 0.0, distPointer) * 0.22;
+                // Smooth interactive pointer ripple
+                vec2 ptrXY = vec2(uPointer.x * 2.2, -uPointer.y * 1.6);
+                float distPointer = length(morphed.xy - ptrXY);
+                morphed += radialDir * smoothstep(2.4, 0.0, distPointer) * 0.28;
 
                 vec4 mvPosition = modelViewMatrix * vec4(morphed, 1.0);
                 gl_Position = projectionMatrix * mvPosition;
 
-                float perspectiveScale = 18.0 / max(-mvPosition.z, 1.5);
-                gl_PointSize = sizeSeed * uPixelRatio * perspectiveScale;
+                float perspectiveScale = 76.0 / max(-mvPosition.z, 1.5);
+                gl_PointSize = clamp(sizeSeed * uPixelRatio * perspectiveScale, 3.0, 26.0);
 
                 vMix = aSeed.z;
-                vTwinkle = 0.68 + 0.32 * sin(uTime * 1.45 + phase * 3.0);
-                vDepth = smoothstep(-14.0, -4.5, mvPosition.z);
+                vTwinkle = 0.72 + 0.28 * sin(uTime * 1.6 + phase * 3.0);
+                vDepth = mix(0.45, 1.0, smoothstep(-14.5, -5.5, mvPosition.z));
             }
         `,
         fragmentShader: /* glsl */ `
@@ -215,17 +218,17 @@ function initWelcomeScene() {
                 float d = length(gl_PointCoord - vec2(0.5));
                 if (d > 0.5) discard;
 
-                // Crisp bright core + atmospheric glow falloff
-                float core = exp(-d * 10.5);
-                float halo = pow(max(0.0, 1.0 - d * 2.0), 2.8) * 0.55;
-                float alpha = (core + halo) * vTwinkle * vDepth * uAlpha;
+                // Luminous star core + atmospheric radial corona
+                float core = exp(-d * 6.8);
+                float halo = pow(max(0.0, 1.0 - d * 2.0), 2.1) * 0.72;
+                float intensity = min(1.2, core + halo);
+                float alpha = intensity * vTwinkle * vDepth * uAlpha;
 
                 vec3 baseColor = vMix < 0.5
                     ? mix(uColorA, uColorB, vMix * 2.0)
                     : mix(uColorB, uColorC, (vMix - 0.5) * 2.0);
 
-                // Warm white-hot starlight tip inside core
-                vec3 finalColor = mix(baseColor, vec3(1.0), core * 0.42);
+                vec3 finalColor = mix(baseColor, vec3(1.0), core * 0.55);
 
                 gl_FragColor = vec4(finalColor, alpha);
                 #include <tonemapping_fragment>
@@ -237,39 +240,72 @@ function initWelcomeScene() {
     const constellation = new THREE.Points(constellationGeo, constMat);
     heroGroup.add(constellation);
 
-    // Subtle gossamer orbital rings framing the constellation without clutter
-    const ringHex = isLocal ? 0x38bdf8 : 0xf97316;
-    const ringMatOuter = new THREE.LineBasicMaterial({
-        color: ringHex,
+    // Subtle atmospheric backlit radial aura behind core sphere (zero sharp geometry)
+    const auraGeo = new THREE.PlaneGeometry(7.2, 7.2);
+    const auraMat = new THREE.ShaderMaterial({
         transparent: true,
-        opacity: isDarkMode() ? 0.2 : 0.26,
+        depthWrite: false,
+        blending: isDarkMode() ? THREE.AdditiveBlending : THREE.NormalBlending,
+        uniforms: {
+            uColor: { value: activeColors[0].clone() },
+            uAlpha: { value: isDarkMode() ? 0.22 : 0.1 },
+        },
+        vertexShader: /* glsl */ `
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `,
+        fragmentShader: /* glsl */ `
+            uniform vec3 uColor;
+            uniform float uAlpha;
+            varying vec2 vUv;
+            void main() {
+                float d = distance(vUv, vec2(0.5)) * 2.0;
+                float glow = exp(-d * d * 3.8) * uAlpha;
+                gl_FragColor = vec4(uColor, glow);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+            }
+        `,
     });
-    const ringMatInner = new THREE.LineBasicMaterial({
-        color: isDarkMode() ? 0x94a3b8 : 0x475569,
+    const auraMesh = new THREE.Mesh(auraGeo, auraMat);
+    auraMesh.position.z = -1.2;
+    heroGroup.add(auraMesh);
+
+    // Delicate inner geodesic wireframe skeleton (ultra-low opacity architectural frame)
+    const geoLattice = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(2.04, 1), 1);
+    const latticeMat = new THREE.LineBasicMaterial({
+        color: isLocal ? 0x38bdf8 : 0xf97316,
         transparent: true,
-        opacity: isDarkMode() ? 0.12 : 0.16,
+        opacity: isDarkMode() ? 0.14 : 0.18,
     });
+    const latticeLines = new THREE.LineSegments(geoLattice, latticeMat);
+    heroGroup.add(latticeLines);
 
-    function createOrbitLoop(radius, segments, material, rx, ry) {
-        const pts = [];
-        for (let i = 0; i < segments; i++) {
-            const a = (i / segments) * Math.PI * 2;
-            pts.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0));
-        }
-        const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        const loop = new THREE.LineLoop(geo, material);
-        loop.rotation.set(rx, ry, 0);
-        disposables.push(geo);
-        return loop;
-    }
+    // Slim 3D tilted orbital torus ring (zero flat 1px slash artifacts)
+    const outerRingGeo = new THREE.TorusGeometry(3.72, 0.009, 6, 140);
+    const outerRingMat = new THREE.MeshBasicMaterial({
+        color: isLocal ? 0x38bdf8 : 0xf97316,
+        transparent: true,
+        opacity: isDarkMode() ? 0.28 : 0.3,
+    });
+    const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
+    outerRing.rotation.set(0.95, 0.16, -0.32);
+    heroGroup.add(outerRing);
 
-    const orbitRingA = createOrbitLoop(3.95, 144, ringMatOuter, Math.PI * 0.38, -0.26);
-    const orbitRingB = createOrbitLoop(3.15, 128, ringMatInner, -Math.PI * 0.3, 0.34);
-    heroGroup.add(orbitRingA, orbitRingB);
+    disposables.push(
+        constellationGeo,
+        constMat,
+        auraGeo,
+        auraMat,
+        geoLattice,
+        latticeMat,
+        outerRingGeo,
+        outerRingMat,
+    );
 
-    disposables.push(constellationGeo, constMat, ringMatOuter, ringMatInner);
-
-    // Responsive positioning matching split desktop & centered mobile layouts
     const layoutState = { baseX: 2.05, baseScale: 1.0 };
 
     function syncLayoutScale() {
@@ -301,13 +337,17 @@ function initWelcomeScene() {
         constMat.uniforms.uColorA.value.copy(cols[0]);
         constMat.uniforms.uColorB.value.copy(cols[1]);
         constMat.uniforms.uColorC.value.copy(cols[2]);
-        constMat.uniforms.uAlpha.value = dark ? 0.92 : 0.72;
+        constMat.uniforms.uAlpha.value = dark ? 0.98 : 0.86;
         constMat.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
         constMat.needsUpdate = true;
 
-        ringMatOuter.opacity = dark ? 0.2 : 0.26;
-        ringMatInner.color.setHex(dark ? 0x94a3b8 : 0x475569);
-        ringMatInner.opacity = dark ? 0.12 : 0.18;
+        auraMat.uniforms.uColor.value.copy(cols[0]);
+        auraMat.uniforms.uAlpha.value = dark ? 0.22 : 0.1;
+        auraMat.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+        auraMat.needsUpdate = true;
+
+        latticeMat.opacity = dark ? 0.14 : 0.18;
+        outerRingMat.opacity = dark ? 0.24 : 0.28;
 
         if (prefersReducedMotion) {
             renderer.render(scene, camera);
@@ -348,28 +388,34 @@ function initWelcomeScene() {
     timer.connect(document);
 
     function renderFrame(elapsed) {
-        const targetRotY = elapsed * 0.09 + pointerCurrent.x * 0.42 + scrollCurrent * Math.PI * 1.45;
-        const targetRotX = Math.sin(elapsed * 0.28) * 0.09 + pointerCurrent.y * 0.24 - scrollCurrent * 0.35;
-        const targetRotZ = scrollCurrent * 0.25;
+        const targetRotY = elapsed * 0.11 + pointerCurrent.x * 0.44 + scrollCurrent * Math.PI * 1.5;
+        const targetRotX = Math.sin(elapsed * 0.3) * 0.1 + pointerCurrent.y * 0.26 - scrollCurrent * 0.38;
+        const targetRotZ = scrollCurrent * 0.24;
 
         heroGroup.rotation.y = THREE.MathUtils.lerp(heroGroup.rotation.y, targetRotY, 0.08);
         heroGroup.rotation.x = THREE.MathUtils.lerp(heroGroup.rotation.x, targetRotX, 0.08);
         heroGroup.rotation.z = THREE.MathUtils.lerp(heroGroup.rotation.z, targetRotZ, 0.08);
 
-        // Centered cleanly behind lower sections, glides right back into hero split on scroll-up
+        // Counter-rotate aura & outer ring cleanly
+        auraMesh.quaternion.copy(heroGroup.quaternion).invert();
+
+        const latticeScale = 1 - THREE.MathUtils.smoothstep(scrollCurrent, 0.05, 0.45) * 0.65;
+        latticeLines.scale.setScalar(Math.max(0.01, latticeScale));
+        latticeMat.opacity = (isDarkMode() ? 0.14 : 0.18) * latticeScale;
+        latticeLines.rotation.y = -elapsed * 0.08;
+
         const targetX = layoutState.baseX * (1 - THREE.MathUtils.smoothstep(scrollCurrent, 0.0, 0.42));
-        const idleY = Math.sin(elapsed * 0.42) * 0.1;
+        const idleY = Math.sin(elapsed * 0.44) * 0.1;
         heroGroup.position.x = THREE.MathUtils.lerp(heroGroup.position.x, targetX, 0.08);
         heroGroup.position.y = THREE.MathUtils.lerp(heroGroup.position.y, idleY, 0.08);
 
         const targetScale = layoutState.baseScale * (1 + Math.sin(scrollCurrent * Math.PI) * 0.16);
         heroGroup.scale.setScalar(THREE.MathUtils.lerp(heroGroup.scale.x, targetScale, 0.08));
 
-        const camZ = 9.6 - Math.sin(scrollCurrent * Math.PI) * 1.1;
+        const camZ = 9.4 - Math.sin(scrollCurrent * Math.PI) * 1.0;
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, camZ, 0.08);
 
-        orbitRingA.rotation.z = elapsed * 0.08 + scrollCurrent * 1.8;
-        orbitRingB.rotation.z = -elapsed * 0.1 - scrollCurrent * 1.4;
+        outerRing.rotation.z = -0.32 + elapsed * 0.06 + scrollCurrent * 1.4;
 
         constMat.uniforms.uTime.value = elapsed;
         constMat.uniforms.uScroll.value = scrollCurrent;

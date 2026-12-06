@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.25.2] - 2026-12-06
+
+### Fixed & Improved
+- **Shader Constellation Luminosity & Halo Geometry (`resources/js/welcome-3d.js`)**:
+  - Upgraded the particle field to 6,400 points arranged in structured 6-arm spiral meridian streams and tilted Saturnian orbital disks with luminous radial starlight cores, improved `vDepth` back-hemisphere visibility, an internal geodesic lattice, an ambient backlit shader glow, and a sleek `TorusGeometry` ring replacing the edge-on 1px line artifact.
+- **CTA Button Contrast (`resources/views/welcome.blade.php`)**:
+  - Updated `Enter Portal` and `Launch Kamkaj` gradient stops so white button labels maintain sharp WCAG contrast in both local cyan and production ember themes.
+
 ## [2.25.1] - 2026-12-06
 
 ### Changed

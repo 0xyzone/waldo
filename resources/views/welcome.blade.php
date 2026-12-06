@@ -346,7 +346,7 @@
                     <a
                         href="{{ url('/kamkaj/login') }}"
                         class="inline-flex h-12 items-center justify-center rounded-full px-8 text-sm font-medium text-white shadow-xl transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2"
-                        style="background: linear-gradient(135deg, var(--wk-accent), var(--wk-accent-lt)); box-shadow: 0 16px 40px -12px var(--wk-accent-glow);"
+                        style="background: linear-gradient(135deg, {{ $isLocal ? '#0284c7, #2563eb' : '#ea580c, #f97316' }}); box-shadow: 0 16px 40px -12px var(--wk-accent-glow);"
                     >
                         Enter Portal
                     </a>
@@ -854,7 +854,7 @@
             <a
                 href="{{ url('/kamkaj/login') }}"
                 class="inline-flex h-14 shrink-0 items-center justify-center rounded-full px-10 text-base font-medium text-white shadow-2xl transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2"
-                style="background: linear-gradient(135deg, var(--wk-accent), var(--wk-accent-lt)); box-shadow: 0 20px 50px -15px var(--wk-accent-glow);"
+                style="background: linear-gradient(135deg, {{ $isLocal ? '#0284c7, #2563eb' : '#ea580c, #f97316' }}); box-shadow: 0 20px 50px -15px var(--wk-accent-glow);"
             >
                 Launch Kamkaj
             </a>
