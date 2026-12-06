@@ -1067,6 +1067,10 @@
 ### 109. Orbital GLSL Shader Particle Constellation (v2.25.1 - v2.25.2)
 - **Hero Constellation Centerpiece (`resources/js/welcome-3d.js`)**: Replaced the beveled 3D W with a GPU-morphed 6,400-particle `ShaderMaterial` constellation arranged in 6-arm spiral meridian streams + tilted Saturnian halo bands, paired with an internal geodesic wireframe lattice, soft backlit shader aura, sleek `TorusGeometry` orbital rim, and crisp dark/light button contrast (`v2.25.2`).
 
+### 110. Brand-First Hero & Wafer-Thin Curved Glass-Ribbon Waldo W (v2.26.0)
+- **Wafer-Thin Folded-W Three.js Sculpture (`resources/js/welcome-3d.js`)**: Removed the unrelated galaxy/sphere motif and modeled the exact 4 curved quadratic Bezier capsule strokes of `public/img/logo.png` / `logo-http.png` (`M 110 114 Q 235 290 295 523 ...`) into sleek wafer-thin (`depth: 0.042`) translucent overlapping silk/glass ribbons with luminous perimeter lines and calm bidirectional scroll depth separation.
+- **Brand-First Hero Lockup (`resources/views/welcome.blade.php`)**: Replaced generic hero text with `Waldo Kamkaj.`, faint scroll-parallax `WALDO` architectural watermark, brand-led manifesto (`One portal. / Waldo precision.`), and closing folded-W silhouette (`Enter Waldo Kamkaj.`).
+
 
 
 

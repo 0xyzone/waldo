@@ -329,17 +329,27 @@
         </div>
     </header>
 
-    {{-- Section 1: Spatial 3D Hero Stage --}}
+    {{-- Section 1: Spatial 3D Brand Stage --}}
     <section id="top" class="relative z-10 flex min-h-screen items-center overflow-hidden pt-20">
+        {{-- Architectural Brand Watermark reacting softly to horizontal scroll --}}
+        <div
+            class="font-thin-display pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none text-center font-thin tracking-[-0.06em]"
+            style="font-size: clamp(9rem, 24vw, 25rem); line-height: 0.85; color: var(--wk-ink); opacity: 0.032;"
+            data-parallax-x="-70"
+            aria-hidden="true"
+        >
+            WALDO
+        </div>
+
         <div class="relative z-10 mx-auto w-full max-w-[1440px] px-6 py-16 lg:px-12" data-hero-stage>
             <div class="max-w-4xl">
                 <h1 class="wk-hero-title select-none" style="color: var(--wk-ink);">
-                    <span class="block" data-hero-line="1">Workforce</span>
-                    <span class="block" data-hero-line="2" style="opacity: 0.52;">Orchestrated.</span>
+                    <span class="block" data-hero-line="1">Waldo</span>
+                    <span class="block" data-hero-line="2" style="color: var(--wk-accent-lt);">Kamkaj.</span>
                 </h1>
 
                 <p class="mt-8 max-w-md text-lg font-light tracking-tight sm:text-xl" style="color: var(--wk-ink-soft);" data-hero-sub>
-                    Unified command center for modern operations.
+                    Official private operations portal.
                 </p>
 
                 <div class="mt-10 flex flex-wrap items-center gap-4" data-hero-actions>
@@ -364,7 +374,7 @@
 
         <div class="pointer-events-none absolute bottom-8 left-6 right-6 z-10 mx-auto flex max-w-[1440px] items-center justify-between lg:px-6">
             <span class="font-mono-tech text-[11px] uppercase tracking-[0.22em]" style="color: var(--wk-ink-soft);">
-                Private Enterprise Workspace
+                Waldo Dynasty
             </span>
             <span class="hidden font-mono-tech text-[11px] uppercase tracking-[0.22em] sm:inline" style="color: var(--wk-ink-soft);">
                 Scroll To Explore
@@ -372,19 +382,19 @@
         </div>
     </section>
 
-    {{-- Section 2: Monumental Dual-Direction Scroll-Driven Type Band + Philosophy --}}
+    {{-- Section 2: Monumental Dual-Direction Scroll-Driven Brand Type Band --}}
     <section id="manifesto" class="relative z-10 overflow-hidden border-t py-24 lg:py-32" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
         <div class="flex flex-col gap-4 select-none">
             <div class="flex w-max items-center gap-10" data-marquee-row data-speed="-0.42">
                 @for ($i = 0; $i < 3; $i++)
                     <div class="flex shrink-0 items-center gap-10">
-                        <span class="wk-ticker-word" style="color: var(--wk-ink);">Workforce</span>
+                        <span class="wk-ticker-word" style="color: var(--wk-ink);">Waldo</span>
                         <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent);"></span>
-                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Biometrics</span>
+                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Kamkaj</span>
                         <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
                         <span class="wk-ticker-word" style="color: var(--wk-ink);">Contracts</span>
                         <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent-lt);"></span>
-                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Overtime</span>
+                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Biometrics</span>
                         <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
                     </div>
                 @endfor
@@ -393,11 +403,11 @@
             <div class="flex w-max items-center gap-10" data-marquee-row data-speed="0.42">
                 @for ($i = 0; $i < 3; $i++)
                     <div class="flex shrink-0 items-center gap-10">
-                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Templates</span>
+                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Overtime</span>
                         <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
                         <span class="wk-ticker-word" style="color: var(--wk-ink);">Rosters</span>
                         <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent);"></span>
-                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Payroll</span>
+                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Templates</span>
                         <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
                         <span class="wk-ticker-word" style="color: var(--wk-ink);">Governance</span>
                         <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent-lt);"></span>
@@ -408,8 +418,8 @@
 
         <div class="mx-auto mt-20 max-w-[1440px] px-6 lg:px-12" data-scroll-item>
             <p class="wk-statement-title" style="color: var(--wk-ink);" data-parallax-x="-28">
-                <span class="block opacity-45">Precision speed.</span>
-                <span class="block">Zero fragmentation.</span>
+                <span class="block opacity-45">One portal.</span>
+                <span class="block">Waldo precision.</span>
             </p>
         </div>
     </section>
@@ -840,11 +850,15 @@
     </section>
 
     {{-- Section 7: Clean Closing Portal Entry --}}
-    <section id="access" class="relative z-10 border-t py-28 lg:py-40" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 78%, transparent);">
-        <div class="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-12 px-6 lg:flex-row lg:items-end lg:px-12" data-scroll-item>
+    <section id="access" class="relative z-10 overflow-hidden border-t py-28 lg:py-40" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 78%, transparent);">
+        <svg class="pointer-events-none absolute -right-24 top-1/2 h-[340px] w-[520px] -translate-y-1/2 opacity-[0.06]" viewBox="0 0 960 640" fill="none" aria-hidden="true">
+            <path d="M 110 114 Q 235 290 295 523 Q 355 290 480 114 Q 605 290 665 523 Q 725 290 850 114" stroke="var(--wk-accent)" stroke-width="110" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+
+        <div class="relative z-10 mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-12 px-6 lg:flex-row lg:items-end lg:px-12" data-scroll-item>
             <div data-parallax-x="-20">
                 <h2 class="wk-statement-title" style="color: var(--wk-ink);">
-                    Ready to enter.
+                    Enter Waldo Kamkaj.
                 </h2>
                 <p class="mt-6 text-lg font-light" style="color: var(--wk-ink-soft);">
                     Restricted workspace for authorized staff.

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.25.2';
+    public const CURRENT_VERSION = '2.26.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.26.0',
+                'date' => '2026-12-06',
+                'title' => 'Brand-First Hero Architecture & Wafer-Thin Curved Glass-Ribbon W',
+                'type' => 'minor',
+                'badge' => 'Brand',
+                'badge_color' => 'primary',
+                'description' => 'Refocused the homepage squarely around the Waldo Kamkaj identity: replaced the orbital particle sphere with an exact Three.js wafer-thin translucent curved glass-ribbon recreation of the folded-W brand mark and placed Waldo Kamkaj front-and-center in the Hero lockup, parallax watermark, scrolling type ticker, and closing portal.',
+                'highlights' => [
+                    'Faithful Wafer-Thin 3D Folded-W (`resources/js/welcome-3d.js`): Traced the exact four quadratic Bezier curves and rounded capsule tips of `public/img/logo.png` & `logo-http.png` into wafer-thin (`0.042` depth) translucent floating glass-silk layers with crisp edge highlights and gentle Z-breathing on scroll — zero balloon tubes, harsh bevels, or unrelated planet motifs.',
+                    'Brand-First Homepage Composition (`resources/views/welcome.blade.php`): Centered the hero display lockup directly on `Waldo Kamkaj.`, paired with a scroll-drifting `WALDO` architectural watermark, brand-led scrolling manifesto (`One portal. / Waldo precision.`), and closing `Enter Waldo Kamkaj.` folded-W watermark seam.',
+                ],
+            ],
             [
                 'version' => '2.25.2',
                 'date' => '2026-12-06',
