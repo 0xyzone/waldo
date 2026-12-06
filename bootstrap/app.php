@@ -34,6 +34,10 @@ return Application::configure(basePath: dirname(__DIR__))
             CheckServerMigrationMaintenance::class,
         ]);
 
+        $middleware->redirectGuestsTo(
+            fn (Request $request): ?string => $request->is('api/*') ? null : route('filament.kamkaj.auth.login'),
+        );
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,

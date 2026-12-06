@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.22.1';
+    public const CURRENT_VERSION = '2.22.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.22.2',
+                'date' => '2026-12-06',
+                'title' => 'Fix Route [login] Not Defined on Protected Web Routes',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'danger',
+                'description' => 'Configured Laravel guest authentication redirects in `bootstrap/app.php` to route unauthenticated web requests cleanly to the Filament Kamkaj login page.',
+                'highlights' => [
+                    'Guest Auth Redirect Fix (`bootstrap/app.php`): Configured `$middleware->redirectGuestsTo(...)` to return `route(\'filament.kamkaj.auth.login\')` for web requests (preserving `null` on `api/*` paths), eliminating `Symfony\\Component\\Routing\\Exception\\RouteNotFoundException: Route [login] not defined` when accessing `/letters/generate` or other `auth`-protected routes while logged out or after session expiry.',
+                ],
+            ],
             [
                 'version' => '2.22.1',
                 'date' => '2026-12-05',

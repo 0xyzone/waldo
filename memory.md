@@ -1048,6 +1048,9 @@
 - **Script (`scripts/deploy.sh`)**: Resolves `DEPLOY_SSH_HOST`, `~/.ssh/config` `sumn` alias, or falls back to `suminshr@69.57.172.153`; verifies `BatchMode=yes` SSH access (exiting with code `2` + setup instructions if unauthorized on a secondary device); activates the server's `waldo` alias (`source /home/suminshr/nodevenv/waldo/22/bin/activate && cd /home/suminshr/waldo`), pulls `main` (`--ff-only`), diffs `OLD_HEAD..NEW_HEAD`, and conditionally runs `composer install --no-dev`, `filament:assets`, `php artisan migrate --force`, and `npm ci` / `npm run build` on the server, always finishing with `optimize:clear` and `optimize`.
 - **Agent Rule (`.agents/AGENTS.md`)**: Automatically runs `./scripts/deploy.sh` after `git push origin main` on every task completion, skipping gracefully with setup instructions on exit code `2`.
 
+### 105. Guest Authentication Redirect Fix for Non-Panel Web Routes (v2.22.2)
+- **Fix (`bootstrap/app.php`)**: Added `$middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('api/*') ? null : route('filament.kamkaj.auth.login'))` so Laravel's `auth` middleware redirects unauthenticated web requests (e.g., `/letters/generate`, print controllers, push endpoints) to `/kamkaj/login` instead of failing on a missing `login` named route.
+
 
 
 

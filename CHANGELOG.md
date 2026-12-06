@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.22.2] - 2026-12-06
+
+### Fixed
+- **Guest Auth Redirect (`bootstrap/app.php`)**:
+  - Configured `$middleware->redirectGuestsTo(...)` to direct unauthenticated web requests to `route('filament.kamkaj.auth.login')` (`/kamkaj/login`, while leaving `api/*` as `null`), fixing `Route [login] not defined.` when opening `/letters/generate` or any other `auth`-guarded web route while unauthenticated.
+
 ## [2.22.1] - 2026-12-05
 
 ### Changed
