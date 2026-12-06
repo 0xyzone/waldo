@@ -424,7 +424,7 @@ class EmployeesTable
                 ViewAction::make()
                     ->slideOver()
                     ->modalWidth('5xl')
-                    ->modalHeading('Employee Dossier')
+                    ->modalHeading('Employee Profile')
                     ->modalDescription(fn (Model $record): string => $record->employee_code.' • '.($record->department?->name ?? 'Unassigned'))
                     ->extraModalActions(EmployeeActions::makeModalActions()),
                 Action::make('open_page')
@@ -436,7 +436,7 @@ class EmployeesTable
                 EditAction::make()
                     ->slideOver()
                     ->modalWidth('5xl')
-                    ->modalHeading('Edit Employee Dossier')
+                    ->modalHeading('Edit Employee Profile')
                     ->modalDescription(fn (Model $record): string => $record->employee_code.' • '.($record->department?->name ?? 'Unassigned')),
                 EmployeeActions::makeTableActionGroup(),
             ])

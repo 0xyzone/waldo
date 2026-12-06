@@ -76,7 +76,7 @@ class EmployeeProfilePage extends Component implements HasActions, HasSchemas
             ->color('primary')
             ->slideOver()
             ->modalWidth('5xl')
-            ->modalHeading('Edit Employee Dossier')
+            ->modalHeading('Edit Employee Profile')
             ->modalDescription(fn (): string => $this->employee->employee_code.' • '.($this->employee->department?->name ?? 'Unassigned'))
             ->record(fn (): Employee => $this->employee)
             ->schema(fn (Schema $schema): Schema => EmployeeForm::configure($schema))

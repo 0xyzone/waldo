@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.31.5] - 2026-12-07
+
+### Changed
+- **Mobile Hero Card & Plain-English Standards (`employee-profile-page.blade.php`, `.agents/AGENTS.md`, `EmployeesTable.php`, `EmployeeProfilePage.php`, `employee-copy-kit.blade.php`)**:
+  - Replaced the murky mobile radial scrim with a clean `.wk-mobile-hero-card` frosted card, balanced 2-column + full-width CTA grid, and `0.42 -> 0.14` 3D W backdrop opacity on mobile (`< 1024px`).
+  - Simplified labels to plain English (`Employee Profile`, `Quick Copy for HRMS`, `Shift & Rank`) and added permanent UI Copy & Mobile Readability Standards to `.agents/AGENTS.md`.
+
 ## [2.31.4] - 2026-12-07
 
 ### Changed

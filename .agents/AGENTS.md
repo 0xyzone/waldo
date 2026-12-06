@@ -9,6 +9,10 @@
 ## Coding Standards & Static Analysis Rules
 - **NEVER use `auth()->user()` (or `auth()->id()`) under any condition**: Always use type-safe alternatives such as `Gate::allows(...)` / `Gate::denies(...)`, `Auth::id()`, or `Auth::user()` narrowed with `$user instanceof \App\Models\User` (e.g., via a `currentUser(): ?User` helper) to avoid Intelephense `Undefined method 'user'` / `Authenticatable::can()` diagnostics.
 
+## UI Copy & Mobile Readability Standards
+- **Use Simple, Plain English Throughout the App**: All UI labels, headings, descriptions, tooltips, and messages must use clear, everyday English that is immediately easy to understand. Avoid jargon, overly technical phrasing, or filler words (e.g., prefer "Key Details", "Work History", "Quick Copy for HRMS", "Employee Profile" over "Telemetry", "Dossier", or "Mobility").
+- **Keep Mobile UI Clean & Readable**: On mobile screens (`< 1024px`), never place body/hero text or buttons directly over bright 3D graphics or murky radial fog scrims. Use clean frosted cards with strong contrast, balanced 2-column or stacked button rows, and comfortable padding.
+
 ---
 
 ## Project Knowledge & Architecture Reference

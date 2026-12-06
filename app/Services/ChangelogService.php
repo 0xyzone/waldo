@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.31.4';
+    public const CURRENT_VERSION = '2.31.5';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.31.5',
+                'date' => '2026-12-07',
+                'title' => 'Clean Mobile Hero Card, Plain-English Copy & Workspace Standards',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Replaced the muddy mobile hero scrim with a clean frosted card + balanced 2-column CTA layout, simplified labels to plain English, and documented UI copy & mobile readability standards in `.agents/AGENTS.md`.',
+                'highlights' => [
+                    'Mobile Hero Card (`employee-profile-page.blade.php`): Replaced the mobile radial fog scrim with `.wk-mobile-hero-card` frosted card, balanced 2-column + full-width CTA grid, and crisp `0.42 -> 0.14` 3D W backdrop opacity on mobile.',
+                    'Plain-English Copy & Agent Rule (`.agents/AGENTS.md`, `EmployeesTable`, `EmployeeProfilePage`, `employee-copy-kit`): Standardized labels (`Employee Profile`, `Quick Copy for HRMS`, `Shift & Rank`) and persisted plain-English + mobile legibility rules for all agents.',
+                ],
+            ],
             [
                 'version' => '2.31.4',
                 'date' => '2026-12-07',

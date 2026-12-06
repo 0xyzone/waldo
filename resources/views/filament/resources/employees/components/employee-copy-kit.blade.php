@@ -97,7 +97,7 @@
     >
         <div class="flex flex-wrap items-center gap-2.5">
             <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">HRMS Onboarding</span>
-            <span class="text-sm font-medium text-gray-950 dark:text-white">Serial Copy Kit</span>
+            <span class="text-sm font-medium text-gray-950 dark:text-white">Quick Copy for HRMS</span>
             @if (! $isOnboarded)
                 <span class="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-600 dark:text-amber-300">
                     Pending Onboard

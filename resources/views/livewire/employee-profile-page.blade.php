@@ -211,12 +211,31 @@
         }
 
         .wk-hero-scrim {
-            background: radial-gradient(ellipse 100% 85% at 32% 48%, color-mix(in srgb, var(--wk-bg) 92%, transparent) 0%, color-mix(in srgb, var(--wk-bg) 70%, transparent) 48%, transparent 82%);
+            display: none;
+        }
+
+        .wk-mobile-hero-card {
+            background: color-mix(in srgb, var(--wk-surface) 95%, transparent);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid var(--wk-hairline);
+            border-radius: 1.5rem;
+            padding: 1.35rem;
         }
 
         @media (min-width: 1024px) {
             .wk-hero-scrim {
+                display: block;
                 background: radial-gradient(ellipse 68% 68% at 20% 52%, color-mix(in srgb, var(--wk-bg) 68%, transparent) 0%, transparent 74%);
+            }
+
+            .wk-mobile-hero-card {
+                background: transparent;
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+                border: 0;
+                border-radius: 0;
+                padding: 0;
             }
         }
 
@@ -415,7 +434,7 @@
             <div class="wk-hero-scrim pointer-events-none absolute inset-0 z-0"></div>
 
             <div class="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-12">
-                <div class="max-w-4xl">
+                <div class="wk-mobile-hero-card max-w-4xl">
                     {{-- Live Status & Code Badges --}}
                     <div class="mb-6 flex flex-wrap items-center gap-2.5">
                         <button
@@ -476,11 +495,11 @@
                     @endif
 
                     {{-- Homepage-Style Primary CTAs --}}
-                    <div class="mt-8 flex flex-wrap items-center gap-3.5">
+                    <div class="mt-7 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:items-center sm:gap-3.5">
                         <button
                             type="button"
                             wire:click="mountAction('edit')"
-                            class="inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-medium text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.98]"
+                            class="inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-medium text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-sm"
                             style="background-color: var(--wk-accent); box-shadow: 0 18px 40px -12px var(--wk-accent-glow);"
                         >
                             <span>Edit Profile</span>
@@ -489,16 +508,16 @@
                         <button
                             type="button"
                             wire:click="mountAction('contractStatus')"
-                            class="inline-flex items-center gap-2 rounded-full border px-6 py-3.5 text-sm font-light backdrop-blur-md transition hover:scale-[1.02]"
-                            style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink);"
+                            class="inline-flex items-center justify-center gap-2 rounded-full border px-4 py-3 text-xs font-light backdrop-blur-md transition hover:scale-[1.02] sm:px-6 sm:py-3.5 sm:text-sm"
+                            style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
                         >
-                            <span>Contract Status</span>
+                            <span>Contract</span>
                         </button>
 
                         <a
                             href="#history"
-                            class="inline-flex items-center gap-2 rounded-full border px-6 py-3.5 text-sm font-light backdrop-blur-md transition hover:opacity-85"
-                            style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink);"
+                            class="col-span-2 inline-flex items-center justify-center gap-2 rounded-full border px-6 py-3 text-xs font-light backdrop-blur-md transition hover:opacity-85 sm:col-span-1 sm:py-3.5 sm:text-sm"
+                            style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
                         >
                             <span>Work History</span>
                             <span aria-hidden="true">↓</span>
@@ -560,7 +579,7 @@
                     </div>
 
                     <div class="wk-bento-card rounded-[24px] p-6 sm:p-7" data-scroll-item>
-                        <div class="font-mono-tech text-[11px] uppercase tracking-[0.18em]" style="color: var(--wk-ink-soft);">Roster &amp; Rank</div>
+                        <div class="font-mono-tech text-[11px] uppercase tracking-[0.18em]" style="color: var(--wk-ink-soft);">Shift &amp; Rank</div>
                         <div class="wk-metric-title mt-4">{{ $record->shift ?: 'Morning' }}</div>
                         <div class="mt-3 flex flex-wrap items-center gap-2 text-xs" style="color: var(--wk-ink-soft);">
                             @if ($record->dp_rank || $record->rank)
@@ -901,7 +920,10 @@
 
                 if (shell3d) {
                     const heroFade = Math.min(Math.max(window.scrollY / 380, 0), 1);
-                    shell3d.style.opacity = (1 - heroFade * 0.82).toFixed(3);
+                    const isDesktop = window.innerWidth >= 1024;
+                    const maxOp = isDesktop ? 1 : 0.42;
+                    const minOp = isDesktop ? 0.18 : 0.14;
+                    shell3d.style.opacity = (maxOp - heroFade * (maxOp - minOp)).toFixed(3);
                 }
 
                 if (!reduced) {
