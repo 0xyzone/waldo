@@ -86,8 +86,10 @@
     <script>
         (function () {
             try {
-                const stored = localStorage.getItem('waldo_welcome_theme') || localStorage.getItem('theme');
-                const isDark = stored ? stored === 'dark' : true;
+                localStorage.removeItem('waldo_welcome_theme');
+                const stored = localStorage.getItem('theme');
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const isDark = stored === 'dark' || ((stored === 'system' || !stored) && prefersDark);
                 document.documentElement.classList.toggle('dark', isDark);
             } catch (_) {
                 document.documentElement.classList.add('dark');
@@ -926,12 +928,24 @@
 
             themeBtn?.addEventListener('click', () => {
                 const nextDark = !html.classList.contains('dark');
+                const nextTheme = nextDark ? 'dark' : 'light';
                 html.classList.toggle('dark', nextDark);
                 try {
-                    localStorage.setItem('waldo_welcome_theme', nextDark ? 'dark' : 'light');
-                    localStorage.setItem('theme', nextDark ? 'dark' : 'light');
+                    localStorage.setItem('theme', nextTheme);
+                    localStorage.removeItem('waldo_welcome_theme');
                 } catch (_) {}
+                window.dispatchEvent(new CustomEvent('theme-changed', { detail: nextTheme }));
                 syncThemeIcons();
+            });
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'theme') {
+                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    const isDark = e.newValue === 'dark' || ((e.newValue === 'system' || !e.newValue) && prefersDark);
+                    html.classList.toggle('dark', isDark);
+                    window.dispatchEvent(new CustomEvent('theme-changed', { detail: isDark ? 'dark' : 'light' }));
+                    syncThemeIcons();
+                }
             });
 
             // Interactive 6-Pillar Spatial Architecture Explorer

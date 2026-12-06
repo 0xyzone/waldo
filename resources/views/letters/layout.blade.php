@@ -20,7 +20,7 @@
                 const storedDarkMode = localStorage.getItem('darkMode');
                 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
                 
-                if (storedTheme === 'dark' || storedDarkMode === 'true' || ((!storedTheme && !storedDarkMode) && prefersDark)) {
+                if (storedTheme === 'dark' || storedDarkMode === 'true' || ((storedTheme === 'system' || (!storedTheme && !storedDarkMode)) && prefersDark)) {
                     document.documentElement.classList.add('dark');
                 } else {
                     document.documentElement.classList.remove('dark');

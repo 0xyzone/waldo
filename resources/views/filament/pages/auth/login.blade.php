@@ -37,7 +37,7 @@
                 <button
                     type="button"
                     wire:ignore
-                    onclick="(function(){var d=document.documentElement;var next=d.classList.contains('dark')?'light':'dark';d.classList.toggle('dark',next==='dark');try{localStorage.setItem('theme',next);localStorage.setItem('waldo_welcome_theme',next);}catch(_){}window.dispatchEvent(new CustomEvent('theme-changed',{detail:next}));})()"
+                    onclick="(function(){var d=document.documentElement;var next=d.classList.contains('dark')?'light':'dark';d.classList.toggle('dark',next==='dark');try{localStorage.setItem('theme',next);localStorage.removeItem('waldo_welcome_theme');}catch(_){}window.dispatchEvent(new CustomEvent('theme-changed',{detail:next}));})()"
                     class="wk-login-theme-btn"
                     title="Toggle Dark / Light Theme"
                     aria-label="Toggle Dark / Light Theme"
@@ -85,7 +85,7 @@
                     <button
                         type="button"
                         wire:ignore
-                        onclick="(function(){var d=document.documentElement;var next=d.classList.contains('dark')?'light':'dark';d.classList.toggle('dark',next==='dark');try{localStorage.setItem('theme',next);localStorage.setItem('waldo_welcome_theme',next);}catch(_){}window.dispatchEvent(new CustomEvent('theme-changed',{detail:next}));})()"
+                        onclick="(function(){var d=document.documentElement;var next=d.classList.contains('dark')?'light':'dark';d.classList.toggle('dark',next==='dark');try{localStorage.setItem('theme',next);localStorage.removeItem('waldo_welcome_theme');}catch(_){}window.dispatchEvent(new CustomEvent('theme-changed',{detail:next}));})()"
                         class="wk-login-theme-btn"
                         title="Toggle Dark / Light Theme"
                         aria-label="Toggle Dark / Light Theme"

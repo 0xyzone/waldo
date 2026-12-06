@@ -1085,6 +1085,10 @@
 - **Homepage (`resources/views/welcome.blade.php`)**: Rewrote all sections in plain, direct English; tightened mobile section spacing and bento card footers; added `.wk-hero-scrim` for mobile contrast; reordered `#architecture` stage panel above list on `< lg`; tuned `tickMotion()` (`0.34` smooth lerp, `vh * 1.02` -> `vh * 0.78` entrance, `vh * 0.08` exit, `0.28` mobile wing factor).
 - **Login & Panel Unity (`login.blade.php`, `KamkajPanelProvider.php`, `theme.css`)**: Added `.wk-login-mobile-top` (env badge + theme toggle) on mobile, hid `#mobile-sidebar-gesture-root` when unauthenticated / on `.fi-simple-layout`, aligned `--surface-bg` / `--surface-card` / `--surface-border` with `#06070a` / `#0c0f17` / `#f6f7fa`, added `Outfit` display headings on `.fi-header-heading`, and added `< 640px` mobile padding/radius/tabs polish.
 
+### 114. Unified Light/Dark Theme Sync Across All Pages & Panels (v2.28.1)
+- **Cause**: `welcome.blade.php` prioritized `localStorage.getItem('waldo_welcome_theme')` over `localStorage.getItem('theme')`, while Filament's theme switcher only updates `localStorage.theme`, causing the homepage to revert to its stale theme.
+- **Fix (`welcome.blade.php`, `login.blade.php`, `brand-theme-head.blade.php`, `letters/layout.blade.php`)**: Standardized all pages on `localStorage.getItem('theme')`, removed `waldo_welcome_theme`, added `system` (`prefers-color-scheme: dark`) resolution, and added `theme-changed` + `storage` event syncing.
+
 
 
 

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.28.0';
+    public const CURRENT_VERSION = '2.28.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.28.1',
+                'date' => '2026-12-07',
+                'title' => 'Unified Light/Dark Theme Sync Across Homepage, Login, Letters & Filament Panel',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Fixed theme desynchronization between the Homepage, Login, Letter Studio, and Filament panel by removing the stale `waldo_welcome_theme` key and standardizing on `localStorage.theme`.',
+                'highlights' => [
+                    'Single Canonical Theme Key (`welcome.blade.php`, `login.blade.php`): Removed `waldo_welcome_theme` (which overrode Filament\'s `localStorage.theme`), synced `theme-changed` and cross-tab `storage` events, and added `system` mode resolution via `prefers-color-scheme: dark`.',
+                    'System Theme Parity (`brand-theme-head.blade.php`, `letters/layout.blade.php`): Updated standalone/Letter Studio pages to also respect `localStorage.theme === \'system\'`.',
+                ],
+            ],
             [
                 'version' => '2.28.0',
                 'date' => '2026-12-06',

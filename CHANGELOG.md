@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.28.1] - 2026-12-07
+
+### Fixed
+- **Unified Light/Dark Theme Sync (`welcome.blade.php`, `login.blade.php`, `brand-theme-head.blade.php`, `letters/layout.blade.php`)**:
+  - Removed the separate `waldo_welcome_theme` `localStorage` key so the Homepage, Login screen, Letter Studio, and Filament Kamkaj panel all share Filament's single `localStorage.theme` key (`dark`, `light`, or `system`).
+  - Added `system` mode resolution (`prefers-color-scheme: dark`), `theme-changed` event dispatch, and cross-tab `storage` event syncing on the homepage.
+
 ## [2.28.0] - 2026-12-06
 
 ### Changed
