@@ -1672,79 +1672,72 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
 }
 
 /* ============================================================================
- * Asymmetric Spatial Split Login (/kamkaj/login)
+ * Full-Bleed Edge-to-Edge Spatial Login (/kamkaj/login)
  * ============================================================================ */
-.fi-simple-main:has(.wk-login-shell) {
-    max-width: 72rem !important;
+.fi-simple-layout:has(.wk-login-viewport) .fi-simple-main-ctn {
+    align-items: stretch !important;
+    justify-content: stretch !important;
+}
+
+.fi-simple-main:has(.wk-login-viewport) {
+    max-width: none !important;
+    width: 100% !important;
+    min-height: 100dvh;
     background: transparent !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border: none !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
-    padding: 0 1.25rem !important;
-    margin-block: 1.5rem !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
-.wk-login-shell {
+.wk-login-bg-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.wk-login-viewport {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1.5rem;
+    min-height: 100dvh;
     width: 100%;
-    align-items: stretch;
+    max-width: 1560px;
+    margin-inline: auto;
+    padding: 1.5rem 1.25rem;
+    align-items: center;
 }
 
 @media (min-width: 1024px) {
-    .wk-login-shell {
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-        gap: 1.75rem;
+    .wk-login-viewport {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 460px);
+        gap: 3rem;
+        padding: 3rem clamp(2.5rem, 5vw, 5.5rem);
+        align-items: stretch;
     }
 }
 
-.wk-login-showcase {
+.wk-login-editorial {
     display: none;
-    position: relative;
-    overflow: hidden;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 560px;
-    padding: 2.25rem 2.5rem;
-    border-radius: 1.75rem;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(241, 245, 249, 0.86));
-    border: 1px solid rgba(15, 23, 42, 0.08);
-    box-shadow: 0 28px 70px -24px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-:is(.dark, :root.dark) .wk-login-showcase {
-    background: linear-gradient(155deg, rgba(12, 16, 26, 0.92), rgba(7, 9, 14, 0.96));
-    border-color: rgba(255, 255, 255, 0.09);
-    box-shadow: 0 36px 90px -24px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    padding-block: 0.75rem;
 }
 
 @media (min-width: 1024px) {
-    .wk-login-showcase {
+    .wk-login-editorial {
         display: flex;
     }
 }
 
-.wk-login-canvas-wrap {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    opacity: 0.72;
-}
-
-.wk-login-showcase-top,
-.wk-login-showcase-hero,
-.wk-login-showcase-foot {
-    position: relative;
-    z-index: 2;
-}
-
-.wk-login-showcase-top {
+.wk-login-editorial-top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 1rem;
 }
 
@@ -1752,11 +1745,11 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.35rem 0.8rem;
+    padding: 0.35rem 0.85rem;
     border-radius: 9999px;
     font-size: 0.6875rem;
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     background: rgba(15, 23, 42, 0.05);
     border: 1px solid rgba(15, 23, 42, 0.09);
@@ -1781,7 +1774,7 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     display: inline-flex;
     align-items: center;
     gap: 0.38rem;
-    padding: 0.38rem 0.85rem;
+    padding: 0.38rem 0.88rem;
     border-radius: 9999px;
     font-size: 0.75rem;
     font-weight: 500;
@@ -1800,7 +1793,7 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
 
 :is(.dark, :root.dark) .wk-login-home-link {
     color: #cbd5e1;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.06);
     border-color: rgba(255, 255, 255, 0.12);
 }
 
@@ -1809,25 +1802,25 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     border-color: rgba(249, 115, 22, 0.5);
 }
 
-.wk-login-showcase-hero {
+.wk-login-editorial-hero {
     margin-block: auto;
-    padding: 1.5rem 0;
+    padding-block: 2rem;
     pointer-events: none;
 }
 
 .wk-login-display {
     font-family: 'Outfit', var(--font-sans, system-ui), sans-serif;
     font-weight: 100;
-    font-size: clamp(3.1rem, 5.2vw, 4.75rem);
-    line-height: 0.92;
-    letter-spacing: -0.045em;
+    font-size: clamp(3.8rem, 7vw, 6.8rem);
+    line-height: 0.9;
+    letter-spacing: -0.048em;
     color: #090d16;
-    text-shadow: 0 4px 24px rgba(255, 255, 255, 0.6);
+    text-shadow: 0 6px 28px rgba(246, 247, 250, 0.65);
 }
 
 :is(.dark, :root.dark) .wk-login-display {
     color: #f8fafc;
-    text-shadow: 0 12px 36px rgba(6, 7, 10, 0.78);
+    text-shadow: 0 14px 40px rgba(6, 7, 10, 0.72);
 }
 
 .wk-login-display-accent {
@@ -1838,26 +1831,26 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     color: #fb923c;
 }
 
-.wk-login-showcase[data-env="local"] .wk-login-display-accent {
+.wk-login-viewport[data-env="local"] .wk-login-display-accent {
     color: #0284c7;
 }
 
-:is(.dark, :root.dark) .wk-login-showcase[data-env="local"] .wk-login-display-accent {
+:is(.dark, :root.dark) .wk-login-viewport[data-env="local"] .wk-login-display-accent {
     color: #38bdf8;
 }
 
-.wk-login-showcase[data-env="local"] .wk-login-env-dot {
+.wk-login-viewport[data-env="local"] .wk-login-env-dot {
     background: #38bdf8;
     box-shadow: 0 0 8px rgba(56, 189, 248, 0.78);
 }
 
-.wk-login-showcase[data-env="local"] .wk-login-sep {
+.wk-login-viewport[data-env="local"] .wk-login-sep {
     background: rgba(56, 189, 248, 0.7);
 }
 
 .wk-login-tagline {
-    margin-top: 1.15rem;
-    font-size: 0.96rem;
+    margin-top: 1.35rem;
+    font-size: 1.05rem;
     font-weight: 300;
     color: #475569;
     letter-spacing: -0.01em;
@@ -1867,7 +1860,7 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     color: #94a3b8;
 }
 
-.wk-login-showcase-foot {
+.wk-login-editorial-foot {
     display: flex;
     align-items: center;
     gap: 0.85rem;
@@ -1878,7 +1871,7 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     color: #64748b;
 }
 
-:is(.dark, :root.dark) .wk-login-showcase-foot {
+:is(.dark, :root.dark) .wk-login-editorial-foot {
     color: #94a3b8;
 }
 
@@ -1889,15 +1882,21 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     background: rgba(249, 115, 22, 0.65);
 }
 
-.wk-login-card {
+.wk-login-card-wrap {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     justify-content: center;
+    width: 100%;
+}
+
+.wk-login-card {
+    width: 100%;
+    max-width: 460px;
     padding: 2.5rem 1.75rem;
     border-radius: 1.75rem;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(22px) saturate(150%);
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
     border: 1px solid rgba(15, 23, 42, 0.08);
     box-shadow: 0 28px 70px -22px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
@@ -1909,7 +1908,7 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
 }
 
 :is(.dark, :root.dark) .wk-login-card {
-    background: rgba(13, 16, 24, 0.84);
+    background: rgba(13, 16, 24, 0.78);
     border-color: rgba(255, 255, 255, 0.09);
     box-shadow:
         0 34px 88px -22px rgba(0, 0, 0, 0.82),

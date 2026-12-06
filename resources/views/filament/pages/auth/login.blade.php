@@ -7,20 +7,21 @@
 <div class="fi-simple-page wk-login-page">
     {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::SIMPLE_PAGE_START, scopes: $this->getRenderHookScopes()) }}
 
-    <div class="wk-login-shell">
-        {{-- Left Architectural Showcase Panel (Desktop) --}}
-        <aside class="wk-login-showcase" data-env="{{ $isLocal ? 'local' : 'prod' }}" aria-label="Waldo Kamkaj showcase">
-            <div wire:ignore class="wk-login-canvas-wrap" aria-hidden="true">
-                <canvas
-                    id="waldo-3d-canvas"
-                    data-mode="login"
-                    data-env="{{ $isLocal ? 'local' : 'prod' }}"
-                    class="block h-full w-full"
-                ></canvas>
-                @vite(['resources/js/welcome-3d.js'])
-            </div>
+    {{-- Full-Bleed Edge-to-Edge Viewport 3D Brand Canvas --}}
+    <div wire:ignore class="wk-login-bg-stage" aria-hidden="true">
+        <canvas
+            id="waldo-3d-canvas"
+            data-mode="login-full"
+            data-env="{{ $isLocal ? 'local' : 'prod' }}"
+            class="block h-full w-full"
+        ></canvas>
+        @vite(['resources/js/welcome-3d.js'])
+    </div>
 
-            <div class="wk-login-showcase-top">
+    <div class="wk-login-viewport" data-env="{{ $isLocal ? 'local' : 'prod' }}">
+        {{-- Left Full-Bleed Open Editorial Space (Zero Box / Zero Card Border) --}}
+        <section class="wk-login-editorial" aria-label="Waldo Kamkaj identity">
+            <div class="wk-login-editorial-top">
                 <span class="wk-login-env-badge">
                     <span class="wk-login-env-dot" aria-hidden="true"></span>
                     <span>{{ $isLocal ? 'Local Sandbox' : 'Enterprise Portal' }}</span>
@@ -34,7 +35,7 @@
                 </a>
             </div>
 
-            <div class="wk-login-showcase-hero">
+            <div class="wk-login-editorial-hero">
                 <h2 class="wk-login-display">
                     <span class="block">Waldo</span>
                     <span class="block wk-login-display-accent">Kamkaj.</span>
@@ -44,44 +45,48 @@
                 </p>
             </div>
 
-            <div class="wk-login-showcase-foot">
+            <div class="wk-login-editorial-foot">
+                <span>Waldo Dynasty</span>
+                <span class="wk-login-sep" aria-hidden="true"></span>
                 <span>Biometrics</span>
                 <span class="wk-login-sep" aria-hidden="true"></span>
                 <span>Contracts</span>
                 <span class="wk-login-sep" aria-hidden="true"></span>
                 <span>Documents</span>
             </div>
-        </aside>
+        </section>
 
-        {{-- Right Frosted Auth Form Panel --}}
-        <section class="wk-login-card">
-            <header class="fi-simple-header">
-                <x-filament-panels::logo />
+        {{-- Right Docked Frosted Auth Form Card --}}
+        <section class="wk-login-card-wrap">
+            <div class="wk-login-card">
+                <header class="fi-simple-header">
+                    <x-filament-panels::logo />
 
-                @if (filled($heading))
-                    <h1 class="fi-simple-header-heading">
-                        {{ $heading }}
-                    </h1>
-                @endif
+                    @if (filled($heading))
+                        <h1 class="fi-simple-header-heading">
+                            {{ $heading }}
+                        </h1>
+                    @endif
 
-                @if (filled($subheading))
-                    <p class="fi-simple-header-subheading">
-                        {{ $subheading }}
-                    </p>
-                @endif
-            </header>
+                    @if (filled($subheading))
+                        <p class="fi-simple-header-subheading">
+                            {{ $subheading }}
+                        </p>
+                    @endif
+                </header>
 
-            <div class="wk-login-form-body">
-                {{ $this->content }}
-            </div>
+                <div class="wk-login-form-body">
+                    {{ $this->content }}
+                </div>
 
-            <div class="wk-login-mobile-foot">
-                <a href="{{ url('/') }}" class="wk-login-home-link">
-                    <span>Explore Homepage</span>
-                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
-                    </svg>
-                </a>
+                <div class="wk-login-mobile-foot">
+                    <a href="{{ url('/') }}" class="wk-login-home-link">
+                        <span>Explore Homepage</span>
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
+                        </svg>
+                    </a>
+                </div>
             </div>
         </section>
     </div>

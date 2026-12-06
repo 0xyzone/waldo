@@ -22,7 +22,7 @@ class Login extends BaseLogin
 
     public function getMaxWidth(): Width|string|null
     {
-        return Width::FiveExtraLarge;
+        return Width::Full;
     }
 
     public function getHeading(): string|Htmlable|null

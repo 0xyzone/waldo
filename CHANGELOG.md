@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.27.1] - 2026-12-06
+
+### Changed
+- **Full-Bleed Spatial Login Backdrop (`login.blade.php`, `Login.php`, `theme.css`, `welcome-3d.js`)**:
+  - Removed the left showcase box/border on `/kamkaj/login` (`Width::Full`), expanding `.wk-login-bg-stage` (`#waldo-3d-canvas` with `data-mode="login-full"`) and the `Waldo Kamkaj.` editorial showcase seamlessly edge-to-edge across the entire viewport behind the docked right frosted auth card.
+
 ## [2.27.0] - 2026-12-06
 
 ### Added & Changed

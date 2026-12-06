@@ -12,7 +12,9 @@ function initWelcomeScene() {
     }
 
     const isLocal = canvas.dataset.env === 'local';
-    const isLoginMode = canvas.dataset.mode === 'login';
+    const loginMode = canvas.dataset.mode || '';
+    const isLoginMode = loginMode === 'login' || loginMode === 'login-full';
+    const isLoginFull = loginMode === 'login-full';
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let renderer;
@@ -278,7 +280,11 @@ function initWelcomeScene() {
         renderer.setSize(w, h, false);
         camera.aspect = w / Math.max(h, 1);
 
-        if (isLoginMode) {
+        if (isLoginFull) {
+            layoutState.baseX = w >= 1024 ? -1.45 : 0;
+            layoutState.baseScale = w >= 1024 ? 1.08 : 0.72;
+            layoutState.maxScroll = 1;
+        } else if (isLoginMode) {
             layoutState.baseX = 0;
             layoutState.baseScale = w < 640 ? 0.68 : 0.86;
             layoutState.maxScroll = 1;

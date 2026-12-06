@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.27.0';
+    public const CURRENT_VERSION = '2.27.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.27.1',
+                'date' => '2026-12-06',
+                'title' => 'Full-Bleed Edge-to-Edge Spatial Login Canvas',
+                'type' => 'micro',
+                'badge' => 'Design',
+                'badge_color' => 'info',
+                'description' => 'Removed the left showcase card box on the Kamkaj login screen so the 3D curved folded-W brand sculpture, architectural grid backdrop, and ultra-thin typography cover the entire viewport edge-to-edge behind the frosted auth panel.',
+                'highlights' => [
+                    'Full-Viewport Unboxed Login (`login.blade.php`, `Login.php`, `theme.css`, `welcome-3d.js`): Expanded `Login` width to `Width::Full` and anchored `.wk-login-bg-stage` (`fixed inset-0`) edge-to-edge across the entire screen with unboxed left editorial lockup and frosted right auth form panel (`data-mode="login-full"`).',
+                ],
+            ],
             [
                 'version' => '2.27.0',
                 'date' => '2026-12-06',
