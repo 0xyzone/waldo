@@ -52,9 +52,8 @@ function initWelcomeScene() {
               topB: new THREE.Color('#29e4e8'),
               midB: new THREE.Color('#2589f5'),
               botB: new THREE.Color('#1751fb'),
-              rimHex: 0x7dd3fc,
+              rimColor: new THREE.Color('#7dd3fc'),
               glowColor: new THREE.Color('#38bdf8'),
-              lightHex: 0x38bdf8,
           }
         : {
               topA: new THREE.Color('#ed4f3b'),
@@ -63,18 +62,9 @@ function initWelcomeScene() {
               topB: new THREE.Color('#e82d2a'),
               midB: new THREE.Color('#f26b2a'),
               botB: new THREE.Color('#f7a41a'),
-              rimHex: 0xfdba74,
+              rimColor: new THREE.Color('#fdba74'),
               glowColor: new THREE.Color('#f97316'),
-              lightHex: 0xf97316,
           };
-
-    // Clean studio lighting tuned for wafer-thin translucent silk/glass ribbons
-    const ambientLight = new THREE.AmbientLight(0xffffff, isDarkMode() ? 0.92 : 1.08);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
-    keyLight.position.set(3.5, 5.5, 8);
-    const accentLight = new THREE.DirectionalLight(palette.lightHex, 1.15);
-    accentLight.position.set(-4.5, -2.5, 5);
-    scene.add(ambientLight, keyLight, accentLight);
 
     const brandGroup = new THREE.Group();
     scene.add(brandGroup);
@@ -84,7 +74,7 @@ function initWelcomeScene() {
     // Transform SVG viewBox (960x640) coordinates to Three.js world space centered at (480, 318)
     const SVG_SCALE = 0.0067;
     const RIBBON_HALF_W = 80 * SVG_SCALE;
-    const DEPTH = 0.042; // Wafer-thin architectural sheet (zero chunky bevels, zero balloons)
+    const DEPTH = 0.042;
 
     function toWorld2D(px, py) {
         return new THREE.Vector2((px - 480) * SVG_SCALE, (318 - py) * SVG_SCALE);
@@ -104,12 +94,10 @@ function initWelcomeScene() {
 
         const contour = [];
 
-        // Left rail forward
         for (let i = 0; i <= curveSteps; i++) {
             contour.push(pts[i].clone().addScaledVector(normals[i], halfWidth));
         }
 
-        // Smooth semicircular cap around end point
         const endCenter = pts[curveSteps];
         const endStartAngle = Math.atan2(normals[curveSteps].y, normals[curveSteps].x);
         for (let s = 1; s < capSteps; s++) {
@@ -122,12 +110,10 @@ function initWelcomeScene() {
             );
         }
 
-        // Right rail backward
         for (let i = curveSteps; i >= 0; i--) {
             contour.push(pts[i].clone().addScaledVector(normals[i], -halfWidth));
         }
 
-        // Smooth semicircular cap around start point
         const startCenter = pts[0];
         const startStartAngle = Math.atan2(-normals[0].y, -normals[0].x);
         for (let s = 1; s < capSteps; s++) {
@@ -143,60 +129,161 @@ function initWelcomeScene() {
         return contour;
     }
 
-    // Map exact top->bottom gradient stops matching animated-logo.blade.php SVG viewBox (y: 60..590)
-    function applyBrandVerticalGradient(geometry, variant) {
+    // Attach normalized gradient color & parametric curve progress [0..1] along stroke axis
+    function populateRibbonAttributes(geometry, spec) {
         const pos = geometry.attributes.position;
         const colors = new Float32Array(pos.count * 3);
-        const top = variant === 'A' ? palette.topA : palette.topB;
-        const mid = variant === 'A' ? palette.midA : palette.midB;
-        const bot = variant === 'A' ? palette.botA : palette.botB;
+        const curveT = new Float32Array(pos.count);
+
+        const top = spec.variant === 'A' ? palette.topA : palette.topB;
+        const mid = spec.variant === 'A' ? palette.midA : palette.midB;
+        const bot = spec.variant === 'A' ? palette.botA : palette.botB;
         const temp = new THREE.Color();
 
         const yTop = (318 - 60) * SVG_SCALE;
         const yBot = (318 - 590) * SVG_SCALE;
         const span = Math.max(yTop - yBot, 0.001);
 
+        const pStart = toWorld2D(spec.p0[0], spec.p0[1]);
+        const pEnd = toWorld2D(spec.p1[0], spec.p1[1]);
+        const chordX = pEnd.x - pStart.x;
+        const chordY = pEnd.y - pStart.y;
+        const chordLenSq = Math.max(chordX * chordX + chordY * chordY, 0.0001);
+
         for (let i = 0; i < pos.count; i++) {
-            const y = pos.getY(i);
-            const t = THREE.MathUtils.clamp((yTop - y) / span, 0, 1);
-            if (t < 0.48) {
-                temp.copy(top).lerp(mid, t / 0.48);
+            const px = pos.getX(i);
+            const py = pos.getY(i);
+
+            const tCol = THREE.MathUtils.clamp((yTop - py) / span, 0, 1);
+            if (tCol < 0.48) {
+                temp.copy(top).lerp(mid, tCol / 0.48);
             } else {
-                temp.copy(mid).lerp(bot, (t - 0.48) / 0.52);
+                temp.copy(mid).lerp(bot, (tCol - 0.48) / 0.52);
             }
             colors[i * 3] = temp.r;
             colors[i * 3 + 1] = temp.g;
             colors[i * 3 + 2] = temp.b;
+
+            const proj = ((px - pStart.x) * chordX + (py - pStart.y) * chordY) / chordLenSq;
+            curveT[i] = THREE.MathUtils.clamp(proj, 0, 1);
         }
 
-        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        geometry.setAttribute('aBrandColor', new THREE.BufferAttribute(colors, 3));
+        geometry.setAttribute('aCurveT', new THREE.BufferAttribute(curveT, 1));
     }
 
-    // Translucent wafer-thin glass-silk ribbon material allowing folded intersections to glow through
-    const ribbonMaterial = new THREE.MeshPhysicalMaterial({
-        vertexColors: true,
-        transparent: true,
-        opacity: isDarkMode() ? 0.88 : 0.9,
-        metalness: 0.05,
-        roughness: 0.18,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.12,
-        depthWrite: false,
-    });
+    function createRibbonShaderMaterial(initialGhostAlpha) {
+        return new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: THREE.FrontSide,
+            uniforms: {
+                uStart: { value: 0.0 },
+                uEnd: { value: 1.0 },
+                uTipGlow: { value: 0.0 },
+                uGhostAlpha: { value: initialGhostAlpha },
+                uActiveAlpha: { value: 0.9 },
+            },
+            vertexShader: /* glsl */ `
+                attribute vec3 aBrandColor;
+                attribute float aCurveT;
 
-    const perimeterMat = new THREE.LineBasicMaterial({
-        color: palette.rimHex,
-        transparent: true,
-        opacity: isDarkMode() ? 0.34 : 0.25,
-    });
+                varying vec3 vBrandColor;
+                varying float vCurveT;
+                varying vec3 vViewNormal;
+
+                void main() {
+                    vBrandColor = aBrandColor;
+                    vCurveT = aCurveT;
+                    vViewNormal = normalize(normalMatrix * normal);
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: /* glsl */ `
+                uniform float uStart;
+                uniform float uEnd;
+                uniform float uTipGlow;
+                uniform float uGhostAlpha;
+                uniform float uActiveAlpha;
+
+                varying vec3 vBrandColor;
+                varying float vCurveT;
+                varying vec3 vViewNormal;
+
+                void main() {
+                    float edgeIn = smoothstep(uStart - 0.055, uStart + 0.015, vCurveT);
+                    float edgeOut = 1.0 - smoothstep(uEnd - 0.015, uEnd + 0.055, vCurveT);
+                    float activeMask = clamp(edgeIn * edgeOut, 0.0, 1.0);
+
+                    // Studio shading + crisp rim catchlight
+                    float diff = clamp(dot(normalize(vViewNormal), normalize(vec3(0.35, 0.55, 0.8))), 0.0, 1.0);
+                    float fresnel = pow(1.0 - clamp(abs(vViewNormal.z), 0.0, 1.0), 2.4);
+
+                    // Luminous leading pen tip while drawing forward
+                    float leadTip = exp(-pow((vCurveT - uEnd) * 14.0, 2.0)) * uTipGlow * activeMask;
+
+                    vec3 litColor = vBrandColor * (0.8 + diff * 0.28) + vec3(1.0) * (fresnel * 0.14 + leadTip * 0.34);
+                    float finalAlpha = mix(uGhostAlpha, uActiveAlpha, activeMask);
+
+                    gl_FragColor = vec4(litColor, finalAlpha);
+                    #include <tonemapping_fragment>
+                    #include <colorspace_fragment>
+                }
+            `,
+        });
+    }
+
+    function createPerimeterShaderMaterial(initialRimAlpha) {
+        return new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            uniforms: {
+                uColor: { value: palette.rimColor.clone() },
+                uStart: { value: 0.0 },
+                uEnd: { value: 1.0 },
+                uBaseAlpha: { value: initialRimAlpha },
+            },
+            vertexShader: /* glsl */ `
+                attribute float aCurveT;
+                varying float vCurveT;
+
+                void main() {
+                    vCurveT = aCurveT;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: /* glsl */ `
+                uniform vec3 uColor;
+                uniform float uStart;
+                uniform float uEnd;
+                uniform float uBaseAlpha;
+
+                varying float vCurveT;
+
+                void main() {
+                    float edgeIn = smoothstep(uStart - 0.055, uStart + 0.015, vCurveT);
+                    float edgeOut = 1.0 - smoothstep(uEnd - 0.015, uEnd + 0.055, vCurveT);
+                    float mask = clamp(edgeIn * edgeOut, 0.0, 1.0);
+                    float alpha = mix(uBaseAlpha * 0.22, uBaseAlpha, mask);
+
+                    gl_FragColor = vec4(uColor, alpha);
+                    #include <tonemapping_fragment>
+                    #include <colorspace_fragment>
+                }
+            `,
+        });
+    }
 
     // Exact 4 folded ribbon curves from public/img/logo*.png & animated-logo.blade.php
     const ribbonSpecs = [
-        { p0: [110, 114], c: [235, 290], p1: [295, 523], variant: 'A', baseZ: 0.14, baseRotY: -0.025, spread: -1.35 },
-        { p0: [295, 523], c: [355, 290], p1: [480, 114], variant: 'B', baseZ: 0.04, baseRotY: 0.02, spread: -0.45 },
-        { p0: [480, 114], c: [605, 290], p1: [665, 523], variant: 'A', baseZ: -0.04, baseRotY: -0.02, spread: 0.45 },
-        { p0: [665, 523], c: [725, 290], p1: [850, 114], variant: 'B', baseZ: -0.14, baseRotY: 0.025, spread: 1.35 },
+        { p0: [110, 114], c: [235, 290], p1: [295, 523], variant: 'A', baseZ: 0.14, spread: -1.35 },
+        { p0: [295, 523], c: [355, 290], p1: [480, 114], variant: 'B', baseZ: 0.04, spread: -0.45 },
+        { p0: [480, 114], c: [605, 290], p1: [665, 523], variant: 'A', baseZ: -0.04, spread: 0.45 },
+        { p0: [665, 523], c: [725, 290], p1: [850, 114], variant: 'B', baseZ: -0.14, spread: 1.35 },
     ];
+
+    const initialGhost = isDarkMode() ? 0.12 : 0.14;
+    const initialRim = isDarkMode() ? 0.36 : 0.26;
 
     const ribbonLayers = ribbonSpecs.map((spec, idx) => {
         const outline2d = buildRibbonOutline(spec.p0, spec.c, spec.p1);
@@ -210,33 +297,48 @@ function initWelcomeScene() {
         });
         geo.translate(0, 0, -DEPTH * 0.5);
         geo.computeVertexNormals();
-        applyBrandVerticalGradient(geo, spec.variant);
+        populateRibbonAttributes(geo, spec);
 
         const rimPts = outline2d.map((pt) => new THREE.Vector3(pt.x, pt.y, DEPTH * 0.5 + 0.004));
         const rimGeo = new THREE.BufferGeometry().setFromPoints(rimPts);
 
-        const mesh = new THREE.Mesh(geo, ribbonMaterial);
+        const pStart = toWorld2D(spec.p0[0], spec.p0[1]);
+        const pEnd = toWorld2D(spec.p1[0], spec.p1[1]);
+        const chordX = pEnd.x - pStart.x;
+        const chordY = pEnd.y - pStart.y;
+        const chordLenSq = Math.max(chordX * chordX + chordY * chordY, 0.0001);
+        const rimT = new Float32Array(outline2d.length);
+        for (let r = 0; r < outline2d.length; r++) {
+            const pt = outline2d[r];
+            rimT[r] = THREE.MathUtils.clamp(((pt.x - pStart.x) * chordX + (pt.y - pStart.y) * chordY) / chordLenSq, 0, 1);
+        }
+        rimGeo.setAttribute('aCurveT', new THREE.BufferAttribute(rimT, 1));
+
+        const ribbonMat = createRibbonShaderMaterial(initialGhost);
+        const rimMat = createPerimeterShaderMaterial(initialRim);
+
+        const mesh = new THREE.Mesh(geo, ribbonMat);
         mesh.renderOrder = idx + 1;
-        const rimLine = new THREE.LineLoop(rimGeo, perimeterMat);
+        const rimLine = new THREE.LineLoop(rimGeo, rimMat);
         rimLine.renderOrder = idx + 10;
 
         const layerGroup = new THREE.Group();
         layerGroup.add(mesh, rimLine);
         layerGroup.position.z = spec.baseZ;
-        layerGroup.rotation.y = spec.baseRotY;
         brandGroup.add(layerGroup);
 
-        disposables.push(geo, rimGeo);
+        disposables.push(geo, rimGeo, ribbonMat, rimMat);
 
         return {
             group: layerGroup,
+            ribbonMat,
+            rimMat,
             baseZ: spec.baseZ,
-            baseRotY: spec.baseRotY,
             spread: spec.spread,
         };
     });
 
-    // Subtle soft atmospheric brand halo directly behind the folded-W emblem (zero stars/universe)
+    // Subtle soft atmospheric brand halo directly behind the folded-W emblem
     const auraGeo = new THREE.PlaneGeometry(8.6, 6.4);
     const auraMat = new THREE.ShaderMaterial({
         transparent: true,
@@ -270,7 +372,7 @@ function initWelcomeScene() {
     auraMesh.position.z = -0.65;
     brandGroup.add(auraMesh);
 
-    disposables.push(ribbonMaterial, perimeterMat, auraGeo, auraMat);
+    disposables.push(auraGeo, auraMat);
 
     const layoutState = { baseX: isLoginMode ? 0 : 2.08, baseScale: isLoginMode ? 0.86 : 0.98, maxScroll: 1 };
 
@@ -314,9 +416,10 @@ function initWelcomeScene() {
 
     const themeObserver = new MutationObserver(() => {
         const dark = isDarkMode();
-        ambientLight.intensity = dark ? 0.92 : 1.08;
-        ribbonMaterial.opacity = dark ? 0.88 : 0.9;
-        perimeterMat.opacity = dark ? 0.34 : 0.25;
+        ribbonLayers.forEach((layer) => {
+            layer.ribbonMat.uniforms.uGhostAlpha.value = dark ? 0.12 : 0.14;
+            layer.rimMat.uniforms.uBaseAlpha.value = dark ? 0.36 : 0.26;
+        });
         auraMat.uniforms.uAlpha.value = dark ? 0.2 : 0.09;
         auraMat.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
         auraMat.needsUpdate = true;
@@ -362,71 +465,106 @@ function initWelcomeScene() {
     const timer = new THREE.Timer();
     timer.connect(document);
 
-    function renderFrame(elapsed) {
-        // Cursor-reactive spatial tilt + scroll choreography
-        const scrollTurn = scrollCurrent * 0.65;
-        const ptrYaw = isLoginFull ? 0.46 : 0.24;
-        const ptrPitch = isLoginFull ? 0.28 : 0.14;
-        const baseYaw = isLoginFull ? -0.18 : -0.14;
+    // Compute coherent 6.8s trace-in / hold / sweep-out timing windows matching <x-animated-logo />
+    const STROKE_WINDOWS = [
+        [0.0, 0.08],
+        [0.055, 0.135],
+        [0.11, 0.19],
+        [0.165, 0.245],
+    ];
+    const SWEEP_OUT_WINDOWS = [
+        [0.74, 0.81],
+        [0.79, 0.86],
+        [0.84, 0.91],
+        [0.89, 0.96],
+    ];
 
-        const targetRotY = baseYaw + pointerCurrent.x * ptrYaw + Math.sin(elapsed * 0.45) * 0.07 + scrollTurn;
-        const targetRotX = 0.06 + pointerCurrent.y * ptrPitch + Math.cos(elapsed * 0.52) * 0.04 - scrollCurrent * 0.14;
-        const targetRotZ = pointerCurrent.x * (isLoginFull ? -0.06 : 0) + Math.sin(scrollCurrent * Math.PI) * -0.05;
+    function smooth01(t) {
+        return t * t * (3 - 2 * t);
+    }
+
+    function renderFrame(elapsed) {
+        // Cohesive whole-sculpture cursor tilt + camera parallax (ribbons never pull apart!)
+        const scrollTurn = scrollCurrent * 0.65;
+        const ptrYaw = isLoginFull ? 0.42 : 0.24;
+        const ptrPitch = isLoginFull ? 0.24 : 0.14;
+        const baseYaw = isLoginFull ? -0.14 : -0.14;
+
+        const targetRotY = baseYaw + pointerCurrent.x * ptrYaw + Math.sin(elapsed * 0.42) * 0.06 + scrollTurn;
+        const targetRotX = 0.05 + pointerCurrent.y * ptrPitch + Math.cos(elapsed * 0.48) * 0.035 - scrollCurrent * 0.14;
+        const targetRotZ = pointerCurrent.x * (isLoginFull ? -0.04 : 0) + Math.sin(scrollCurrent * Math.PI) * -0.05;
 
         brandGroup.rotation.y = THREE.MathUtils.lerp(brandGroup.rotation.y, targetRotY, 0.09);
         brandGroup.rotation.x = THREE.MathUtils.lerp(brandGroup.rotation.x, targetRotX, 0.09);
         brandGroup.rotation.z = THREE.MathUtils.lerp(brandGroup.rotation.z, targetRotZ, 0.09);
 
-        // Smooth camera parallax sway responding directly to cursor on login showcase
-        const camShiftX = pointerCurrent.x * (isLoginFull ? 0.72 : 0.14);
-        const camShiftY = -pointerCurrent.y * (isLoginFull ? 0.48 : 0.08) + 0.08;
+        // Smooth camera parallax responding directly to mouse cursor
+        const camShiftX = pointerCurrent.x * (isLoginFull ? 0.68 : 0.14);
+        const camShiftY = -pointerCurrent.y * (isLoginFull ? 0.44 : 0.08) + 0.08;
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, camShiftX, 0.08);
         camera.position.y = THREE.MathUtils.lerp(camera.position.y, camShiftY, 0.08);
         camera.lookAt(0, 0, 0);
 
-        // Keep halo aligned facing camera cleanly behind W ribbons
         auraMesh.quaternion.copy(brandGroup.quaternion).invert();
 
-        // Center horizontally into architectural backdrop when scrolled below Hero on homepage
         const centerMix = isLoginMode ? 0 : THREE.MathUtils.smoothstep(scrollCurrent, 0.0, 0.35);
-        const targetX = layoutState.baseX * (1 - centerMix) + pointerCurrent.x * (isLoginFull ? 0.34 : 0);
-        const floatY = Math.sin(elapsed * 0.55) * 0.08 - pointerCurrent.y * (isLoginFull ? 0.24 : 0);
+        const targetX = layoutState.baseX * (1 - centerMix) + pointerCurrent.x * (isLoginFull ? 0.3 : 0);
+        const floatY = Math.sin(elapsed * 0.5) * 0.07 - pointerCurrent.y * (isLoginFull ? 0.2 : 0);
         brandGroup.position.x = THREE.MathUtils.lerp(brandGroup.position.x, targetX, 0.08);
         brandGroup.position.y = THREE.MathUtils.lerp(brandGroup.position.y, floatY, 0.08);
 
         const targetScale = layoutState.baseScale * (1 - centerMix * 0.12);
         brandGroup.scale.setScalar(THREE.MathUtils.lerp(brandGroup.scale.x, targetScale, 0.08));
 
-        // Periodic sequential 4-ribbon fold wave every 5.8s + cursor ribbon parallax
-        const cyclePhase = (elapsed % 5.8) / 5.8;
-        let maxWave = 0;
+        // Synchronized Brand Stroke Draw-In / Hold / Sweep-Out Cycle (6.8s loop)
+        const cycle = (elapsed % 6.8) / 6.8;
 
         ribbonLayers.forEach((layer, idx) => {
-            const breatheZ = Math.sin(elapsed * 1.15 - idx * 0.72) * 0.045;
-            const scrollFan = scrollCurrent * 0.45;
-            const waveStart = idx * 0.08;
-            const waveLocal = THREE.MathUtils.clamp((cyclePhase - waveStart) / 0.18, 0, 1);
-            const wavePulse = cyclePhase < 0.45 ? Math.sin(waveLocal * Math.PI) : 0;
-            if (wavePulse > maxWave) {
-                maxWave = wavePulse;
+            const [inStart, inEnd] = STROKE_WINDOWS[idx];
+            const [outStart, outEnd] = SWEEP_OUT_WINDOWS[idx];
+
+            let uStart = 0.0;
+            let uEnd = 1.0;
+            let tipGlow = 0.0;
+
+            if (cycle < inStart) {
+                uStart = 0.0;
+                uEnd = -0.08;
+            } else if (cycle <= inEnd) {
+                const t = smooth01((cycle - inStart) / Math.max(inEnd - inStart, 0.001));
+                uStart = 0.0;
+                uEnd = t;
+                tipGlow = Math.sin(t * Math.PI);
+            } else if (cycle < outStart) {
+                uStart = 0.0;
+                uEnd = 1.0;
+            } else if (cycle <= outEnd) {
+                const t = smooth01((cycle - outStart) / Math.max(outEnd - outStart, 0.001));
+                uStart = t;
+                uEnd = 1.08;
+            } else {
+                uStart = 1.08;
+                uEnd = 1.08;
             }
 
-            const cursorSpread = (idx - 1.5) * pointerCurrent.x * (isLoginFull ? 0.14 : 0.03);
-            layer.group.position.z = layer.baseZ + breatheZ + layer.spread * scrollFan * 0.32 + wavePulse * 0.34;
-            layer.group.position.x = layer.spread * scrollFan * 0.22 + cursorSpread;
-            layer.group.rotation.y = layer.baseRotY + layer.spread * scrollFan * 0.08 + wavePulse * 0.14;
-            layer.group.rotation.x = pointerCurrent.y * (idx - 1.5) * (isLoginFull ? 0.05 : 0.015) + wavePulse * 0.08;
-            layer.group.scale.setScalar(1 + wavePulse * 0.05);
-        });
+            layer.ribbonMat.uniforms.uStart.value = uStart;
+            layer.ribbonMat.uniforms.uEnd.value = uEnd;
+            layer.ribbonMat.uniforms.uTipGlow.value = tipGlow;
+            layer.rimMat.uniforms.uStart.value = uStart;
+            layer.rimMat.uniforms.uEnd.value = uEnd;
 
-        const baseRimOp = isDarkMode() ? 0.34 : 0.25;
-        perimeterMat.opacity = baseRimOp + maxWave * 0.38;
+            // Keep joints 100% locked cleanly (only subtle scroll unfold on homepage scroll)
+            const scrollFan = isLoginMode ? 0 : scrollCurrent * 0.45;
+            layer.group.position.z = layer.baseZ + layer.spread * scrollFan * 0.32;
+            layer.group.position.x = layer.spread * scrollFan * 0.22;
+            layer.group.rotation.y = layer.spread * scrollFan * 0.08;
+        });
 
         renderer.render(scene, camera);
     }
 
     if (prefersReducedMotion) {
-        brandGroup.rotation.set(0.06, -0.14, 0);
+        brandGroup.rotation.set(0.05, -0.14, 0);
         renderer.render(scene, camera);
     } else {
         renderer.setAnimationLoop(() => {
@@ -434,8 +572,8 @@ function initWelcomeScene() {
                 return;
             }
             timer.update();
-            pointerCurrent.x = THREE.MathUtils.lerp(pointerCurrent.x, pointerTarget.x, 0.06);
-            pointerCurrent.y = THREE.MathUtils.lerp(pointerCurrent.y, pointerTarget.y, 0.06);
+            pointerCurrent.x = THREE.MathUtils.lerp(pointerCurrent.x, pointerTarget.x, 0.07);
+            pointerCurrent.y = THREE.MathUtils.lerp(pointerCurrent.y, pointerTarget.y, 0.07);
             scrollCurrent = THREE.MathUtils.lerp(scrollCurrent, scrollTarget, 0.09);
             renderFrame(timer.getElapsed());
         });

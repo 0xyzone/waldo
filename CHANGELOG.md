@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.27.4] - 2026-12-06
+
+### Changed
+- **Cohesive Brand Stroke Draw-In & Trace Replay on 3D `W` (`resources/js/welcome-3d.js`)**:
+  - Replaced independent ribbon tilting/scaling with custom GLSL ribbon and perimeter shaders driven by parametric stroke projection (`aCurveT`), animating a synchronized `6.8s` sequential draw-in (`f1 -> f2 -> f3 -> f4` with a subtle glowing pen tip), steady hold over a faint ghost glass silhouette, and forward sweep-out while keeping all four `W` joints locked cleanly together under cursor parallax.
+
 ## [2.27.3] - 2026-12-06
 
 ### Changed

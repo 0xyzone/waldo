@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.27.3';
+    public const CURRENT_VERSION = '2.27.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.27.4',
+                'date' => '2026-12-06',
+                'title' => 'Cohesive 6.8s GLSL Brand Draw-In & Trace Replay for Gigantic 3D W',
+                'type' => 'micro',
+                'badge' => 'Motion',
+                'badge_color' => 'info',
+                'description' => 'Replaced the individual ribbon Z-tilt ripple with a synchronized GPU shader draw-in, hold, and sweep-out trace replay matching the <x-animated-logo /> sequence while keeping all four W joints locked cohesively together and reacting smoothly to mouse cursor parallax.',
+                'highlights' => [
+                    'GLSL Brand Trace Replay (`resources/js/welcome-3d.js`): Added per-vertex `aCurveT` chord projection attributes and custom GLSL ribbon & perimeter shaders running a synchronized `6.8s` draw-in (`f1 -> f2 -> f3 -> f4` with leading glow tip), full hold over a `12–14%` ghost glass silhouette, and sequential sweep-out without separating ribbon joints.',
+                ],
+            ],
             [
                 'version' => '2.27.3',
                 'date' => '2026-12-06',
