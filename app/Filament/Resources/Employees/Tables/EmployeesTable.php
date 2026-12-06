@@ -2,30 +2,22 @@
 
 namespace App\Filament\Resources\Employees\Tables;
 
-use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
+use App\Filament\Resources\Employees\Actions\EmployeeActions;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
-use App\Models\EmployeeContract;
-use App\Models\EmployeeSuspension;
-use App\Models\TerminatedEmployee;
-use App\Models\User;
 use App\Services\EmployeeExportService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\Layout\Grid;
@@ -426,204 +418,19 @@ class EmployeesTable
             ->defaultSort('employee_code', 'desc')
             ->recordActions([
                 ViewAction::make()
+                    ->slideOver()
                     ->modalWidth('7xl')
-                    ->modalDescription(fn (Model $record) => $record->employee_code.' • '.$record->contact_number)
-                    ->extraModalActions([
-                        EmployeeContractForm::makeUpdateContractAction('modal_update_contract', 'Update Contract'),
-                        Action::make('modal_onboard')
-                            ->label('Onboard Employee')
-                            ->icon('heroicon-o-check-badge')
-                            ->color('success')
-                            ->requiresConfirmation()
-                            ->modalHeading('Onboard Employee')
-                            ->modalDescription(fn (Employee $record) => "Are you sure you want to mark {$record->name} ({$record->employee_code}) as Onboarded?")
-                            ->modalSubmitActionLabel('Confirm Onboard')
-                            ->visible(fn (Employee $record): bool => (EmployeeResource::canShield('Onboard') || Auth::user()->hasRole(['super_admin', 'HR'])) && strtolower($record->onboarded ?? '') !== 'yes')
-                            ->action(function (Employee $record): void {
-                                $record->update(['onboarded' => 'yes']);
-
-                                Notification::make()
-                                    ->title('Employee Onboarded')
-                                    ->body("{$record->name} ({$record->employee_code}) has been marked as Onboarded.")
-                                    ->success()
-                                    ->send();
-                            }),
-                    ]),
-                EditAction::make()->modalWidth('7xl'),
-                ActionGroup::make([
-                    EmployeeContractForm::makeUpdateContractAction('update_contract', 'Contract Status'),
-                    Action::make('onboard')
-                        ->label('Onboard')
-                        ->icon('heroicon-o-check-badge')
-                        ->color('success')
-                        ->requiresConfirmation()
-                        ->modalHeading('Onboard Employee')
-                        ->modalDescription(fn (Employee $record) => "Are you sure you want to mark {$record->name} ({$record->employee_code}) as Onboarded?")
-                        ->modalSubmitActionLabel('Confirm Onboard')
-                        ->visible(fn (Employee $record): bool => (EmployeeResource::canShield('Onboard') || Auth::user()->hasRole(['super_admin', 'HR'])) && strtolower($record->onboarded ?? '') !== 'yes')
-                        ->action(function (Employee $record): void {
-                            $record->update(['onboarded' => 'yes']);
-
-                            Notification::make()
-                                ->title('Employee Onboarded')
-                                ->body("{$record->name} ({$record->employee_code}) has been marked as Onboarded.")
-                                ->success()
-                                ->send();
-                        }),
-                    Action::make('suspend')
-                        ->label('Suspend')
-                        ->icon('heroicon-o-exclamation-triangle')
-                        ->color('warning')
-                        ->requiresConfirmation()
-                        ->modalHeading('Suspend Employee')
-                        ->modalDescription(fn (Employee $record) => "Are you sure you want to suspend {$record->name} ({$record->employee_code})? This will update their status to Suspended and tips status to Hold.")
-                        ->modalSubmitActionLabel('Confirm Suspension')
-                        ->form([
-                            DatePicker::make('start_date')
-                                ->label('Suspended From')
-                                ->native(false)
-                                ->default(now())
-                                ->required(),
-                            DatePicker::make('end_date')
-                                ->label('Suspended To')
-                                ->native(false)
-                                ->default(now()->addDays(7))
-                                ->afterOrEqual('start_date')
-                                ->required(),
-                            Textarea::make('reason')
-                                ->label('Reason for Suspension')
-                                ->placeholder('Describe the incident, breach of policy, or reason for suspension...')
-                                ->rows(3)
-                                ->required(),
-                            FileUpload::make('attachments')
-                                ->label('Attachments / Evidence')
-                                ->multiple()
-                                ->directory('suspension-attachments')
-                                ->disk('public')
-                                ->maxSize(10240),
-                        ])
-                        ->visible(fn (Employee $record): bool => (EmployeeResource::canShield('Suspend') || Auth::user()->hasRole(['super_admin', 'HR'])) && $record->employee_status !== 'Suspended')
-                        ->action(function (Employee $record, array $data): void {
-                            EmployeeSuspension::create([
-                                'employee_id' => $record->employee_code,
-                                'start_date' => $data['start_date'],
-                                'end_date' => $data['end_date'],
-                                'reason' => $data['reason'],
-                                'attachments' => $data['attachments'] ?? null,
-                                'status' => 'active',
-                            ]);
-
-                            Notification::make()
-                                ->title('Employee Suspended')
-                                ->body("{$record->name} ({$record->employee_code}) has been marked as Suspended and Tips set to Hold.")
-                                ->warning()
-                                ->send();
-                        }),
-                    Action::make('terminate')
-                        ->label('Terminate')
-                        ->icon('heroicon-o-user-minus')
-                        ->color('danger')
-                        ->requiresConfirmation()
-                        ->modalHeading('Terminate Employee')
-                        ->modalDescription(fn (Employee $record) => "Are you sure you want to terminate {$record->name} ({$record->employee_code})? This will set their status to Terminated.")
-                        ->modalSubmitActionLabel('Confirm Termination')
-                        ->form([
-                            DatePicker::make('last_working_date')
-                                ->label('Last Date of Working')
-                                ->native(false)
-                                ->default(now())
-                                ->required(),
-                            DatePicker::make('termination_date')
-                                ->label('Date of Termination')
-                                ->native(false)
-                                ->default(now())
-                                ->required(),
-                            Textarea::make('reason')
-                                ->label('Reason for Termination')
-                                ->rows(3),
-                        ])
-                        ->visible(fn (): bool => EmployeeResource::canShield('Terminate') || Auth::user()->hasRole(['super_admin', 'HR']))
-                        ->action(function (Employee $record, array $data): void {
-                            TerminatedEmployee::create([
-                                'employee_id' => $record->employee_code,
-                                'last_working_date' => $data['last_working_date'],
-                                'termination_date' => $data['termination_date'],
-                                'reason' => $data['reason'] ?? null,
-                            ]);
-
-                            Notification::make()
-                                ->title('Employee Terminated')
-                                ->body("{$record->name} ({$record->employee_code}) has been marked as Terminated.")
-                                ->success()
-                                ->send();
-                        }),
-                    Action::make('onboarded')
-                        ->label('Onboard')
-                        ->icon('heroicon-o-check')
-                        ->color('success')
-                        ->requiresConfirmation()
-                        ->modalHeading('Onboard Employee')
-                        ->modalDescription(fn (Employee $record) => "Are you sure you want to onboard {$record->name} ({$record->employee_code})?")
-                        ->modalSubmitActionLabel('Confirm Onboarding')
-                        ->visible(fn (Employee $record): bool => (EmployeeResource::canShield('Onboard') || Auth::user()->hasRole(['super_admin', 'HR'])) && $record->onboarded === 'no')
-                        ->action(function (Employee $record): void {
-                            $record->update(['onboarded' => 'yes']);
-
-                            Notification::make()
-                                ->title('Employee Onboarded')
-                                ->body("{$record->name} ({$record->employee_code}) has been marked as Onboarded.")
-                                ->success()
-                                ->send();
-                        }),
-                    Action::make('mark_as_manager')
-                        ->label('Mark as Manager')
-                        ->icon('heroicon-o-user-group')
-                        ->color('success')
-                        ->requiresConfirmation()
-                        ->modalHeading('Mark as Manager')
-                        ->modalDescription(fn (Employee $record) => "Are you sure you want to mark {$record->name} ({$record->employee_code}) as Manager? This will replace any currently assigned manager for this department.")
-                        ->modalSubmitActionLabel('Confirm Manager')
-                        ->visible(fn (Employee $record): bool => (EmployeeResource::canShield('ToggleManager') || Auth::user()->hasRole(['super_admin', 'HR'])) && ! $record->is_manager)
-                        ->action(function (Employee $record): void {
-                            if ($record->department_id) {
-                                Employee::where('department_id', $record->department_id)
-                                    ->where('is_manager', true)
-                                    ->where('employee_code', '!=', $record->employee_code)
-                                    ->update(['is_manager' => false]);
-                            }
-
-                            $record->update(['is_manager' => true]);
-
-                            Notification::make()
-                                ->title('Employee Marked as Manager')
-                                ->body("{$record->name} ({$record->employee_code}) has been marked as Manager.")
-                                ->success()
-                                ->send();
-                        }),
-                    Action::make('remove_manager')
-                        ->label('Remove Manager')
-                        ->icon('heroicon-o-user')
-                        ->color('danger')
-                        ->requiresConfirmation()
-                        ->modalHeading('Remove Manager')
-                        ->modalDescription(fn (Employee $record) => "Are you sure you want to remove {$record->name} ({$record->employee_code}) as Manager?")
-                        ->modalSubmitActionLabel('Confirm Removal')
-                        ->visible(fn (Employee $record): bool => (EmployeeResource::canShield('ToggleManager') || Auth::user()->hasRole(['super_admin', 'HR'])) && (bool) $record->is_manager)
-                        ->action(function (Employee $record): void {
-                            $record->update(['is_manager' => false]);
-
-                            Notification::make()
-                                ->title('Manager Removed')
-                                ->body("{$record->name} ({$record->employee_code}) has been removed as Manager.")
-                                ->success()
-                                ->send();
-                        }),
-                ])
-                    ->label('Acts')
-                    ->icon('heroicon-m-ellipsis-vertical')
-                    ->size('sm')
+                    ->modalHeading(fn (Model $record): string => $record->name)
+                    ->modalDescription(fn (Model $record): string => $record->employee_code.' • '.($record->contact_number ?: 'No contact'))
+                    ->extraModalActions(EmployeeActions::makeModalActions()),
+                Action::make('open_page')
+                    ->label('Page')
+                    ->icon('heroicon-o-arrow-top-right-on-square')
                     ->color('gray')
-                    ->button(),
+                    ->tooltip('Open full Employee Profile page')
+                    ->url(fn (Employee $record): string => EmployeeResource::getUrl('view', ['record' => $record])),
+                EditAction::make()->modalWidth('7xl'),
+                EmployeeActions::makeTableActionGroup(),
             ])
             ->toolbarActions([
                 Action::make('export')

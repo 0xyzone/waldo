@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.28.2';
+    public const CURRENT_VERSION = '2.29.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.29.0',
+                'date' => '2026-12-07',
+                'title' => 'Homepage-Styled Employee Profile View, Slideover & Unified Actions',
+                'type' => 'minor',
+                'badge' => 'Feature',
+                'badge_color' => 'info',
+                'description' => 'Redesigned the Employee View experience to follow the homepage Obsidian/Porcelain design language with gigantic thin Outfit display typography, dynamic relational sections, slideover support, and a dedicated full-page route.',
+                'highlights' => [
+                    'Homepage Design Language (`employee-profile-view.blade.php`, `EmployeeResource::infolist`): Built an editorial hero identity band, 4-column thin metric strip, click-to-copy contact/ID chips, masked revealable HRMS password, contract lifecycle timeline, and dynamic conditional sections (promotions, transfers, suspensions, separation, nametag records, and adjustments).',
+                    'Slideover + Dedicated Page (`ViewEmployee`, `EmployeesTable`): Enabled `kamkaj/employees/{record}`, updated the table View action to a 7xl slideover using the same UI, and added a `Page` button on each employee card.',
+                    'Shared Lifecycle Actions (`EmployeeActions`): Centralized Contract Status, Onboard, Suspend, Terminate, and Manager toggle actions across the table, slideover modal, and full View page.',
+                ],
+            ],
             [
                 'version' => '2.28.2',
                 'date' => '2026-12-07',

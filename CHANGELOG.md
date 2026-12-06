@@ -4,6 +4,17 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.29.0] - 2026-12-07
+
+### Added
+- **Homepage-Styled Employee Profile View (`employee-profile-view.blade.php`, `EmployeeResource::infolist`, `ViewEmployee.php`)**:
+  - Enabled the dedicated `kamkaj/employees/{record}` view route and shared `EmployeeResource::infolist()` schema so both the full View page and the `EmployeesTable` 7xl slideover modal render the same homepage-inspired Obsidian/Porcelain UI with gigantic thin `Outfit` display typography.
+  - Added click-to-copy chips for Employee Code, Contact, Email, SSID, Citizenship Number, and HRMS credentials, plus an explicit Reveal/Hide toggle for `hrms_password`.
+  - Added dynamic conditional sections for Contract & Lifecycle Timeline, Promotions, Transfers & Planned Transfers, Suspensions, Separation/Termination, Nametag Activity, Adjustments, and Action Logs.
+  - Added a `Page` action button on each employee card to jump directly to the full Employee Profile page.
+- **Shared Employee Lifecycle Actions (`app/Filament/Resources/Employees/Actions/EmployeeActions.php`)**:
+  - Centralized `Contract Status`, `Onboard`, `Suspend`, `Terminate`, `Mark as Manager`, and `Remove Manager` actions across the table row menu, slideover modal, and `ViewEmployee` header.
+
 ## [2.28.2] - 2026-12-07
 
 ### Fixed
