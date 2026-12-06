@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.28.0] - 2026-12-06
+
+### Changed
+- **Plain-English Homepage, Mobile UI Polish & Scroll Timing (`welcome.blade.php`)**:
+  - Replaced abstract marketing jargon with plain, direct English across the hero, ticker, bento tools, 6-area explorer, 4-step workflow, live updates, and sign-in CTA.
+  - Optimized mobile spacing (`py-16 sm:py-24 lg:py-32`), added a subtle hero readability scrim behind text, stacked bento card footers cleanly on small screens, moved the explorer stage panel above the list on mobile, and tuned `tickMotion()` scroll entrance/exit thresholds and mobile slide distances (`0.28`).
+- **Mobile Login & Unified Panel Design Language (`login.blade.php`, `KamkajPanelProvider.php`, `theme.css`)**:
+  - Added `.wk-login-mobile-top` (environment badge + theme toggle) inside `.wk-login-card` on `< 1024px`, increased frosted card contrast, and prevented `#mobile-sidebar-gesture-root` from rendering on login/simple pages.
+  - Unified all Kamkaj panel pages with the Obsidian/Porcelain surface tokens (`#06070a` / `#0c0f17` / `#f6f7fa`), hairline borders, `Outfit` display font on `.fi-header-heading`, horizontally scrollable `.fi-tabs`, and tighter mobile padding/radii.
+
 ## [2.27.5] - 2026-12-06
 
 ### Fixed

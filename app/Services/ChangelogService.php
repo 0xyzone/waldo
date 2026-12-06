@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.27.5';
+    public const CURRENT_VERSION = '2.28.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.28.0',
+                'date' => '2026-12-06',
+                'title' => 'Plain-English Homepage, Mobile UI Polish & Unified Obsidian Design Language',
+                'type' => 'minor',
+                'badge' => 'UI Enhancement',
+                'badge_color' => 'info',
+                'description' => 'Rewrote the homepage in plain, direct English, optimized mobile spacing and scroll-motion timing, fixed mobile login controls, and unified the Obsidian/Porcelain design language across all Kamkaj pages and panels.',
+                'highlights' => [
+                    'Plain-English Minimal Homepage (`welcome.blade.php`): Replaced abstract jargon with clear, direct descriptions (`HR, attendance, payroll, and documents in one place`), tightened mobile section padding and bento card stacking, added a hero readability scrim, placed the interactive preview stage above the list on mobile, and tuned `tickMotion()` for snappier entrance (`vh * 1.02` -> `vh * 0.78`) and gentler exit across all screen sizes.',
+                    'Mobile Login & Gesture Guard (`login.blade.php`, `KamkajPanelProvider`, `theme.css`): Added a mobile top bar with environment badge and theme toggle inside the login card, improved frosted card contrast over the 3D `W`, and hid the mobile sidebar edge pull handle on unauthenticated/simple pages.',
+                    'Unified Panel Design Language (`theme.css`): Aligned `--surface-bg` (`#06070a` / `#f6f7fa`), `--surface-card` (`#0c0f17`), hairline borders, translucent blurred topbar, `Outfit` display headings (`.fi-header-heading`), scrollable `.fi-tabs`, and mobile-friendly `.fi-main` / `.fi-section` / `.fi-modal-window` spacing across the entire panel.',
+                ],
+            ],
             [
                 'version' => '2.27.5',
                 'date' => '2026-12-06',

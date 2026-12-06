@@ -1081,6 +1081,10 @@
 - **Root Cause (`app/Models/Employee.php`)**: Employee `join_date_formatted` values are stored as `"dd Month, YYYY"` (e.g. `"03 December, 2025"`). Calling `Carbon::parse("03 December, 2025")` triggered PHP `strtotime()` grammar where `", 2025"` was parsed as `20:25` time on the current year (`2026`), turning all historical joining dates into `2026-MM-DD` and blocking valid OT entries such as `2026-12-02` for employees hired `03 December, 2025`.
 - **Fix (`Employee::parseDateValue`, `Employee::getJoinDate`, `Employee::getOtPreJoiningReason`)**: Added `Employee::parseDateValue()` matching explicit date formats (`JOIN_DATE_FORMATS`) and safely normalizing commas before 4-digit years on fallback. Also updated `DepartmentEmployeeStatsWidget`, `ReportController::viewDepartments()`, and `EmployeeForm` `copyDateOfJoining` to reuse the same year-aware helper.
 
+### 113. Plain-English Homepage, Mobile UI Polish & Unified Obsidian Panel Design (v2.28.0)
+- **Homepage (`resources/views/welcome.blade.php`)**: Rewrote all sections in plain, direct English; tightened mobile section spacing and bento card footers; added `.wk-hero-scrim` for mobile contrast; reordered `#architecture` stage panel above list on `< lg`; tuned `tickMotion()` (`0.34` smooth lerp, `vh * 1.02` -> `vh * 0.78` entrance, `vh * 0.08` exit, `0.28` mobile wing factor).
+- **Login & Panel Unity (`login.blade.php`, `KamkajPanelProvider.php`, `theme.css`)**: Added `.wk-login-mobile-top` (env badge + theme toggle) on mobile, hid `#mobile-sidebar-gesture-root` when unauthenticated / on `.fi-simple-layout`, aligned `--surface-bg` / `--surface-card` / `--surface-border` with `#06070a` / `#0c0f17` / `#f6f7fa`, added `Outfit` display headings on `.fi-header-heading`, and added `< 640px` mobile padding/radius/tabs polish.
+
 
 
 

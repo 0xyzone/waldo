@@ -5,71 +5,71 @@
         [
             'key' => 'workforce',
             'index' => '01',
-            'title' => 'Workforce & Contracts',
-            'caption' => 'Employee records and live contract tracking.',
-            'tag' => 'Lifecycle Core',
+            'title' => 'Staff & Contracts',
+            'caption' => 'Employee profiles, onboarding, and contract tracking.',
+            'tag' => 'People',
         ],
         [
             'key' => 'biometric',
             'index' => '02',
-            'title' => 'Biometric Identity',
-            'caption' => 'Fingerprint allotments with structured staff indexing.',
-            'tag' => 'Identity Engine',
+            'title' => 'Biometrics',
+            'caption' => 'Fingerprint device assignments and staff IDs.',
+            'tag' => 'Devices',
         ],
         [
             'key' => 'overtime',
             'index' => '03',
-            'title' => 'Attendance & OT Matrix',
-            'caption' => 'Roster schedules and validated overtime sheets.',
-            'tag' => 'Time Grid',
+            'title' => 'Attendance & Overtime',
+            'caption' => 'Daily rosters, special dates, and monthly OT sheets.',
+            'tag' => 'Time',
         ],
         [
             'key' => 'documents',
             'index' => '04',
-            'title' => 'Document Studio',
-            'caption' => 'Paginated templates with dynamic custom variables.',
-            'tag' => 'A4 Composer',
+            'title' => 'Letters & Print',
+            'caption' => 'A4 letter templates, ID cards, and nametags.',
+            'tag' => 'Documents',
         ],
         [
             'key' => 'finance',
             'index' => '05',
-            'title' => 'Finance & Tips Engine',
-            'caption' => 'Incentives, adjustments, and live payroll modeling.',
-            'tag' => 'Ledger Logic',
+            'title' => 'Payroll & Tips',
+            'caption' => 'Tips distribution, salary increments, and SSF.',
+            'tag' => 'Finance',
         ],
         [
             'key' => 'security',
             'index' => '06',
-            'title' => 'Sync & Shield Security',
-            'caption' => 'Role-gated controls, audit logs, real-time sync.',
-            'tag' => 'Cloud & RBAC',
+            'title' => 'Roles & Sync',
+            'caption' => 'Role permissions, activity logs, and live updates.',
+            'tag' => 'Security',
         ],
     ];
 
     $pipelineStages = [
         [
             'step' => '01',
-            'label' => 'Capture',
-            'title' => 'Verified Entry',
-            'copy' => 'Staff and contract onboarding.',
+            'label' => 'Onboard',
+            'title' => 'Add Staff',
+            'copy' => 'Create employee profiles and track contracts.',
         ],
         [
             'step' => '02',
-            'label' => 'Biometric',
-            'title' => 'Identity Clocking',
-            'copy' => 'Verified device identity punches.',
+            'label' => 'Assign',
+            'title' => 'Link Biometrics',
+            'copy' => 'Assign fingerprint IDs and shift rosters.',
         ],
         [
             'step' => '03',
-            'label' => 'Compute',
-            'title' => 'Overtime Matrix',
-            'copy' => 'Structured attendance block validation.',
+            'label' => 'Track',
+            'title' => 'Log Overtime',
+            'copy' => 'Record daily hours and validate monthly sheets.',
         ],
         [
             'step' => '04',
-            'label' => 'Govern',
-            'title' => 'Audit Integrity',
-            'copy' => 'Immutable activity trail governance.',
+            'label' => 'Issue',
+            'title' => 'Run Payroll & Letters',
+            'copy' => 'Finalize tips, increments, and official letters.',
         ],
     ];
 @endphp
@@ -153,32 +153,48 @@
 
         .wk-hero-title {
             font-family: 'Outfit', system-ui, sans-serif;
-            font-weight: 100;
-            font-size: clamp(3.6rem, 10.6vw, 9.8rem);
-            line-height: 0.9;
-            letter-spacing: -0.048em;
+            font-weight: 200;
+            font-size: clamp(3.1rem, 10.6vw, 9.6rem);
+            line-height: 0.92;
+            letter-spacing: -0.045em;
+        }
+
+        @media (min-width: 640px) {
+            .wk-hero-title {
+                font-weight: 100;
+            }
+        }
+
+        .wk-hero-scrim {
+            background: radial-gradient(ellipse 95% 75% at 22% 52%, color-mix(in srgb, var(--wk-bg) 82%, transparent) 0%, transparent 72%);
+        }
+
+        @media (min-width: 1024px) {
+            .wk-hero-scrim {
+                background: radial-gradient(ellipse 65% 65% at 20% 52%, color-mix(in srgb, var(--wk-bg) 55%, transparent) 0%, transparent 70%);
+            }
         }
 
         .wk-section-title {
             font-family: 'Outfit', system-ui, sans-serif;
             font-weight: 200;
-            font-size: clamp(2.6rem, 6.2vw, 6rem);
-            line-height: 0.94;
-            letter-spacing: -0.042em;
+            font-size: clamp(2.15rem, 6vw, 5.5rem);
+            line-height: 0.96;
+            letter-spacing: -0.04em;
         }
 
         .wk-statement-title {
             font-family: 'Outfit', system-ui, sans-serif;
-            font-weight: 100;
-            font-size: clamp(2.8rem, 7.6vw, 7.4rem);
-            line-height: 0.96;
-            letter-spacing: -0.045em;
+            font-weight: 200;
+            font-size: clamp(2.2rem, 7vw, 6.8rem);
+            line-height: 0.98;
+            letter-spacing: -0.042em;
         }
 
         .wk-ticker-word {
             font-family: 'Outfit', system-ui, sans-serif;
             font-weight: 100;
-            font-size: clamp(3.2rem, 8.2vw, 7.2rem);
+            font-size: clamp(2.4rem, 7.6vw, 6.6rem);
             line-height: 1;
             letter-spacing: -0.04em;
             white-space: nowrap;
@@ -276,33 +292,33 @@
 
     {{-- Minimal Fixed Navigation Bar + Scroll Telemetry Hairline --}}
     <header class="fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-colors"
-            style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 76%, transparent);">
-        <div class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-4 lg:px-12">
+            style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
+        <div class="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3 sm:px-6 sm:py-4 lg:px-12">
             <a href="#top" class="group flex items-center focus:outline-none" aria-label="Waldo Kamkaj Home">
                 <x-animated-logo size="md" />
             </a>
 
             <nav class="hidden items-center gap-9 md:flex" aria-label="Primary sections">
                 <a href="#suite" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">
-                    Suite
+                    Tools
                 </a>
                 <a href="#architecture" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">
-                    Engines
+                    Features
                 </a>
                 <a href="#pipeline" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">
-                    Pipeline
+                    Workflow
                 </a>
                 <a href="#realtime" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">
-                    Pulse
+                    Updates
                 </a>
             </nav>
 
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2.5 sm:gap-3">
                 <button
                     id="wk-theme-btn"
                     type="button"
                     aria-label="Toggle color theme"
-                    class="flex h-10 w-10 items-center justify-center rounded-full border transition hover:scale-105 focus:outline-none focus-visible:ring-2"
+                    class="flex h-9 w-9 items-center justify-center rounded-full border transition hover:scale-105 focus:outline-none focus-visible:ring-2 sm:h-10 sm:w-10"
                     style="border-color: var(--wk-hairline); background-color: var(--wk-surface-solid); color: var(--wk-ink);"
                 >
                     <svg id="wk-icon-sun" class="hidden h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor">
@@ -315,7 +331,7 @@
 
                 <a
                     href="{{ url('/kamkaj/login') }}"
-                    class="inline-flex h-10 items-center justify-center rounded-full px-5 text-sm font-medium transition hover:scale-[1.03] focus:outline-none focus-visible:ring-2"
+                    class="inline-flex h-9 items-center justify-center rounded-full px-4 text-xs font-medium transition hover:scale-[1.03] focus:outline-none focus-visible:ring-2 sm:h-10 sm:px-5 sm:text-sm"
                     style="background-color: var(--wk-ink); color: var(--wk-bg);"
                 >
                     Sign In
@@ -330,123 +346,123 @@
     </header>
 
     {{-- Section 1: Spatial 3D Brand Stage --}}
-    <section id="top" class="relative z-10 flex min-h-screen items-center overflow-hidden pt-20">
+    <section id="top" class="relative z-10 flex min-h-[100dvh] items-center overflow-hidden pt-16 sm:pt-20">
+        <div class="wk-hero-scrim pointer-events-none absolute inset-0 z-[1]" aria-hidden="true"></div>
         {{-- Architectural Brand Watermark reacting softly to horizontal scroll --}}
         <div
             class="font-thin-display pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none text-center font-thin tracking-[-0.06em]"
-            style="font-size: clamp(9rem, 24vw, 25rem); line-height: 0.85; color: var(--wk-ink); opacity: 0.032;"
+            style="font-size: clamp(7rem, 24vw, 25rem); line-height: 0.85; color: var(--wk-ink); opacity: 0.032;"
             data-parallax-x="-70"
             aria-hidden="true"
         >
             WALDO
         </div>
 
-        <div class="relative z-10 mx-auto w-full max-w-[1440px] px-6 py-16 lg:px-12" data-hero-stage>
+        <div class="relative z-10 mx-auto w-full max-w-[1440px] px-5 py-12 sm:px-6 sm:py-16 lg:px-12" data-hero-stage>
             <div class="max-w-4xl">
                 <h1 class="wk-hero-title select-none" style="color: var(--wk-ink);">
                     <span class="block" data-hero-line="1">Waldo</span>
                     <span class="block" data-hero-line="2" style="color: var(--wk-accent-lt);">Kamkaj.</span>
                 </h1>
 
-                <p class="mt-8 max-w-md text-lg font-light tracking-tight sm:text-xl" style="color: var(--wk-ink-soft);" data-hero-sub>
-                    Official private operations portal.
+                <p class="mt-6 max-w-md text-base font-light tracking-tight sm:mt-8 sm:text-xl" style="color: var(--wk-ink-soft);" data-hero-sub>
+                    HR, attendance, payroll, and documents in one place.
                 </p>
 
-                <div class="mt-10 flex flex-wrap items-center gap-4" data-hero-actions>
+                <div class="mt-8 flex flex-wrap items-center gap-3 sm:mt-10 sm:gap-4" data-hero-actions>
                     <a
                         href="{{ url('/kamkaj/login') }}"
-                        class="inline-flex h-12 items-center justify-center rounded-full px-8 text-sm font-medium text-white shadow-xl transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2"
+                        class="inline-flex h-11 items-center justify-center rounded-full px-7 text-sm font-medium text-white shadow-xl transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 sm:h-12 sm:px-8"
                         style="background: linear-gradient(135deg, {{ $isLocal ? '#0284c7, #2563eb' : '#ea580c, #f97316' }}); box-shadow: 0 16px 40px -12px var(--wk-accent-glow);"
                     >
-                        Enter Portal
+                        Sign In
                     </a>
 
                     <a
                         href="#suite"
-                        class="inline-flex h-12 items-center justify-center rounded-full border px-8 text-sm font-light backdrop-blur-md transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2"
+                        class="inline-flex h-11 items-center justify-center rounded-full border px-7 text-sm font-light backdrop-blur-md transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 sm:h-12 sm:px-8"
                         style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink);"
                     >
-                        Explore System
+                        See What’s Inside
                     </a>
                 </div>
             </div>
         </div>
 
-        <div class="pointer-events-none absolute bottom-8 left-6 right-6 z-10 mx-auto flex max-w-[1440px] items-center justify-between lg:px-6">
-            <span class="font-mono-tech text-[11px] uppercase tracking-[0.22em]" style="color: var(--wk-ink-soft);">
+        <div class="pointer-events-none absolute bottom-6 left-5 right-5 z-10 mx-auto flex max-w-[1440px] items-center justify-between sm:bottom-8 sm:left-6 sm:right-6 lg:px-6">
+            <span class="font-mono-tech text-[10px] uppercase tracking-[0.2em] sm:text-[11px]" style="color: var(--wk-ink-soft);">
                 Waldo Dynasty
             </span>
-            <span class="hidden font-mono-tech text-[11px] uppercase tracking-[0.22em] sm:inline" style="color: var(--wk-ink-soft);">
-                Scroll To Explore
+            <span class="font-mono-tech text-[10px] uppercase tracking-[0.2em] sm:text-[11px]" style="color: var(--wk-ink-soft);">
+                Scroll Down
             </span>
         </div>
     </section>
 
     {{-- Section 2: Monumental Dual-Direction Scroll-Driven Brand Type Band --}}
-    <section id="manifesto" class="relative z-10 overflow-hidden border-t py-24 lg:py-32" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
-        <div class="flex flex-col gap-4 select-none">
-            <div class="flex w-max items-center gap-10" data-marquee-row data-speed="-0.42">
+    <section id="manifesto" class="relative z-10 overflow-hidden border-t py-14 sm:py-20 lg:py-28" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
+        <div class="flex flex-col gap-3 select-none sm:gap-4">
+            <div class="flex w-max items-center gap-8 sm:gap-10" data-marquee-row data-speed="-0.38">
                 @for ($i = 0; $i < 3; $i++)
-                    <div class="flex shrink-0 items-center gap-10">
-                        <span class="wk-ticker-word" style="color: var(--wk-ink);">Waldo</span>
-                        <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent);"></span>
-                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Kamkaj</span>
-                        <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
+                    <div class="flex shrink-0 items-center gap-8 sm:gap-10">
+                        <span class="wk-ticker-word" style="color: var(--wk-ink);">Staff</span>
+                        <span class="h-2.5 w-2.5 shrink-0 rotate-45 sm:h-3 sm:w-3" style="background: var(--wk-accent);"></span>
+                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Attendance</span>
+                        <span class="h-2.5 w-2.5 shrink-0 rotate-45 border sm:h-3 sm:w-3" style="border-color: var(--wk-ink-soft);"></span>
                         <span class="wk-ticker-word" style="color: var(--wk-ink);">Contracts</span>
-                        <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent-lt);"></span>
+                        <span class="h-2.5 w-2.5 shrink-0 rotate-45 sm:h-3 sm:w-3" style="background: var(--wk-accent-lt);"></span>
                         <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Biometrics</span>
-                        <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
+                        <span class="h-2.5 w-2.5 shrink-0 rotate-45 border sm:h-3 sm:w-3" style="border-color: var(--wk-ink-soft);"></span>
                     </div>
                 @endfor
             </div>
 
-            <div class="flex w-max items-center gap-10" data-marquee-row data-speed="0.42">
+            <div class="flex w-max items-center gap-8 sm:gap-10" data-marquee-row data-speed="0.38">
                 @for ($i = 0; $i < 3; $i++)
-                    <div class="flex shrink-0 items-center gap-10">
+                    <div class="flex shrink-0 items-center gap-8 sm:gap-10">
                         <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Overtime</span>
-                        <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
+                        <span class="h-2.5 w-2.5 shrink-0 rotate-45 border sm:h-3 sm:w-3" style="border-color: var(--wk-ink-soft);"></span>
                         <span class="wk-ticker-word" style="color: var(--wk-ink);">Rosters</span>
-                        <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent);"></span>
-                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Templates</span>
-                        <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
-                        <span class="wk-ticker-word" style="color: var(--wk-ink);">Governance</span>
-                        <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent-lt);"></span>
+                        <span class="h-2.5 w-2.5 shrink-0 rotate-45 sm:h-3 sm:w-3" style="background: var(--wk-accent);"></span>
+                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Documents</span>
+                        <span class="h-2.5 w-2.5 shrink-0 rotate-45 border sm:h-3 sm:w-3" style="border-color: var(--wk-ink-soft);"></span>
+                        <span class="wk-ticker-word" style="color: var(--wk-ink);">Payroll</span>
+                        <span class="h-2.5 w-2.5 shrink-0 rotate-45 sm:h-3 sm:w-3" style="background: var(--wk-accent-lt);"></span>
                     </div>
                 @endfor
             </div>
         </div>
 
-        <div class="mx-auto mt-20 max-w-[1440px] px-6 lg:px-12" data-scroll-item>
-            <p class="wk-statement-title" style="color: var(--wk-ink);" data-parallax-x="-28">
-                <span class="block opacity-45">One portal.</span>
-                <span class="block">Waldo precision.</span>
+        <div class="mx-auto mt-12 max-w-[1440px] px-5 sm:mt-16 sm:px-6 lg:px-12" data-scroll-item>
+            <p class="wk-statement-title" style="color: var(--wk-ink);" data-parallax-x="-24">
+                <span class="block opacity-45">Everything your team needs.</span>
+                <span class="block">Nothing extra.</span>
             </p>
         </div>
     </section>
 
     {{-- Section 3: Asymmetric Visual Bento Suite --}}
-    <section id="suite" class="relative z-10 overflow-x-clip border-t py-28 lg:py-36" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 88%, transparent);">
-        <div class="mx-auto max-w-[1440px] px-6 lg:px-12">
-            <div class="mb-16 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-                <h2 class="wk-section-title" style="color: var(--wk-ink);" data-slide-wing="left" data-slide-dist="72">
-                    Built modules.<br>
-                    Pure craft.
+    <section id="suite" class="relative z-10 overflow-x-clip border-t py-16 sm:py-24 lg:py-32" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 88%, transparent);">
+        <div class="mx-auto max-w-[1440px] px-5 sm:px-6 lg:px-12">
+            <div class="mb-10 flex flex-col justify-between gap-4 sm:mb-14 sm:gap-6 lg:flex-row lg:items-end">
+                <h2 class="wk-section-title" style="color: var(--wk-ink);" data-slide-wing="left" data-slide-dist="56">
+                    Core tools.
                 </h2>
-                <p class="max-w-xs text-base font-light" style="color: var(--wk-ink-soft);" data-slide-wing="right" data-slide-dist="72">
-                    Every operational surface unified seamlessly.
+                <p class="max-w-xs text-sm font-light sm:text-base" style="color: var(--wk-ink-soft);" data-slide-wing="right" data-slide-dist="56">
+                    Built for daily HR, finance, and operations.
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
                 {{-- Bento 1: Print Studio (IDs & Nametags) --}}
-                <article class="wk-bento-card relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:col-span-7" data-slide-wing="left" data-slide-dist="98">
+                <article class="wk-bento-card relative flex min-h-[270px] flex-col justify-between overflow-hidden rounded-3xl p-6 sm:min-h-[340px] sm:rounded-[2rem] sm:p-10 lg:col-span-7" data-slide-wing="left" data-slide-dist="72">
                     <div class="flex items-center justify-between">
-                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">Credential Print</span>
+                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">ID Cards</span>
                         <span class="font-mono-tech text-[11px] opacity-50" style="color: var(--wk-ink-soft);">01</span>
                     </div>
 
-                    <div class="my-6 flex items-center justify-center">
-                        <svg class="h-44 w-full max-w-lg" viewBox="0 0 520 200" fill="none" aria-hidden="true">
+                    <div class="my-4 flex items-center justify-center sm:my-6">
+                        <svg class="h-36 w-full max-w-lg sm:h-44" viewBox="0 0 520 200" fill="none" aria-hidden="true">
                             <rect x="44" y="28" width="196" height="144" rx="16" fill="var(--wk-surface-2)" stroke="var(--wk-hairline)" stroke-width="1.5" transform="rotate(-4 142 100)" />
                             <rect x="188" y="22" width="238" height="152" rx="18" fill="var(--wk-surface-solid)" stroke="var(--wk-accent)" stroke-width="2" />
                             <circle cx="240" cy="84" r="24" fill="var(--wk-accent-glow)" stroke="var(--wk-accent)" stroke-width="1.8" />
@@ -458,21 +474,21 @@
                         </svg>
                     </div>
 
-                    <div class="flex items-end justify-between border-t pt-5" style="border-color: var(--wk-hairline);">
-                        <h3 class="font-thin-display text-3xl font-extralight tracking-tight" style="color: var(--wk-ink);">Print Studio</h3>
-                        <p class="text-sm font-light" style="color: var(--wk-ink-soft);">IDs, nametags, and queue proofs.</p>
+                    <div class="flex flex-col items-start gap-1 border-t pt-4 sm:flex-row sm:items-end sm:justify-between sm:pt-5" style="border-color: var(--wk-hairline);">
+                        <h3 class="font-thin-display text-2xl font-extralight tracking-tight sm:text-3xl" style="color: var(--wk-ink);">Print Studio</h3>
+                        <p class="text-xs font-light sm:text-sm" style="color: var(--wk-ink-soft);">Staff ID cards, nametags, and print queues.</p>
                     </div>
                 </article>
 
                 {{-- Bento 2: Payroll & SSF Ledger --}}
-                <article class="wk-bento-card relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:col-span-5" data-slide-wing="right" data-slide-dist="98">
+                <article class="wk-bento-card relative flex min-h-[270px] flex-col justify-between overflow-hidden rounded-3xl p-6 sm:min-h-[340px] sm:rounded-[2rem] sm:p-10 lg:col-span-5" data-slide-wing="right" data-slide-dist="72">
                     <div class="flex items-center justify-between">
-                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">Financial Engine</span>
+                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">Pay &amp; Tips</span>
                         <span class="font-mono-tech text-[11px] opacity-50" style="color: var(--wk-ink-soft);">02</span>
                     </div>
 
-                    <div class="my-6 flex items-center justify-center">
-                        <svg class="h-44 w-full" viewBox="0 0 380 200" fill="none" aria-hidden="true">
+                    <div class="my-4 flex items-center justify-center sm:my-6">
+                        <svg class="h-36 w-full sm:h-44" viewBox="0 0 380 200" fill="none" aria-hidden="true">
                             @foreach ([[58, 128, 36], [108, 96, 68], [158, 112, 52], [208, 66, 98], [258, 42, 122], [308, 74, 90]] as $idx => [$bx, $by, $bh])
                                 <rect
                                     x="{{ $bx }}" y="{{ $by }}" width="28" height="{{ $bh }}" rx="8"
@@ -485,21 +501,21 @@
                         </svg>
                     </div>
 
-                    <div class="flex items-end justify-between border-t pt-5" style="border-color: var(--wk-hairline);">
-                        <h3 class="font-thin-display text-3xl font-extralight tracking-tight" style="color: var(--wk-ink);">Payroll &amp; SSF</h3>
-                        <p class="text-sm font-light" style="color: var(--wk-ink-soft);">Deductions, tips, and increment ledgers.</p>
+                    <div class="flex flex-col items-start gap-1 border-t pt-4 sm:flex-row sm:items-end sm:justify-between sm:pt-5" style="border-color: var(--wk-hairline);">
+                        <h3 class="font-thin-display text-2xl font-extralight tracking-tight sm:text-3xl" style="color: var(--wk-ink);">Payroll &amp; SSF</h3>
+                        <p class="text-xs font-light sm:text-sm" style="color: var(--wk-ink-soft);">Monthly tips, increments, and SSF records.</p>
                     </div>
                 </article>
 
                 {{-- Bento 3: Roster Grid --}}
-                <article class="wk-bento-card relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:col-span-5" data-slide-wing="left" data-slide-dist="98">
+                <article class="wk-bento-card relative flex min-h-[270px] flex-col justify-between overflow-hidden rounded-3xl p-6 sm:min-h-[340px] sm:rounded-[2rem] sm:p-10 lg:col-span-5" data-slide-wing="left" data-slide-dist="72">
                     <div class="flex items-center justify-between">
-                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">Shift Matrix</span>
+                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">Scheduling</span>
                         <span class="font-mono-tech text-[11px] opacity-50" style="color: var(--wk-ink-soft);">03</span>
                     </div>
 
-                    <div class="my-6 flex items-center justify-center">
-                        <svg class="h-44 w-full" viewBox="0 0 380 200" fill="none" aria-hidden="true">
+                    <div class="my-4 flex items-center justify-center sm:my-6">
+                        <svg class="h-36 w-full sm:h-44" viewBox="0 0 380 200" fill="none" aria-hidden="true">
                             @for ($row = 0; $row < 4; $row++)
                                 @php $ry = 36 + $row * 38; @endphp
                                 <line x1="36" y1="{{ $ry + 10 }}" x2="344" y2="{{ $ry + 10 }}" stroke="var(--wk-hairline)" stroke-width="1" />
@@ -509,21 +525,21 @@
                         </svg>
                     </div>
 
-                    <div class="flex items-end justify-between border-t pt-5" style="border-color: var(--wk-hairline);">
-                        <h3 class="font-thin-display text-3xl font-extralight tracking-tight" style="color: var(--wk-ink);">Roster Grid</h3>
-                        <p class="text-sm font-light" style="color: var(--wk-ink-soft);">Automated schedules across active teams.</p>
+                    <div class="flex flex-col items-start gap-1 border-t pt-4 sm:flex-row sm:items-end sm:justify-between sm:pt-5" style="border-color: var(--wk-hairline);">
+                        <h3 class="font-thin-display text-2xl font-extralight tracking-tight sm:text-3xl" style="color: var(--wk-ink);">Rosters</h3>
+                        <p class="text-xs font-light sm:text-sm" style="color: var(--wk-ink-soft);">Daily shift plans for every department.</p>
                     </div>
                 </article>
 
                 {{-- Bento 4: Letter Studio --}}
-                <article class="wk-bento-card relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:col-span-7" data-slide-wing="right" data-slide-dist="98">
+                <article class="wk-bento-card relative flex min-h-[270px] flex-col justify-between overflow-hidden rounded-3xl p-6 sm:min-h-[340px] sm:rounded-[2rem] sm:p-10 lg:col-span-7" data-slide-wing="right" data-slide-dist="72">
                     <div class="flex items-center justify-between">
-                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">A4 Document Engine</span>
+                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">Documents</span>
                         <span class="font-mono-tech text-[11px] opacity-50" style="color: var(--wk-ink-soft);">04</span>
                     </div>
 
-                    <div class="my-6 flex items-center justify-center">
-                        <svg class="h-44 w-full max-w-lg" viewBox="0 0 520 200" fill="none" aria-hidden="true">
+                    <div class="my-4 flex items-center justify-center sm:my-6">
+                        <svg class="h-36 w-full max-w-lg sm:h-44" viewBox="0 0 520 200" fill="none" aria-hidden="true">
                             <rect x="118" y="24" width="136" height="158" rx="14" fill="var(--wk-surface-2)" stroke="var(--wk-hairline)" stroke-width="1.5" transform="rotate(-6 186 103)" />
                             <rect x="242" y="18" width="154" height="168" rx="14" fill="var(--wk-surface-solid)" stroke="var(--wk-accent)" stroke-width="2" />
                             <rect x="266" y="44" width="70" height="9" rx="4.5" fill="var(--wk-accent)" />
@@ -534,30 +550,29 @@
                         </svg>
                     </div>
 
-                    <div class="flex items-end justify-between border-t pt-5" style="border-color: var(--wk-hairline);">
-                        <h3 class="font-thin-display text-3xl font-extralight tracking-tight" style="color: var(--wk-ink);">Letter Studio</h3>
-                        <p class="text-sm font-light" style="color: var(--wk-ink-soft);">Paginated templates and dynamic variables.</p>
+                    <div class="flex flex-col items-start gap-1 border-t pt-4 sm:flex-row sm:items-end sm:justify-between sm:pt-5" style="border-color: var(--wk-hairline);">
+                        <h3 class="font-thin-display text-2xl font-extralight tracking-tight sm:text-3xl" style="color: var(--wk-ink);">Letter Studio</h3>
+                        <p class="text-xs font-light sm:text-sm" style="color: var(--wk-ink-soft);">Offer letters, promotions, and custom templates.</p>
                     </div>
                 </article>
             </div>
         </div>
     </section>
 
-    {{-- Section 4: Six-Engine Interactive Explorer --}}
-    <section id="architecture" class="relative z-10 overflow-x-clip border-t py-28 lg:py-36" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
-        <div class="mx-auto max-w-[1440px] px-6 lg:px-12">
-            <div class="mb-16 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-                <h2 class="wk-section-title" style="color: var(--wk-ink);" data-slide-wing="left" data-slide-dist="72">
-                    Six engines.<br>
-                    One architecture.
+    {{-- Section 4: Six-Area Interactive Explorer --}}
+    <section id="architecture" class="relative z-10 overflow-x-clip border-t py-16 sm:py-24 lg:py-32" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
+        <div class="mx-auto max-w-[1440px] px-5 sm:px-6 lg:px-12">
+            <div class="mb-10 flex flex-col justify-between gap-4 sm:mb-14 sm:gap-6 lg:flex-row lg:items-end">
+                <h2 class="wk-section-title" style="color: var(--wk-ink);" data-slide-wing="left" data-slide-dist="56">
+                    What’s inside.
                 </h2>
-                <p class="max-w-xs text-base font-light" style="color: var(--wk-ink-soft);" data-slide-wing="right" data-slide-dist="72">
-                    Precision modules engineered for private control.
+                <p class="max-w-xs text-sm font-light sm:text-base" style="color: var(--wk-ink-soft);" data-slide-wing="right" data-slide-dist="56">
+                    Six core areas covering your daily workflow.
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
-                <div class="lg:col-span-5" id="wk-pillar-list" role="tablist" aria-label="Platform capabilities">
+            <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-16">
+                <div class="order-2 lg:order-1 lg:col-span-5" id="wk-pillar-list" role="tablist" aria-label="Platform capabilities">
                     @foreach ($pillars as $idx => $pillar)
                         <button
                             type="button"
@@ -566,35 +581,35 @@
                             data-pillar-btn="{{ $pillar['key'] }}"
                             data-active="{{ $idx === 0 ? 'true' : 'false' }}"
                             data-slide-wing="left"
-                            data-slide-dist="64"
-                            class="wk-pillar-row group flex w-full items-baseline justify-between gap-6 py-6 text-left focus:outline-none focus-visible:ring-2"
+                            data-slide-dist="48"
+                            class="wk-pillar-row group flex w-full items-baseline justify-between gap-4 py-4 text-left focus:outline-none focus-visible:ring-2 sm:gap-6 sm:py-5"
                         >
-                            <div class="flex items-center gap-5">
+                            <div class="flex items-center gap-4 sm:gap-5">
                                 <span
                                     class="inline-block h-2 w-2 shrink-0 rounded-full transition-colors"
                                     style="background-color: {{ $idx === 0 ? 'var(--wk-accent)' : 'var(--wk-hairline)' }};"
                                     data-pillar-num
                                 ></span>
                                 <div>
-                                    <div class="font-thin-display text-2xl font-light tracking-tight transition-opacity sm:text-3xl" style="color: var(--wk-ink);">
+                                    <div class="font-thin-display text-xl font-light tracking-tight transition-opacity sm:text-2xl" style="color: var(--wk-ink);">
                                         {{ $pillar['title'] }}
                                     </div>
-                                    <p class="mt-1.5 text-sm font-light" style="color: var(--wk-ink-soft);">
+                                    <p class="mt-1 text-xs font-light sm:text-sm" style="color: var(--wk-ink-soft);">
                                         {{ $pillar['caption'] }}
                                     </p>
                                 </div>
                             </div>
-                            <span class="font-mono-tech text-[10px] uppercase tracking-[0.18em] opacity-0 transition-opacity group-hover:opacity-80"
+                            <span class="font-mono-tech shrink-0 text-[10px] uppercase tracking-[0.18em] opacity-0 transition-opacity group-hover:opacity-80"
                                   style="color: var(--wk-accent-lt);"
                                   data-pillar-indicator>
-                                Active
+                                View
                             </span>
                         </button>
                     @endforeach
                 </div>
 
-                <div class="lg:sticky lg:top-28 lg:col-span-7">
-                    <div class="wk-stage-panel relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:min-h-[520px] sm:p-12" data-slide-wing="right" data-slide-dist="96">
+                <div class="order-1 lg:order-2 lg:sticky lg:top-24 lg:col-span-7">
+                    <div class="wk-stage-panel relative flex min-h-[280px] flex-col justify-between overflow-hidden rounded-3xl p-6 sm:min-h-[440px] sm:rounded-[2rem] sm:p-10" data-slide-wing="right" data-slide-dist="64">
                         <div class="flex items-center justify-between">
                             <span id="wk-stage-tag" class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">
                                 {{ $pillars[0]['tag'] }}
@@ -708,52 +723,56 @@
     </section>
 
     {{-- Section 5: Interactive Bidirectional Scroll Pipeline --}}
-    <section id="pipeline" class="relative z-10 overflow-x-clip border-t py-28 lg:py-40" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 88%, transparent);">
-        <div class="mx-auto max-w-[1440px] px-6 lg:px-12">
-            <div class="mb-16 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-                <h2 class="wk-section-title" style="color: var(--wk-ink);" data-slide-wing="left" data-slide-dist="72">
-                    Continuous flow.<br>
-                    Scroll driven.
-                </h2>
-                <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);" data-slide-wing="right" data-slide-dist="64">
-                    <span id="wk-pipe-readout">Stage 01 / 04</span>
+    <section id="pipeline" class="relative z-10 overflow-x-clip border-t py-16 sm:py-24 lg:py-32" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 88%, transparent);">
+        <div class="mx-auto max-w-[1440px] px-5 sm:px-6 lg:px-12">
+            <div class="mb-10 flex flex-col justify-between gap-4 sm:mb-14 sm:gap-6 lg:flex-row lg:items-end">
+                <div>
+                    <h2 class="wk-section-title" style="color: var(--wk-ink);" data-slide-wing="left" data-slide-dist="56">
+                        How it works.
+                    </h2>
+                    <p class="mt-3 max-w-md text-sm font-light sm:text-base" style="color: var(--wk-ink-soft);" data-slide-wing="left" data-slide-dist="44">
+                        From onboarding to monthly payroll in four clear steps.
+                    </p>
+                </div>
+                <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);" data-slide-wing="right" data-slide-dist="48">
+                    <span id="wk-pipe-readout">Step 01 / 04</span>
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
-                <div class="space-y-8 lg:col-span-5">
+            <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-16">
+                <div class="space-y-4 sm:space-y-6 lg:col-span-5">
                     @foreach ($pipelineStages as $sIdx => $stage)
                         <div
-                            class="wk-pipe-step pl-6 py-4 opacity-50"
+                            class="wk-pipe-step py-3 pl-5 opacity-55 sm:py-4 sm:pl-6"
                             data-pipe-step="{{ $sIdx }}"
                             data-active="{{ $sIdx === 0 ? 'true' : 'false' }}"
                             data-slide-wing="left"
-                            data-slide-dist="76"
+                            data-slide-dist="52"
                         >
                             <span class="font-mono-tech text-xs tracking-[0.2em]" style="color: var(--wk-accent-lt);">
                                 {{ $stage['step'] }} &mdash; {{ $stage['label'] }}
                             </span>
-                            <h3 class="mt-2 font-thin-display text-3xl font-extralight tracking-tight sm:text-4xl" style="color: var(--wk-ink);">
+                            <h3 class="mt-1.5 font-thin-display text-2xl font-extralight tracking-tight sm:mt-2 sm:text-3xl" style="color: var(--wk-ink);">
                                 {{ $stage['title'] }}
                             </h3>
-                            <p class="mt-2 text-sm font-light" style="color: var(--wk-ink-soft);">
+                            <p class="mt-1.5 text-xs font-light sm:mt-2 sm:text-sm" style="color: var(--wk-ink-soft);">
                                 {{ $stage['copy'] }}
                             </p>
                         </div>
                     @endforeach
                 </div>
 
-                <div class="lg:sticky lg:top-28 lg:col-span-7">
-                    <div class="wk-stage-panel relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:min-h-[460px] sm:p-12" data-slide-wing="right" data-slide-dist="96">
+                <div class="lg:sticky lg:top-24 lg:col-span-7">
+                    <div class="wk-stage-panel relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-3xl p-6 sm:min-h-[420px] sm:rounded-[2rem] sm:p-10" data-slide-wing="right" data-slide-dist="64">
                         <div class="flex items-center justify-between">
                             <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-ink-soft);">
-                                Live Trajectory
+                                Workflow Progress
                             </span>
                             <span id="wk-pipe-pct" class="font-mono-tech text-xs" style="color: var(--wk-accent-lt);">00%</span>
                         </div>
 
-                        <div class="my-6 flex flex-1 items-center justify-center">
-                            <svg id="wk-pipe-svg" class="h-full max-h-[280px] w-full" viewBox="0 0 600 260" fill="none" aria-hidden="true">
+                        <div class="my-4 flex flex-1 items-center justify-center sm:my-6">
+                            <svg id="wk-pipe-svg" class="h-full max-h-[220px] w-full sm:max-h-[260px]" viewBox="0 0 600 260" fill="none" aria-hidden="true">
                                 {{-- Base structural circuit --}}
                                 <path d="M 60 190 C 160 190, 175 68, 280 68 C 385 68, 400 190, 540 96" stroke="var(--wk-hairline)" stroke-width="2" />
                                 {{-- Scroll-scrubbed live illuminated stroke --}}
@@ -779,74 +798,73 @@
     </section>
 
     {{-- Section 6: Realtime Infrastructure Strip --}}
-    <section id="realtime" class="relative z-10 overflow-x-clip border-t py-28 lg:py-36" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
-        <div class="mx-auto max-w-[1440px] px-6 lg:px-12">
-            <div class="mb-16 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-                <h2 class="wk-section-title" style="color: var(--wk-ink);" data-slide-wing="left" data-slide-dist="72">
-                    Live pulse.<br>
-                    Always synced.
+    <section id="realtime" class="relative z-10 overflow-x-clip border-t py-16 sm:py-24 lg:py-32" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
+        <div class="mx-auto max-w-[1440px] px-5 sm:px-6 lg:px-12">
+            <div class="mb-10 flex flex-col justify-between gap-4 sm:mb-14 sm:gap-6 lg:flex-row lg:items-end">
+                <h2 class="wk-section-title" style="color: var(--wk-ink);" data-slide-wing="left" data-slide-dist="56">
+                    Live updates.
                 </h2>
-                <p class="max-w-xs text-base font-light" style="color: var(--wk-ink-soft);" data-slide-wing="right" data-slide-dist="72">
-                    Telemetry wired across sockets, jobs, alerts.
+                <p class="max-w-xs text-sm font-light sm:text-base" style="color: var(--wk-ink-soft);" data-slide-wing="right" data-slide-dist="56">
+                    Real-time tools across your workspace.
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                {{-- Card 1: Reverb Chat --}}
-                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-7" data-slide-wing="left" data-slide-dist="108">
-                    <div class="mb-6 flex h-24 items-center justify-center rounded-2xl" style="background: var(--wk-surface-2);">
-                        <svg class="h-14 w-40" viewBox="0 0 180 56" fill="none" aria-hidden="true">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+                {{-- Card 1: Team Chat --}}
+                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-6 sm:p-7" data-slide-wing="left" data-slide-dist="64">
+                    <div class="mb-5 flex h-20 items-center justify-center rounded-2xl sm:mb-6 sm:h-24" style="background: var(--wk-surface-2);">
+                        <svg class="h-12 w-36 sm:h-14 sm:w-40" viewBox="0 0 180 56" fill="none" aria-hidden="true">
                             <path class="wk-anim-flow" d="M 10 28 L 42 28 L 56 10 L 72 46 L 88 18 L 106 38 L 122 28 L 170 28" stroke="var(--wk-accent)" stroke-width="2.4" stroke-dasharray="8 8" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </div>
                     <div>
-                        <h3 class="font-thin-display text-2xl font-light" style="color: var(--wk-ink);">Reverb Chat</h3>
-                        <p class="mt-2 text-sm font-light" style="color: var(--wk-ink-soft);">Instant channels via WebSocket broadcast.</p>
+                        <h3 class="font-thin-display text-xl font-light sm:text-2xl" style="color: var(--wk-ink);">Team Chat</h3>
+                        <p class="mt-1.5 text-xs font-light sm:mt-2 sm:text-sm" style="color: var(--wk-ink-soft);">Direct and group messaging across staff.</p>
                     </div>
                 </div>
 
-                {{-- Card 2: Automated Schedules --}}
-                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-7" data-slide-wing="left" data-slide-dist="68">
-                    <div class="mb-6 flex h-24 items-center justify-center rounded-2xl" style="background: var(--wk-surface-2);">
-                        <svg class="h-16 w-16" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                {{-- Card 2: Auto Sync --}}
+                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-6 sm:p-7" data-slide-wing="left" data-slide-dist="48">
+                    <div class="mb-5 flex h-20 items-center justify-center rounded-2xl sm:mb-6 sm:h-24" style="background: var(--wk-surface-2);">
+                        <svg class="h-14 w-14 sm:h-16 sm:w-16" viewBox="0 0 80 80" fill="none" aria-hidden="true">
                             <circle cx="40" cy="40" r="28" stroke="var(--wk-hairline)" stroke-width="2" />
                             <circle cx="40" cy="40" r="18" stroke="var(--wk-accent)" stroke-width="2" stroke-dasharray="14 10" class="wk-anim-orbit" />
                             <circle cx="40" cy="40" r="5" fill="var(--wk-accent-lt)" />
                         </svg>
                     </div>
                     <div>
-                        <h3 class="font-thin-display text-2xl font-light" style="color: var(--wk-ink);">Schedules</h3>
-                        <p class="mt-2 text-sm font-light" style="color: var(--wk-ink-soft);">Recurring sync and job telemetry.</p>
+                        <h3 class="font-thin-display text-xl font-light sm:text-2xl" style="color: var(--wk-ink);">Auto Sync</h3>
+                        <p class="mt-1.5 text-xs font-light sm:mt-2 sm:text-sm" style="color: var(--wk-ink-soft);">Scheduled backups and sheet updates.</p>
                     </div>
                 </div>
 
-                {{-- Card 3: Discord & Web Push --}}
-                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-7" data-slide-wing="right" data-slide-dist="68">
-                    <div class="mb-6 flex h-24 items-center justify-center rounded-2xl" style="background: var(--wk-surface-2);">
-                        <svg class="h-16 w-16" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                {{-- Card 3: Instant Alerts --}}
+                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-6 sm:p-7" data-slide-wing="right" data-slide-dist="48">
+                    <div class="mb-5 flex h-20 items-center justify-center rounded-2xl sm:mb-6 sm:h-24" style="background: var(--wk-surface-2);">
+                        <svg class="h-14 w-14 sm:h-16 sm:w-16" viewBox="0 0 80 80" fill="none" aria-hidden="true">
                             <circle cx="40" cy="40" r="28" stroke="var(--wk-accent-lt)" stroke-width="1.5" class="wk-anim-pulse-ring" />
                             <circle cx="40" cy="40" r="16" stroke="var(--wk-accent)" stroke-width="2" />
                             <circle cx="40" cy="40" r="5" fill="var(--wk-accent)" />
                         </svg>
                     </div>
                     <div>
-                        <h3 class="font-thin-display text-2xl font-light" style="color: var(--wk-ink);">Push Alerts</h3>
-                        <p class="mt-2 text-sm font-light" style="color: var(--wk-ink-soft);">Realtime webhooks and browser push.</p>
+                        <h3 class="font-thin-display text-xl font-light sm:text-2xl" style="color: var(--wk-ink);">Instant Alerts</h3>
+                        <p class="mt-1.5 text-xs font-light sm:mt-2 sm:text-sm" style="color: var(--wk-ink-soft);">Browser push and Discord notifications.</p>
                     </div>
                 </div>
 
-                {{-- Card 4: REST API Core --}}
-                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-7" data-slide-wing="right" data-slide-dist="108">
-                    <div class="mb-6 flex h-24 items-center justify-center rounded-2xl" style="background: var(--wk-surface-2);">
-                        <svg class="h-14 w-32" viewBox="0 0 140 56" fill="none" aria-hidden="true">
+                {{-- Card 4: API Access --}}
+                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-6 sm:p-7" data-slide-wing="right" data-slide-dist="64">
+                    <div class="mb-5 flex h-20 items-center justify-center rounded-2xl sm:mb-6 sm:h-24" style="background: var(--wk-surface-2);">
+                        <svg class="h-12 w-28 sm:h-14 sm:w-32" viewBox="0 0 140 56" fill="none" aria-hidden="true">
                             <path d="M 38 14 L 18 28 L 38 42" stroke="var(--wk-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
                             <path d="M 102 14 L 122 28 L 102 42" stroke="var(--wk-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
                             <line x1="80" y1="12" x2="60" y2="44" stroke="var(--wk-accent-lt)" stroke-width="2.2" stroke-linecap="round" />
                         </svg>
                     </div>
                     <div>
-                        <h3 class="font-thin-display text-2xl font-light" style="color: var(--wk-ink);">REST Core</h3>
-                        <p class="mt-2 text-sm font-light" style="color: var(--wk-ink-soft);">Sanctum tokens and typed endpoints.</p>
+                        <h3 class="font-thin-display text-xl font-light sm:text-2xl" style="color: var(--wk-ink);">API Access</h3>
+                        <p class="mt-1.5 text-xs font-light sm:mt-2 sm:text-sm" style="color: var(--wk-ink-soft);">Secure endpoints for internal tools.</p>
                     </div>
                 </div>
             </div>
@@ -854,36 +872,36 @@
     </section>
 
     {{-- Section 7: Clean Closing Portal Entry --}}
-    <section id="access" class="relative z-10 overflow-x-clip border-t py-28 lg:py-40" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 78%, transparent);">
-        <svg class="pointer-events-none absolute -right-24 top-1/2 h-[340px] w-[520px] -translate-y-1/2 opacity-[0.06]" viewBox="0 0 960 640" fill="none" aria-hidden="true">
+    <section id="access" class="relative z-10 overflow-x-clip border-t py-16 sm:py-24 lg:py-32" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 78%, transparent);">
+        <svg class="pointer-events-none absolute -right-24 top-1/2 h-[280px] w-[420px] -translate-y-1/2 opacity-[0.06] sm:h-[340px] sm:w-[520px]" viewBox="0 0 960 640" fill="none" aria-hidden="true">
             <path d="M 110 114 Q 235 290 295 523 Q 355 290 480 114 Q 605 290 665 523 Q 725 290 850 114" stroke="var(--wk-accent)" stroke-width="110" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
 
-        <div class="relative z-10 mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-12 px-6 lg:flex-row lg:items-end lg:px-12">
-            <div data-slide-wing="left" data-slide-dist="84">
+        <div class="relative z-10 mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-8 px-5 sm:gap-10 sm:px-6 lg:flex-row lg:items-end lg:px-12">
+            <div data-slide-wing="left" data-slide-dist="56">
                 <h2 class="wk-statement-title" style="color: var(--wk-ink);">
-                    Enter Waldo Kamkaj.
+                    Ready to sign in?
                 </h2>
-                <p class="mt-6 text-lg font-light" style="color: var(--wk-ink-soft);">
-                    Restricted workspace for authorized staff.
+                <p class="mt-4 text-base font-light sm:mt-6 sm:text-lg" style="color: var(--wk-ink-soft);">
+                    Access is limited to authorized Waldo Dynasty staff.
                 </p>
             </div>
 
             <a
                 href="{{ url('/kamkaj/login') }}"
                 data-slide-wing="right"
-                data-slide-dist="84"
-                class="inline-flex h-14 shrink-0 items-center justify-center rounded-full px-10 text-base font-medium text-white shadow-2xl transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2"
+                data-slide-dist="56"
+                class="inline-flex h-12 shrink-0 items-center justify-center rounded-full px-8 text-sm font-medium text-white shadow-2xl transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 sm:h-14 sm:px-10 sm:text-base"
                 style="background: linear-gradient(135deg, {{ $isLocal ? '#0284c7, #2563eb' : '#ea580c, #f97316' }}); box-shadow: 0 20px 50px -15px var(--wk-accent-glow);"
             >
-                Launch Kamkaj
+                Sign In to Kamkaj
             </a>
         </div>
     </section>
 
     {{-- Minimal Clean Footer --}}
-    <footer class="relative z-10 border-t py-10" style="border-color: var(--wk-hairline); background-color: var(--wk-bg);">
-        <div class="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-6 px-6 sm:flex-row sm:items-center lg:px-12">
+    <footer class="relative z-10 border-t py-8 sm:py-10" style="border-color: var(--wk-hairline); background-color: var(--wk-bg);">
+        <div class="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 px-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 lg:px-12">
             <x-animated-logo size="sm" />
             <p class="text-xs font-light tracking-wide" style="color: var(--wk-ink-soft);">
                 &copy; {{ date('Y') }} Waldo Dynasty. Internal operations portal.
@@ -1156,7 +1174,7 @@
                 function tickMotion() {
                     rafId = null;
                     const dyScroll = targetY - smoothY;
-                    smoothY += Math.abs(dyScroll) < 0.15 ? dyScroll : dyScroll * 0.26;
+                    smoothY += Math.abs(dyScroll) < 0.2 ? dyScroll : dyScroll * 0.34;
                     let needsMore = Math.abs(targetY - smoothY) > 0.08;
 
                     const docRatio = clamp(smoothY / maxDocScroll, 0, 1);
@@ -1186,7 +1204,7 @@
                     }
 
                     // Pure arithmetic wing slides (ZERO DOM layout reads -> ZERO forced reflow)
-                    const slideWidthFactor = vw < 640 ? 0.5 : 1;
+                    const slideWidthFactor = vw < 640 ? 0.28 : (vw < 1024 ? 0.65 : 1);
                     for (let i = 0; i < wingSlides.length; i++) {
                         const item = wingSlides[i];
                         let top = item.docTop - smoothY;
@@ -1197,28 +1215,28 @@
                         }
                         const bottom = top + item.height;
 
-                        const enterRaw = clamp((vh * 1.04 - top) / (vh * 0.36), 0, 1);
+                        const enterRaw = clamp((vh * 1.02 - top) / (vh * 0.24), 0, 1);
                         const tInv = 1 - enterRaw;
                         const enterEase = 1 - tInv * tInv * tInv;
 
-                        const exitRaw = clamp((vh * 0.2 - bottom) / (vh * 0.32), 0, 1);
+                        const exitRaw = clamp((vh * 0.08 - bottom) / (vh * 0.24), 0, 1);
                         const exitEase = exitRaw * exitRaw;
 
                         const wingWeight = clamp((1 - enterEase) + exitEase, 0, 1);
                         const tX = item.dir * item.dist * slideWidthFactor * wingWeight;
-                        const tY = (1 - enterEase) * 22 - exitEase * 20;
-                        const tScale = 1 - wingWeight * 0.05;
-                        const tOp = clamp(1 - wingWeight * 0.88, 0.12, 1);
+                        const tY = (1 - enterEase) * 14 - exitEase * 14;
+                        const tScale = 1 - wingWeight * 0.03;
+                        const tOp = clamp(1 - wingWeight * 0.65, 0.35, 1);
 
                         if (
                             Math.abs(tX - item.curX) > 0.06 ||
                             Math.abs(tY - item.curY) > 0.06 ||
                             Math.abs(tOp - item.curOp) > 0.002
                         ) {
-                            item.curX += (tX - item.curX) * 0.24;
-                            item.curY += (tY - item.curY) * 0.24;
-                            item.curScale += (tScale - item.curScale) * 0.24;
-                            item.curOp += (tOp - item.curOp) * 0.24;
+                            item.curX += (tX - item.curX) * 0.32;
+                            item.curY += (tY - item.curY) * 0.32;
+                            item.curScale += (tScale - item.curScale) * 0.32;
+                            item.curOp += (tOp - item.curOp) * 0.32;
 
                             item.el.style.opacity = item.curOp.toFixed(3);
                             item.el.style.transform = `translate3d(${item.curX.toFixed(2)}px, ${item.curY.toFixed(2)}px, 0) scale(${item.curScale.toFixed(4)})`;
@@ -1233,10 +1251,11 @@
                     for (let i = 0; i < scrollItems.length; i++) {
                         const item = scrollItems[i];
                         const top = item.docTop - smoothY;
-                        const enter = clamp((vh * 1.05 - top) / (vh * 0.45), 0, 1);
+                        const enter = clamp((vh * 1.02 - top) / (vh * 0.28), 0, 1);
                         const centerRatio = clamp(((top + item.height * 0.5) - halfVh) / vh, -1.2, 1.2);
-                        item.el.style.opacity = (0.22 + enter * 0.78).toFixed(3);
-                        item.el.style.transform = `translate3d(${(centerRatio * item.px).toFixed(2)}px, ${(centerRatio * item.py).toFixed(2)}px, 0) scale(${(0.96 + enter * 0.04).toFixed(4)})`;
+                        const pxFactor = vw < 640 ? 0.35 : 1;
+                        item.el.style.opacity = (0.4 + enter * 0.6).toFixed(3);
+                        item.el.style.transform = `translate3d(${(centerRatio * item.px * pxFactor).toFixed(2)}px, ${(centerRatio * item.py * pxFactor).toFixed(2)}px, 0) scale(${(0.97 + enter * 0.03).toFixed(4)})`;
                     }
 
                     for (let i = 0; i < parallaxYItems.length; i++) {
@@ -1273,7 +1292,7 @@
                         if (activeStage !== pipeState.lastStage) {
                             pipeState.lastStage = activeStage;
                             if (pipeReadout) {
-                                pipeReadout.textContent = `Stage 0${activeStage + 1} / 0${pipeSteps.length}`;
+                                pipeReadout.textContent = `Step 0${activeStage + 1} / 0${pipeSteps.length}`;
                             }
                             for (let s = 0; s < pipeSteps.length; s++) {
                                 pipeSteps[s].dataset.active = (s === activeStage || progress > s / pipeSteps.length) ? 'true' : 'false';
