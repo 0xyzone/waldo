@@ -122,7 +122,7 @@
                 </div>
 
                 <a
-                    href="{{ route('employees.profile', ['employee' => $record->employee_code]) }}"
+                    href="{{ route('employees.profile', ['employee' => $record->employee_code]) }}" target="_blank"
                     class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10"
                 >
                     <span>Open Full Page</span>
