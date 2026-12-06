@@ -2157,33 +2157,60 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     border-top-color: rgba(248, 250, 252, 0.08) !important;
 }
 
+.fi-modal-window .fi-sc-wizard,
 .fi-modal-window .fi-fo-wizard,
 .fi-modal-window .fi-section {
-    background-color: rgba(255, 255, 255, 0.55) !important;
+    background-color: rgba(255, 255, 255, 0.52) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
     border: 1px solid rgba(9, 13, 22, 0.08) !important;
-    border-radius: 1rem !important;
+    border-radius: 1.15rem !important;
     box-shadow: none !important;
 }
 
+.dark .fi-modal-window .fi-sc-wizard,
 .dark .fi-modal-window .fi-fo-wizard,
 .dark .fi-modal-window .fi-section {
     background-color: rgba(255, 255, 255, 0.035) !important;
     border-color: rgba(248, 250, 252, 0.09) !important;
 }
 
+.fi-modal-window .fi-sc-wizard-header,
 .fi-modal-window .fi-fo-wizard-header {
     background: transparent !important;
     border-bottom: 1px solid rgba(9, 13, 22, 0.08) !important;
 }
 
+.dark .fi-modal-window .fi-sc-wizard-header,
 .dark .fi-modal-window .fi-fo-wizard-header {
     border-bottom-color: rgba(248, 250, 252, 0.08) !important;
 }
 
+.fi-modal-window .fi-sc-wizard-header-step-label,
 .fi-modal-window .fi-fo-wizard-header-step-label {
     font-family: "Outfit", var(--font-sans) !important;
-    font-weight: 400 !important;
-    letter-spacing: -0.015em !important;
+    font-weight: 300 !important;
+    font-size: 1.05rem !important;
+    letter-spacing: -0.02em !important;
+}
+
+.fi-modal-window .fi-input-wrp {
+    background-color: rgba(255, 255, 255, 0.6) !important;
+    border-color: rgba(9, 13, 22, 0.1) !important;
+    border-radius: 0.75rem !important;
+}
+
+.dark .fi-modal-window .fi-input-wrp {
+    background-color: rgba(255, 255, 255, 0.035) !important;
+    border-color: rgba(248, 250, 252, 0.1) !important;
+}
+
+.fi-modal-window .fi-fo-field-label-content {
+    font-family: "JetBrains Mono", ui-monospace, monospace !important;
+    font-size: 0.6875rem !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    opacity: 0.78;
 }
 
 

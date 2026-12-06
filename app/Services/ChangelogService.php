@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.31.0';
+    public const CURRENT_VERSION = '2.31.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.31.1',
+                'date' => '2026-12-07',
+                'title' => 'Frosted Edit Employee Hero & Filament v5 Wizard Glass Styling',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Added a frosted `Outfit` gradient hero header inside `EmployeeForm` when editing and fixed Filament v5 Wizard/Input CSS selectors (`.fi-sc-wizard`, `.fi-input-wrp`) in `theme.css` so the Edit slideover matches the frosted glass design language.',
+                'highlights' => [
+                    'Edit Hero Header (`employee-edit-hero.blade.php`, `EmployeeForm.php`, `EmployeesTable.php`, `EmployeeProfilePage.php`): Added a frosted hero card with gigantic thin `Outfit` name + environment-aware gradient surname and simplified modal heading to `Edit Employee Dossier`.',
+                    'Filament v5 Wizard & Input Glass (`theme.css`): Targeted `.fi-sc-wizard`, `.fi-sc-wizard-header`, `.fi-sc-wizard-header-step-label`, `.fi-input-wrp`, and `.fi-fo-field-label-content` for translucent frosted surfaces and mono uppercase field labels.',
+                ],
+            ],
             [
                 'version' => '2.31.0',
                 'date' => '2026-12-07',

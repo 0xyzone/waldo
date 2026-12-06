@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.31.1] - 2026-12-07
+
+### Changed
+- **Frosted Edit Employee Hero & Filament v5 Wizard Glass (`employee-edit-hero.blade.php`, `EmployeeForm.php`, `theme.css`)**:
+  - Added a frosted hero header inside `EmployeeForm` on edit with gigantic thin `Outfit` typography and an environment-aware gradient surname.
+  - Fixed Filament v5 Schema Wizard CSS selectors (`.fi-sc-wizard`, `.fi-sc-wizard-header`, `.fi-sc-wizard-header-step-label`, `.fi-input-wrp`, `.fi-fo-field-label-content`) in `theme.css` so the Edit Wizard and inputs render with translucent frosted glass and mono uppercase labels.
+
 ## [2.31.0] - 2026-12-07
 
 ### Added

@@ -435,7 +435,9 @@ class EmployeesTable
                     ->url(fn (Employee $record): string => route('employees.profile', ['employee' => $record->employee_code])),
                 EditAction::make()
                     ->slideOver()
-                    ->modalWidth('5xl'),
+                    ->modalWidth('5xl')
+                    ->modalHeading('Edit Employee Dossier')
+                    ->modalDescription(fn (Model $record): string => $record->employee_code.' • '.($record->department?->name ?? 'Unassigned')),
                 EmployeeActions::makeTableActionGroup(),
             ])
             ->toolbarActions([

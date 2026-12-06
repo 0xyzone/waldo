@@ -18,6 +18,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Components\Wizard;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
@@ -29,6 +30,9 @@ class EmployeeForm
     {
         return $schema
             ->components([
+                View::make('filament.resources.employees.components.employee-edit-hero')
+                    ->visibleOn('edit')
+                    ->columnSpanFull(),
                 Wizard::make()
                     ->skippable()
                     ->nextAction(fn (Action $action) => $action->tooltip('Next section (Ctrl/Cmd + →)'))
