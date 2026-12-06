@@ -282,11 +282,11 @@ function initWelcomeScene() {
 
         if (isLoginFull) {
             if (w >= 1024) {
-                layoutState.baseX = -0.62;
-                layoutState.baseScale = THREE.MathUtils.clamp((w - 500) / 1550, 0.44, 0.62);
+                layoutState.baseX = 2.05;
+                layoutState.baseScale = THREE.MathUtils.clamp(w / 920, 1.42, 1.82);
             } else {
                 layoutState.baseX = 0;
-                layoutState.baseScale = 0.66;
+                layoutState.baseScale = 1.08;
             }
             layoutState.maxScroll = 1;
         } else if (isLoginMode) {
@@ -363,37 +363,64 @@ function initWelcomeScene() {
     timer.connect(document);
 
     function renderFrame(elapsed) {
-        // Gentle dignified brand presentation tilt + responsive bidirectional scroll unfold
+        // Cursor-reactive spatial tilt + scroll choreography
         const scrollTurn = scrollCurrent * 0.65;
-        const targetRotY = -0.14 + pointerCurrent.x * 0.24 + Math.sin(elapsed * 0.45) * 0.07 + scrollTurn;
-        const targetRotX = 0.06 + pointerCurrent.y * 0.14 + Math.cos(elapsed * 0.52) * 0.04 - scrollCurrent * 0.14;
-        const targetRotZ = Math.sin(scrollCurrent * Math.PI) * -0.05;
+        const ptrYaw = isLoginFull ? 0.46 : 0.24;
+        const ptrPitch = isLoginFull ? 0.28 : 0.14;
+        const baseYaw = isLoginFull ? -0.18 : -0.14;
 
-        brandGroup.rotation.y = THREE.MathUtils.lerp(brandGroup.rotation.y, targetRotY, 0.08);
-        brandGroup.rotation.x = THREE.MathUtils.lerp(brandGroup.rotation.x, targetRotX, 0.08);
-        brandGroup.rotation.z = THREE.MathUtils.lerp(brandGroup.rotation.z, targetRotZ, 0.08);
+        const targetRotY = baseYaw + pointerCurrent.x * ptrYaw + Math.sin(elapsed * 0.45) * 0.07 + scrollTurn;
+        const targetRotX = 0.06 + pointerCurrent.y * ptrPitch + Math.cos(elapsed * 0.52) * 0.04 - scrollCurrent * 0.14;
+        const targetRotZ = pointerCurrent.x * (isLoginFull ? -0.06 : 0) + Math.sin(scrollCurrent * Math.PI) * -0.05;
+
+        brandGroup.rotation.y = THREE.MathUtils.lerp(brandGroup.rotation.y, targetRotY, 0.09);
+        brandGroup.rotation.x = THREE.MathUtils.lerp(brandGroup.rotation.x, targetRotX, 0.09);
+        brandGroup.rotation.z = THREE.MathUtils.lerp(brandGroup.rotation.z, targetRotZ, 0.09);
+
+        // Smooth camera parallax sway responding directly to cursor on login showcase
+        const camShiftX = pointerCurrent.x * (isLoginFull ? 0.72 : 0.14);
+        const camShiftY = -pointerCurrent.y * (isLoginFull ? 0.48 : 0.08) + 0.08;
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, camShiftX, 0.08);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, camShiftY, 0.08);
+        camera.lookAt(0, 0, 0);
 
         // Keep halo aligned facing camera cleanly behind W ribbons
         auraMesh.quaternion.copy(brandGroup.quaternion).invert();
 
-        // Center horizontally into architectural backdrop when scrolled below Hero, gliding back cleanly on scroll up
-        const centerMix = THREE.MathUtils.smoothstep(scrollCurrent, 0.0, 0.35);
-        const targetX = layoutState.baseX * (1 - centerMix);
-        const floatY = Math.sin(elapsed * 0.55) * 0.08;
+        // Center horizontally into architectural backdrop when scrolled below Hero on homepage
+        const centerMix = isLoginMode ? 0 : THREE.MathUtils.smoothstep(scrollCurrent, 0.0, 0.35);
+        const targetX = layoutState.baseX * (1 - centerMix) + pointerCurrent.x * (isLoginFull ? 0.34 : 0);
+        const floatY = Math.sin(elapsed * 0.55) * 0.08 - pointerCurrent.y * (isLoginFull ? 0.24 : 0);
         brandGroup.position.x = THREE.MathUtils.lerp(brandGroup.position.x, targetX, 0.08);
         brandGroup.position.y = THREE.MathUtils.lerp(brandGroup.position.y, floatY, 0.08);
 
         const targetScale = layoutState.baseScale * (1 - centerMix * 0.12);
         brandGroup.scale.setScalar(THREE.MathUtils.lerp(brandGroup.scale.x, targetScale, 0.08));
 
-        // 4 folded ribbons breathe smoothly along Z and gently open apart as user scrolls through sections
+        // Periodic sequential 4-ribbon fold wave every 5.8s + cursor ribbon parallax
+        const cyclePhase = (elapsed % 5.8) / 5.8;
+        let maxWave = 0;
+
         ribbonLayers.forEach((layer, idx) => {
             const breatheZ = Math.sin(elapsed * 1.15 - idx * 0.72) * 0.045;
             const scrollFan = scrollCurrent * 0.45;
-            layer.group.position.z = layer.baseZ + breatheZ + layer.spread * scrollFan * 0.32;
-            layer.group.position.x = layer.spread * scrollFan * 0.22;
-            layer.group.rotation.y = layer.baseRotY + layer.spread * scrollFan * 0.08;
+            const waveStart = idx * 0.08;
+            const waveLocal = THREE.MathUtils.clamp((cyclePhase - waveStart) / 0.18, 0, 1);
+            const wavePulse = cyclePhase < 0.45 ? Math.sin(waveLocal * Math.PI) : 0;
+            if (wavePulse > maxWave) {
+                maxWave = wavePulse;
+            }
+
+            const cursorSpread = (idx - 1.5) * pointerCurrent.x * (isLoginFull ? 0.14 : 0.03);
+            layer.group.position.z = layer.baseZ + breatheZ + layer.spread * scrollFan * 0.32 + wavePulse * 0.34;
+            layer.group.position.x = layer.spread * scrollFan * 0.22 + cursorSpread;
+            layer.group.rotation.y = layer.baseRotY + layer.spread * scrollFan * 0.08 + wavePulse * 0.14;
+            layer.group.rotation.x = pointerCurrent.y * (idx - 1.5) * (isLoginFull ? 0.05 : 0.015) + wavePulse * 0.08;
+            layer.group.scale.setScalar(1 + wavePulse * 0.05);
         });
+
+        const baseRimOp = isDarkMode() ? 0.34 : 0.25;
+        perimeterMat.opacity = baseRimOp + maxWave * 0.38;
 
         renderer.render(scene, camera);
     }

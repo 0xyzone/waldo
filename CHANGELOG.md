@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.27.3] - 2026-12-06
+
+### Changed
+- **Gigantic Behind-Card Interactive & Periodic W (`welcome-3d.js`, `theme.css`)**:
+  - Scaled the Three.js curved glass-ribbon `W` colossally behind the right-side auth card (`scale 1.42–1.82x` centered at `baseX = 2.05` on desktop, `1.08x` centered on mobile), added smooth multi-axis cursor tilt + camera & ribbon layer parallax, added a periodic `5.8s` sequential 4-ribbon Z-ripple & rim highlight wave, and tuned `.wk-login-card` frosted glass translucency so the giant animated `W` glows through cleanly behind the inputs.
+
 ## [2.27.2] - 2026-12-06
 
 ### Fixed & Improved

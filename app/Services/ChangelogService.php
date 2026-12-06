@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.27.2';
+    public const CURRENT_VERSION = '2.27.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.27.3',
+                'date' => '2026-12-06',
+                'title' => 'Gigantic Cursor-Reactive & Periodic Animated W Behind Auth Card',
+                'type' => 'micro',
+                'badge' => 'Design',
+                'badge_color' => 'info',
+                'description' => 'Scaled the curved 3D folded-W glass ribbons colossally behind the translucent frosted login card, wired multi-axis pointer camera parallax, added a ~5.8-second periodic 4-ribbon sequential fold ripple, and refined frosted glass translucency so the glowing W shimmers clearly through the form panel.',
+                'highlights' => [
+                    'Colossal Behind-Card Positioning & Periodic Wave (`resources/js/welcome-3d.js`): Expanded `login-full` scale to `1.42–1.82x` centered behind the auth panel (`baseX = 2.05`), added interactive pointer tilt + camera/ribbon parallax, and choreographed a periodic `5.8s` sequential 4-ribbon fold wave with perimeter glow surge.',
+                    'Translucent Frosted Auth Glass (`resources/css/filament/kamkaj/theme.css`): Tuned `.wk-login-card` backdrop alpha (`0.68` light / `0.64` dark, `blur(26px) saturate(165%)`) so the gigantic animated W shines through while maintaining sharp form contrast.',
+                ],
+            ],
             [
                 'version' => '2.27.2',
                 'date' => '2026-12-06',
