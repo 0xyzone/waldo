@@ -1089,6 +1089,10 @@
 - **Cause**: `welcome.blade.php` prioritized `localStorage.getItem('waldo_welcome_theme')` over `localStorage.getItem('theme')`, while Filament's theme switcher only updates `localStorage.theme`, causing the homepage to revert to its stale theme.
 - **Fix (`welcome.blade.php`, `login.blade.php`, `brand-theme-head.blade.php`, `letters/layout.blade.php`)**: Standardized all pages on `localStorage.getItem('theme')`, removed `waldo_welcome_theme`, added `system` (`prefers-color-scheme: dark`) resolution, and added `theme-changed` + `storage` event syncing.
 
+### 115. Realtime Cross-Tab Theme Sync in Filament Panel (v2.28.2)
+- **Cause**: Filament's built-in `dark-mode.js` only listens to same-tab `theme-changed` and `prefers-color-scheme` events, not cross-tab `storage` or `BroadcastChannel` events — so toggling the theme on the Homepage did not update open Filament panel tabs in real time.
+- **Fix (`resources/views/filament/theme-sync.blade.php`, `KamkajPanelProvider.php`, `welcome.blade.php`, `brand-theme-head.blade.php`, `letters/layout.blade.php`)**: Added `theme-sync.blade.php` via `PanelsRenderHook::BODY_END` and `BroadcastChannel('waldo-theme')` + `storage` listeners across all pages to sync `Alpine.store('theme')` and `document.documentElement.classList` in real time without feedback loops.
+
 
 
 

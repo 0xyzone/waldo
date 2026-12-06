@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.28.1';
+    public const CURRENT_VERSION = '2.28.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.28.2',
+                'date' => '2026-12-07',
+                'title' => 'Realtime Cross-Tab Theme Sync Between Homepage & Filament Panel',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Enabled instant bidirectional theme synchronization so toggling light/dark mode on the Homepage immediately updates open Filament panel tabs (and vice-versa) in real time.',
+                'highlights' => [
+                    'Filament Panel Realtime Listener (`resources/views/filament/theme-sync.blade.php`, `KamkajPanelProvider.php`): Registered a `BODY_END` render hook listening to `storage` and `BroadcastChannel(\'waldo-theme\')` events to update `document.documentElement` and `Alpine.store(\'theme\')` in real time without a page refresh.',
+                    'Cross-Page Broadcast Sync (`welcome.blade.php`, `brand-theme-head.blade.php`, `letters/layout.blade.php`): Added `BroadcastChannel(\'waldo-theme\')` and `storage` listeners across all standalone and Letter Studio pages.',
+                ],
+            ],
             [
                 'version' => '2.28.1',
                 'date' => '2026-12-07',

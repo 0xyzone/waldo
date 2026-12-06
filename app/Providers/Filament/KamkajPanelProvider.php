@@ -309,6 +309,10 @@ class KamkajPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn () => view('filament.session-expiry-redirect')
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.theme-sync')
             );
     }
 }

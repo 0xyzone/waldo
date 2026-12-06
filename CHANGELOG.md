@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.28.2] - 2026-12-07
+
+### Fixed
+- **Realtime Cross-Tab Theme Sync (`resources/views/filament/theme-sync.blade.php`, `KamkajPanelProvider.php`, `welcome.blade.php`, `brand-theme-head.blade.php`, `letters/layout.blade.php`)**:
+  - Added a `PanelsRenderHook::BODY_END` theme sync script in `KamkajPanelProvider` so the Filament Kamkaj panel listens to cross-tab `storage` and `BroadcastChannel('waldo-theme')` events and updates `Alpine.store('theme')` and `.dark` in real time when the theme is toggled on the Homepage or another tab.
+  - Added `BroadcastChannel('waldo-theme')` and `storage` listeners across the Homepage, standalone pages, and Letter Studio for instant two-way synchronization.
+
 ## [2.28.1] - 2026-12-07
 
 ### Fixed

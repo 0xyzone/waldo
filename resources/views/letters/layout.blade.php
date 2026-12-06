@@ -15,17 +15,41 @@
     
     <script>
         (function() {
-            try {
-                const storedTheme = localStorage.getItem('theme');
-                const storedDarkMode = localStorage.getItem('darkMode');
+            const applyTheme = (rawTheme) => {
                 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                
-                if (storedTheme === 'dark' || storedDarkMode === 'true' || ((storedTheme === 'system' || (!storedTheme && !storedDarkMode)) && prefersDark)) {
+                const storedDarkMode = localStorage.getItem('darkMode');
+                if (rawTheme === 'dark' || (!rawTheme && storedDarkMode === 'true') || ((rawTheme === 'system' || (!rawTheme && !storedDarkMode)) && prefersDark)) {
                     document.documentElement.classList.add('dark');
                 } else {
                     document.documentElement.classList.remove('dark');
                 }
+            };
+
+            try {
+                applyTheme(localStorage.getItem('theme'));
             } catch (_) {}
+
+            window.addEventListener('storage', (event) => {
+                if (event.key === 'theme') {
+                    applyTheme(event.newValue);
+                }
+            });
+
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    const channel = new BroadcastChannel('waldo-theme');
+                    channel.onmessage = (event) => {
+                        if (event.data && typeof event.data.theme === 'string') {
+                            try {
+                                if (localStorage.getItem('theme') !== event.data.theme) {
+                                    localStorage.setItem('theme', event.data.theme);
+                                }
+                            } catch (_) {}
+                            applyTheme(event.data.theme);
+                        }
+                    };
+                } catch (_) {}
+            }
         })();
     </script>
     

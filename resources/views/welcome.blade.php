@@ -926,6 +926,22 @@
             }
             syncThemeIcons();
 
+            const themeChannel = typeof BroadcastChannel !== 'undefined'
+                ? new BroadcastChannel('waldo-theme')
+                : null;
+
+            const applySyncedTheme = (rawTheme) => {
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const isDark = rawTheme === 'dark' || ((rawTheme === 'system' || !rawTheme) && prefersDark);
+                html.classList.toggle('dark', isDark);
+                try {
+                    if (rawTheme && localStorage.getItem('theme') !== rawTheme) {
+                        localStorage.setItem('theme', rawTheme);
+                    }
+                } catch (_) {}
+                syncThemeIcons();
+            };
+
             themeBtn?.addEventListener('click', () => {
                 const nextDark = !html.classList.contains('dark');
                 const nextTheme = nextDark ? 'dark' : 'light';
@@ -935,18 +951,27 @@
                     localStorage.removeItem('waldo_welcome_theme');
                 } catch (_) {}
                 window.dispatchEvent(new CustomEvent('theme-changed', { detail: nextTheme }));
+                if (themeChannel) {
+                    try {
+                        themeChannel.postMessage({ theme: nextTheme });
+                    } catch (_) {}
+                }
                 syncThemeIcons();
             });
 
             window.addEventListener('storage', (e) => {
                 if (e.key === 'theme') {
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    const isDark = e.newValue === 'dark' || ((e.newValue === 'system' || !e.newValue) && prefersDark);
-                    html.classList.toggle('dark', isDark);
-                    window.dispatchEvent(new CustomEvent('theme-changed', { detail: isDark ? 'dark' : 'light' }));
-                    syncThemeIcons();
+                    applySyncedTheme(e.newValue);
                 }
             });
+
+            if (themeChannel) {
+                themeChannel.onmessage = (e) => {
+                    if (e.data && typeof e.data.theme === 'string') {
+                        applySyncedTheme(e.data.theme);
+                    }
+                };
+            }
 
             // Interactive 6-Pillar Spatial Architecture Explorer
             const pillars = @json($pillars);
