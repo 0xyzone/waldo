@@ -242,7 +242,7 @@
         @endphp
         <div
             class="rounded-2xl border border-gray-200/75 bg-white/75 p-4 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0d15]/85"
-            x-data="{ openIds: {} }"
+            x-data="{ activeId: null }"
         >
             <div class="mb-3 flex items-center justify-between">
                 <div class="font-mono text-[10px] uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
@@ -283,15 +283,15 @@
                             @if ($hasExtra)
                                 <button
                                     type="button"
-                                    @click="openIds['{{ $ev['id'] }}'] = !openIds['{{ $ev['id'] }}']"
+                                    @click="activeId = activeId === '{{ $ev['id'] }}' ? null : '{{ $ev['id'] }}'"
                                     class="shrink-0 rounded-full border border-gray-200/80 px-2.5 py-0.5 font-mono text-[10px] text-gray-600 hover:text-gray-950 dark:border-white/10 dark:text-gray-300 dark:hover:text-white"
-                                    x-text="openIds['{{ $ev['id'] }}'] ? 'Hide' : 'Details'"
+                                    x-text="activeId === '{{ $ev['id'] }}' ? 'Hide' : 'Details'"
                                 ></button>
                             @endif
                         </div>
 
                         @if ($hasExtra)
-                            <div x-show="openIds['{{ $ev['id'] }}']" x-cloak class="mt-2.5 space-y-2 border-t border-gray-200/70 pt-2.5 dark:border-white/10">
+                            <div x-show="activeId === '{{ $ev['id'] }}'" x-collapse x-cloak class="mt-2.5 space-y-2 border-t border-gray-200/70 pt-2.5 dark:border-white/10">
                                 @if (! empty($ev['details']))
                                     <dl class="grid grid-cols-2 gap-2">
                                         @foreach ($ev['details'] as $d)

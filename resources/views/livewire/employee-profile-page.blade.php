@@ -76,11 +76,11 @@
     class="wk-ep-root relative min-h-screen overflow-x-hidden antialiased selection:bg-orange-500 selection:text-white"
     x-data="{
         historyFilter: 'all',
-        expandedEvents: {},
+        activeEventId: null,
         copiedKey: null,
         showPassword: false,
         toggleEvent(id) {
-            this.expandedEvents[id] = !this.expandedEvents[id];
+            this.activeEventId = this.activeEventId === id ? null : id;
         },
         copyValue(key, value) {
             if (!value) return;
@@ -771,8 +771,8 @@
                                                     class="font-mono-tech inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] uppercase tracking-wider transition hover:opacity-85"
                                                     style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
                                                 >
-                                                    <span x-text="expandedEvents['{{ $event['id'] }}'] ? 'Hide' : 'Details'"></span>
-                                                    <span x-text="expandedEvents['{{ $event['id'] }}'] ? '▴' : '▾'"></span>
+                                                    <span x-text="activeEventId === '{{ $event['id'] }}' ? 'Hide' : 'Details'"></span>
+                                                    <span x-text="activeEventId === '{{ $event['id'] }}' ? '▴' : '▾'"></span>
                                                 </button>
                                             @endif
                                         </div>
@@ -780,7 +780,7 @@
 
                                     @if ($hasExtra)
                                         <div
-                                            x-show="expandedEvents['{{ $event['id'] }}']"
+                                            x-show="activeEventId === '{{ $event['id'] }}'"
                                             x-collapse
                                             x-cloak
                                             class="mt-4 border-t pt-4"

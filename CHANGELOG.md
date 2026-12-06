@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.32.1] - 2026-12-07
+
+### Changed
+- **Accordion Timeline Cards (`employee-profile-page.blade.php`, `employee-slideover-view.blade.php`)**:
+  - Updated Work History timeline event cards on both the Standalone Profile page and Slideover modal to operate as an accordion (expanding one event automatically collapses any previously open event).
+
 ## [2.32.0] - 2026-12-07
 
 ### Added

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.32.0';
+    public const CURRENT_VERSION = '2.32.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.32.1',
+                'date' => '2026-12-07',
+                'title' => 'Accordion Behavior for Work History Timeline Cards',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Updated Work History timeline cards on both the Standalone Employee Profile page and Slideover modal to behave as an accordion (only one event expanded at a time) for cleaner spacing.',
+                'highlights' => [
+                    'Accordion State (`employee-profile-page.blade.php`, `employee-slideover-view.blade.php`): Replaced multi-open maps with single `activeEventId` / `activeId` accordion state and smooth `x-collapse` transitions.',
+                ],
+            ],
             [
                 'version' => '2.32.0',
                 'date' => '2026-12-07',
