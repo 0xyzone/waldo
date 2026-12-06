@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.31.3] - 2026-12-07
+
+### Changed
+- **3D W Scale & Alignment (`welcome-3d.js`, `employee-profile-page.blade.php`)**:
+  - Added `data-mode="profile"` to `#waldo-3d-canvas` on the Employee Profile page, increasing `baseScale` (`1.15–1.38` desktop, `0.88` mobile) and lifting `baseY` (`0.42` desktop, `0.25` mobile) so the 3D W frames cleanly alongside the hero name.
+
 ## [2.31.2] - 2026-12-07
 
 ### Changed

@@ -294,7 +294,7 @@
     {{-- Fixed Spatial Architectural Backdrop + Live Scroll-Reactive 3D Waldo "W" Sculpture --}}
     <div id="waldo-3d-shell" class="pointer-events-none fixed inset-0 z-0 transition-opacity duration-300" aria-hidden="true" wire:ignore>
         <div class="wk-grid-bg absolute inset-0 opacity-65"></div>
-        <canvas id="waldo-3d-canvas" data-env="{{ $isLocal ? 'local' : 'prod' }}" class="block h-full w-full"></canvas>
+        <canvas id="waldo-3d-canvas" data-env="{{ $isLocal ? 'local' : 'prod' }}" data-mode="profile" class="block h-full w-full"></canvas>
     </div>
 
     {{-- Homepage-Style Fixed Full-Width Hairline Navigation Bar --}}

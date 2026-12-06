@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.31.2';
+    public const CURRENT_VERSION = '2.31.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.31.3',
+                'date' => '2026-12-07',
+                'title' => '3D W Scale & Hero Alignment on Standalone Employee Profile',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Added `data-mode="profile"` in `welcome-3d.js` to enlarge and lift the 3D Waldo W sculpture so it frames cleanly beside the Employee hero name.',
+                'highlights' => [
+                    '3D W Positioning (`welcome-3d.js`, `employee-profile-page.blade.php`): Increased `baseScale` (`1.15–1.38` on desktop, `0.88` on mobile) and lifted `baseY` (`0.42` desktop, `0.25` mobile) so the W sits right beside the hero instead of below it.',
+                ],
+            ],
             [
                 'version' => '2.31.2',
                 'date' => '2026-12-07',

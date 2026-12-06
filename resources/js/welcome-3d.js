@@ -15,6 +15,7 @@ function initWelcomeScene() {
     const loginMode = canvas.dataset.mode || '';
     const isLoginMode = loginMode === 'login' || loginMode === 'login-full';
     const isLoginFull = loginMode === 'login-full';
+    const isProfileMode = loginMode === 'profile';
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let renderer;
@@ -374,7 +375,7 @@ function initWelcomeScene() {
 
     disposables.push(auraGeo, auraMat);
 
-    const layoutState = { baseX: isLoginMode ? 0 : 2.08, baseScale: isLoginMode ? 0.86 : 0.98, maxScroll: 1 };
+    const layoutState = { baseX: isLoginMode ? 0 : 2.08, baseY: 0, baseScale: isLoginMode ? 0.86 : 0.98, maxScroll: 1 };
 
     function syncLayoutScale() {
         const w = container.clientWidth || window.innerWidth;
@@ -385,27 +386,44 @@ function initWelcomeScene() {
         if (isLoginFull) {
             if (w >= 1024) {
                 layoutState.baseX = 2.05;
+                layoutState.baseY = 0;
                 layoutState.baseScale = THREE.MathUtils.clamp(w / 920, 1.42, 1.82);
             } else {
                 layoutState.baseX = 0;
+                layoutState.baseY = 0;
                 layoutState.baseScale = 1.08;
             }
             layoutState.maxScroll = 1;
         } else if (isLoginMode) {
             layoutState.baseX = 0;
+            layoutState.baseY = 0;
             layoutState.baseScale = w < 640 ? 0.68 : 0.86;
             layoutState.maxScroll = 1;
+        } else if (isProfileMode) {
+            if (w >= 1024) {
+                layoutState.baseX = 1.88;
+                layoutState.baseY = 0.42;
+                layoutState.baseScale = THREE.MathUtils.clamp(w / 1080, 1.15, 1.38);
+            } else {
+                layoutState.baseX = 0;
+                layoutState.baseY = 0.25;
+                layoutState.baseScale = 0.88;
+            }
+            layoutState.maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
         } else if (w >= 1024) {
             layoutState.baseX = 2.08;
+            layoutState.baseY = 0;
             layoutState.baseScale = 0.98;
             layoutState.maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
         } else {
             layoutState.baseX = 0;
+            layoutState.baseY = 0;
             layoutState.baseScale = 0.72;
             layoutState.maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
         }
 
         brandGroup.position.x = layoutState.baseX;
+        brandGroup.position.y = layoutState.baseY;
         brandGroup.scale.setScalar(layoutState.baseScale);
         camera.updateProjectionMatrix();
     }
@@ -509,7 +527,7 @@ function initWelcomeScene() {
 
         const centerMix = isLoginMode ? 0 : THREE.MathUtils.smoothstep(scrollCurrent, 0.0, 0.35);
         const targetX = layoutState.baseX * (1 - centerMix) + pointerCurrent.x * (isLoginFull ? 0.3 : 0);
-        const floatY = Math.sin(elapsed * 0.5) * 0.07 - pointerCurrent.y * (isLoginFull ? 0.2 : 0);
+        const floatY = layoutState.baseY * (1 - centerMix) + Math.sin(elapsed * 0.5) * 0.07 - pointerCurrent.y * (isLoginFull ? 0.2 : 0);
         brandGroup.position.x = THREE.MathUtils.lerp(brandGroup.position.x, targetX, 0.08);
         brandGroup.position.y = THREE.MathUtils.lerp(brandGroup.position.y, floatY, 0.08);
 
