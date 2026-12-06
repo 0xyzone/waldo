@@ -424,8 +424,8 @@ class EmployeesTable
                 ViewAction::make()
                     ->slideOver()
                     ->modalWidth('5xl')
-                    ->modalHeading(fn (Model $record): string => $record->name)
-                    ->modalDescription(fn (Model $record): string => $record->employee_code.' • '.($record->contact_number ?: 'No contact'))
+                    ->modalHeading('Employee Dossier')
+                    ->modalDescription(fn (Model $record): string => $record->employee_code.' • '.($record->department?->name ?? 'Unassigned'))
                     ->extraModalActions(EmployeeActions::makeModalActions()),
                 Action::make('open_page')
                     ->label('Page')

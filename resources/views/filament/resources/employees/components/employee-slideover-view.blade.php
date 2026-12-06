@@ -61,6 +61,15 @@
             'Resigned', 'Terminated' => 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400',
             default => 'border-gray-500/25 bg-gray-500/10 text-gray-600 dark:text-gray-300',
         };
+
+        $isLocal = \App\Helpers\FaviconHelper::isLocal();
+        $nameTokens = preg_split('/\s+/', trim((string) $record->name)) ?: [$record->name];
+        $nameLast = count($nameTokens) > 1 ? array_pop($nameTokens) : '';
+        $nameLead = implode(' ', $nameTokens);
+        $nameGradient = $isLocal
+            ? 'linear-gradient(125deg, #60a5fa 0%, #38bdf8 48%, #93c5fd 100%)'
+            : 'linear-gradient(125deg, #fb923c 0%, #f97316 48%, #fcd34d 100%)';
+        $heroGlow = $isLocal ? 'rgba(56, 189, 248, 0.16)' : 'rgba(249, 115, 22, 0.16)';
     @endphp
 
     <div
@@ -78,7 +87,8 @@
         }"
     >
         {{-- Minimalistic Frosted Identity Header --}}
-        <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
+        <div class="relative overflow-hidden rounded-2xl border border-gray-200/70 bg-white/55 p-5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
+            <div class="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full blur-3xl" style="background: radial-gradient(circle, {{ $heroGlow }}, transparent 70%);"></div>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                     <button
@@ -118,12 +128,12 @@
                 </a>
             </div>
 
-            <div class="mt-3">
-                <h2 style="font-family: 'Outfit', system-ui, sans-serif; font-weight: 200; font-size: clamp(1.9rem, 3.8vw, 2.85rem); line-height: 0.98; letter-spacing: -0.04em;"
-                    class="text-gray-950 dark:text-white">
-                    {{ $record->name }}
+            <div class="relative mt-3">
+                <h2 style="font-family: 'Outfit', system-ui, sans-serif; font-weight: 200; font-size: clamp(2rem, 4vw, 3.1rem); line-height: 0.96; letter-spacing: -0.04em;"
+                    class="text-gray-950 transition-transform duration-500 dark:text-white">
+                    <span>{{ $nameLead }}</span>@if ($nameLast !== '') <span style="background: {{ $nameGradient }}; -webkit-background-clip: text; background-clip: text; color: transparent;">{{ $nameLast }}</span>@endif
                 </h2>
-                <p class="mt-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
+                <p class="mt-2 font-mono text-[11px] uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
                     {{ $record->department?->name ?? 'Unassigned Dept' }}
                     @if ($record->designation?->name)
                         / {{ $record->designation->name }}

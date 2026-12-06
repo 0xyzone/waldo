@@ -116,6 +116,13 @@
     $canMarkManager = $this->markManagerAction->isVisible();
     $canRemoveManager = $this->removeManagerAction->isVisible();
     $hasLifecycleActions = $canOnboard || $canSuspend || $canTerminate || $canMarkManager || $canRemoveManager;
+
+    $nameTokens = preg_split('/\s+/', trim((string) $record->name)) ?: [$record->name];
+    $nameLast = count($nameTokens) > 1 ? array_pop($nameTokens) : '';
+    $nameLead = implode(' ', $nameTokens);
+    $nameGradient = $isLocal
+        ? 'linear-gradient(125deg, #60a5fa 0%, #38bdf8 48%, #93c5fd 100%)'
+        : 'linear-gradient(125deg, #fb923c 0%, #f97316 48%, #fcd34d 100%)';
 @endphp
 
 <div
@@ -457,7 +464,7 @@
                     </p>
 
                     <h1 class="wk-hero-title break-words" style="color: var(--wk-ink);">
-                        {{ $record->name }}
+                        <span>{{ $nameLead }}</span>@if ($nameLast !== '') <span style="background: {{ $nameGradient }}; -webkit-background-clip: text; background-clip: text; color: transparent;">{{ $nameLast }}</span>@endif
                     </h1>
 
                     @if ($fullNameParts && strcasecmp(trim($fullNameParts), trim((string) $record->name)) !== 0)

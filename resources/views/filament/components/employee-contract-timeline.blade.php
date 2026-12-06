@@ -10,7 +10,7 @@
 
 @if ($record instanceof \App\Models\Employee)
     <div class="space-y-4">
-        <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-gray-900">
+        <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-4 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
             <div class="flex flex-col gap-2 border-b border-gray-100 pb-3 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-2.5">
                     <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400">
@@ -94,7 +94,7 @@
         </div>
 
         @if ($history->isNotEmpty())
-            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-gray-900">
+            <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-4 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
                 <div class="mb-2.5 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     Previous / Renewal Contract History ({{ $history->count() }})
                 </div>

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.30.4';
+    public const CURRENT_VERSION = '2.30.5';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.30.5',
+                'date' => '2026-12-07',
+                'title' => 'Frosted Contract Timeline & Gradient Employee Hero Typography',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Aligned `employee-contract-timeline.blade.php` with the translucent frosted glass modal surface, removed duplicate name text from the slideover header, and added environment-aware accent gradients to the employee hero name.',
+                'highlights' => [
+                    'Frosted Contract Timeline (`employee-contract-timeline.blade.php`): Replaced opaque `bg-white dark:bg-gray-900` containers with `bg-white/55 dark:bg-white/[0.04] backdrop-blur-md` to blend seamlessly into the frosted slideover.',
+                    'Gradient Hero Name & Slideover Header (`employee-slideover-view.blade.php`, `employee-profile-page.blade.php`, `EmployeesTable.php`): Added environment-aware accent gradient on the surname, ambient hero glow, and compact `Employee Dossier` slideover heading.',
+                ],
+            ],
             [
                 'version' => '2.30.4',
                 'date' => '2026-12-07',

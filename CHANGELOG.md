@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.30.5] - 2026-12-07
+
+### Changed
+- **Frosted Contract Timeline & Gradient Hero Name (`employee-contract-timeline.blade.php`, `employee-slideover-view.blade.php`, `employee-profile-page.blade.php`, `EmployeesTable.php`)**:
+  - Updated `employee-contract-timeline.blade.php` from opaque `bg-white dark:bg-gray-900` to translucent frosted glass (`bg-white/55 dark:bg-white/[0.04] backdrop-blur-md`).
+  - Added an environment-aware accent gradient (`blue/cyan` on local, `orange/amber` on production) to the employee surname and a soft ambient glow in the hero card, and simplified the slideover modal heading to `Employee Dossier` to avoid repeating the name.
+
 ## [2.30.4] - 2026-12-07
 
 ### Fixed & Changed
