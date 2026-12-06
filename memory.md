@@ -1077,6 +1077,10 @@
 - **Gigantic Behind-Card Full-Bleed Login & Brand Draw-In (`app/Filament/Pages/Auth/Login.php`, `resources/views/filament/pages/auth/login.blade.php`, `theme.css`, `welcome-3d.js`)**: Positioned a gigantic (`1.42–1.82x`) curved glass-ribbon 3D `W` behind the translucent frosted auth card (`baseX = 2.05`), adding responsive pointer camera/sculpture parallax and custom GLSL `aCurveT` sequential `6.8s` stroke draw-in/hold/sweep-out shaders matching `<x-animated-logo />` without splitting ribbon joints (`v2.27.4`).
 - **Obsidian PWA Icons & Splash (`public/pwa-icons/*`, `public/icons/*`, `public/manifest.webmanifest`, `public/sw.js`, `pwa-scripts.blade.php`, `favicon.blade.php`)**: Replaced white-box icons with `#06070a` obsidian radial folded-W PNGs and iOS startup splash PNGs, updated manifest/offline colors to `#06070a`, bumped SW cache to `kamkaj-pwa-v1.4.0`, and added a standalone cold-start animated splash overlay.
 
+### 112. OT Joining Date Policy Year-Aware Parsing Fix (v2.27.5)
+- **Root Cause (`app/Models/Employee.php`)**: Employee `join_date_formatted` values are stored as `"dd Month, YYYY"` (e.g. `"03 December, 2025"`). Calling `Carbon::parse("03 December, 2025")` triggered PHP `strtotime()` grammar where `", 2025"` was parsed as `20:25` time on the current year (`2026`), turning all historical joining dates into `2026-MM-DD` and blocking valid OT entries such as `2026-12-02` for employees hired `03 December, 2025`.
+- **Fix (`Employee::parseDateValue`, `Employee::getJoinDate`, `Employee::getOtPreJoiningReason`)**: Added `Employee::parseDateValue()` matching explicit date formats (`JOIN_DATE_FORMATS`) and safely normalizing commas before 4-digit years on fallback. Also updated `DepartmentEmployeeStatsWidget`, `ReportController::viewDepartments()`, and `EmployeeForm` `copyDateOfJoining` to reuse the same year-aware helper.
+
 
 
 

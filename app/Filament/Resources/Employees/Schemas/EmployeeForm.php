@@ -6,7 +6,9 @@ use App\Filament\Components\ActionLogSection;
 use App\Helpers\NepaliDate\NepaliDate;
 use App\Models\Department;
 use App\Models\Designation;
+use App\Models\Employee;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
@@ -281,8 +283,7 @@ class EmployeeForm
                                                     ->color('gray')
                                                     ->tooltip('Copy date of joining')
                                                     ->alpineClickHandler(function (mixed $state): string {
-                                                        $date = strtotime($state);
-                                                        $convertedDate = date('Y.m.d', $date);
+                                                        $convertedDate = Employee::parseDateValue(is_string($state) || $state instanceof CarbonInterface ? $state : null)?->format('Y.m.d') ?? '';
                                                         $jsDate = Js::from($convertedDate);
 
                                                         return <<<JS

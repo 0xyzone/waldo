@@ -176,15 +176,11 @@ class ReportController extends Controller
                             'tips_status' => $emp->tips_status ?? 'N/A',
                             'onboarded' => strtolower($emp->onboarded ?? '') === 'yes',
                             'on_boarded' => $emp->onboarded ?? 'no',
-                            'join_years' => $emp->join_date_formatted
-                                ? (function () use ($emp) {
-                                    try {
-                                        return Carbon::parse($emp->join_date_formatted)->diffInYears(now());
-                                    } catch (\Exception) {
-                                        return 0;
-                                    }
-                                })()
-                                : 0,
+                            'join_years' => (function () use ($emp): float|int {
+                                $joinDate = $emp->getJoinDate();
+
+                                return $joinDate ? max(0, $joinDate->diffInYears(now())) : 0;
+                            })(),
                         ];
                     });
 

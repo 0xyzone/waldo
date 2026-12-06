@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.27.5] - 2026-12-06
+
+### Fixed
+- **Overtime Joining Date Policy Year Parsing (`app/Models/Employee.php`, `DepartmentEmployeeStatsWidget.php`, `ReportController.php`, `EmployeeForm.php`)**:
+  - Added `Employee::parseDateValue()` with explicit format matching (`!d F, Y`, `!j F, Y`, ISO, dot/slash variants) and comma-before-year normalization so PHP `strtotime()` / `Carbon::parse()` no longer misreads `, YYYY` (e.g. `03 December, 2025`) as `HH:MM` time in the current calendar year (`2026`).
+  - Routed `Employee::getJoinDate()`, `Employee::getOtPreJoiningReason()`, `DepartmentEmployeeStatsWidget`, `ReportController::viewDepartments()`, and `EmployeeForm` `copyDateOfJoining` through the year-aware parser so OT entries on dates like `02 December, 2026` are allowed for employees who joined `03 December, 2025`.
+
 ## [2.27.4] - 2026-12-06
 
 ### Changed

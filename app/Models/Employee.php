@@ -369,21 +369,84 @@ class Employee extends Model
     }
 
     /**
+     * Explicit date formats supported for joining date strings and manual inputs.
+     *
+     * Matching explicit formats prevents PHP strtotime() / Carbon::parse() from interpreting
+     * a comma-separated 4-digit year (e.g. "03 December, 2025") as an HH:MM time (20:25)
+     * and falling back to the current calendar year.
+     *
+     * @var list<string>
+     */
+    private const JOIN_DATE_FORMATS = [
+        '!d F, Y',
+        '!j F, Y',
+        '!d F Y',
+        '!j F Y',
+        '!d M, Y',
+        '!j M, Y',
+        '!d M Y',
+        '!j M Y',
+        '!F d, Y',
+        '!F j, Y',
+        '!F d Y',
+        '!F j Y',
+        '!M d, Y',
+        '!M j, Y',
+        '!M d Y',
+        '!M j Y',
+        '!Y-m-d',
+        '!Y.m.d',
+        '!Y/m/d',
+        '!d-m-Y',
+        '!d/m/Y',
+    ];
+
+    /**
+     * Parse a stored or user-supplied date value as a start-of-day Carbon instance while preserving
+     * explicit years even when formatted with commas (e.g. "03 December, 2025").
+     */
+    public static function parseDateValue(CarbonInterface|string|null $value): ?Carbon
+    {
+        if ($value instanceof CarbonInterface) {
+            return Carbon::instance($value)->startOfDay();
+        }
+
+        $normalized = preg_replace('/\s+/', ' ', trim((string) ($value ?? '')));
+
+        if ($normalized === null || $normalized === '') {
+            return null;
+        }
+
+        foreach (self::JOIN_DATE_FORMATS as $format) {
+            try {
+                $parsed = Carbon::createFromFormat($format, $normalized);
+                $plainFormat = ltrim($format, '!');
+
+                if ($parsed !== false && strcasecmp($parsed->format($plainFormat), $normalized) === 0) {
+                    return $parsed->startOfDay();
+                }
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        // Remove commas immediately preceding a 4-digit year (e.g. "15 September , 2026")
+        // so strtotime() does not parse the year as an HHMM time while keeping weekday commas intact.
+        $cleaned = preg_replace('/([A-Za-z0-9])\s*,\s*(\d{4})\b/', '$1 $2', $normalized) ?? $normalized;
+
+        try {
+            return Carbon::parse($cleaned)->startOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Parse the employee's joining date from join_date_formatted as a start-of-day Carbon instance.
      */
     public function getJoinDate(): ?Carbon
     {
-        $raw = trim((string) ($this->join_date_formatted ?? ''));
-
-        if ($raw === '') {
-            return null;
-        }
-
-        try {
-            return Carbon::parse($raw)->startOfDay();
-        } catch (\Throwable) {
-            return null;
-        }
+        return static::parseDateValue($this->join_date_formatted);
     }
 
     /**
@@ -399,13 +462,9 @@ class Employee extends Model
         }
 
         if ($date !== null && $date !== '') {
-            try {
-                $targetDate = ($date instanceof CarbonInterface ? Carbon::instance($date) : Carbon::parse((string) $date))->startOfDay();
-            } catch (\Throwable) {
-                return null;
-            }
+            $targetDate = static::parseDateValue($date);
 
-            if ($targetDate->lt($joinDate)) {
+            if ($targetDate !== null && $targetDate->lt($joinDate)) {
                 return 'OT cannot be entered before joining date (Joined '.$joinDate->format('d M, Y').').';
             }
         }

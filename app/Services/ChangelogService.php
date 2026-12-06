@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.27.4';
+    public const CURRENT_VERSION = '2.27.5';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.27.5',
+                'date' => '2026-12-06',
+                'title' => 'OT Joining Date Policy Year-Aware Parsing Fix',
+                'type' => 'micro',
+                'badge' => 'Bugfix',
+                'badge_color' => 'warning',
+                'description' => 'Fixed employee joining date parsing so comma-formatted dates (such as "03 December, 2025") preserve their explicit calendar year instead of defaulting to the current year, unblocking valid future-year OT entries, adjustments, and tenure calculations.',
+                'highlights' => [
+                    'Year-Aware Date Parser (`Employee::parseDateValue`, `Employee::getJoinDate`): Matched explicit `d F, Y` / ISO / slash / dot date formats and stripped comma-year separators before fallback parsing so PHP no longer treats ", YYYY" as an HH:MM time in the current year.',
+                    'Overtime & Tenure Consumers (`Employee`, `DepartmentEmployeeStatsWidget`, `ReportController`, `EmployeeForm`): Routed `getOtPreJoiningReason()`, department stats tenure (`join_years`), and joining-date copy fallback through `Employee::parseDateValue()` / `getJoinDate()` cleanly across OT sheets, cell modals, OT Entries forms, and OT adjustments.',
+                ],
+            ],
             [
                 'version' => '2.27.4',
                 'date' => '2026-12-06',
