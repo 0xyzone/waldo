@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.30.1] - 2026-12-07
+
+### Changed
+- **Standalone Employee Profile Page Upgrade (`employee-profile-page.blade.php`, `welcome-3d.js`)**:
+  - Added the homepage's live scroll/pointer-reactive 3D Waldo **W** ribbon (`#waldo-3d-canvas`) behind `.wk-hero-scrim` and `.wk-grid-bg`.
+  - Replaced the floating pill header with the homepage-style full-width sticky hairline header featuring `<x-animated-logo />`, section jump links (`Overview`, `Telemetry`, `Dossier`), Filament modal actions, theme toggle, and scroll progress bar.
+  - Added the interactive two-column **Dossier Stage Explorer** (`Contract`, `Promotions`, `Transfers`, `Suspensions`, `Nametags & Adjustments`, `Separation`), accent-glowing `.wk-bento-card` tiles, and smooth `tickMotion()` scroll reveals.
+
 ## [2.30.0] - 2026-12-07
 
 ### Added

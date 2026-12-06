@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.30.0';
+    public const CURRENT_VERSION = '2.30.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.30.1',
+                'date' => '2026-12-07',
+                'title' => 'Homepage 3D W Ribbon, Interactive Dossier Stage & Scroll Motion on Employee Profile',
+                'type' => 'micro',
+                'badge' => 'UI Enhancement',
+                'badge_color' => 'info',
+                'description' => 'Upgraded the standalone Employee Profile page (`/employees/{employee}/profile`) to use the homepage `#waldo-3d-canvas` 3D W sculpture, full-width hairline header with animated Waldo logo, glowing bento cards, interactive Dossier stage explorer, and scroll-driven motion.',
+                'highlights' => [
+                    'Homepage Parity (`employee-profile-page.blade.php`, `welcome-3d.js`): Replaced the subtle particle backdrop with the signature scroll/pointer-reactive 3D Waldo W ribbon (`#waldo-3d-canvas`) and full-width sticky hairline header.',
+                    'Interactive Dossier & Motion: Added the homepage-style two-column Dossier Stage Explorer for dynamic records (Contract, Promotions, Transfers, Suspensions, Nametags/Adjustments, Separation), accent-glowing bento cards, and `tickMotion()` scroll progress + reveal.',
+                ],
+            ],
             [
                 'version' => '2.30.0',
                 'date' => '2026-12-07',
