@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.25.0] - 2026-12-06
+
+### Added & Changed
+- **Faceted Crystal-Blade 3D W (`resources/js/welcome-3d.js`)**:
+  - Replaced the rounded tubular/spherical W with four sharp chamfered `ExtrudeGeometry` crystal-prism blades, glowing `EdgesGeometry` crease lines, inner dark metallic backing fins, hexagonal/octagonal architectural frames, and instanced octahedron shards mounted in a fixed spatial canvas shell reacting smoothly to scroll depth.
+- **Minimal Homepage Expansion & Bidirectional Scroll Choreography (`resources/views/welcome.blade.php`)**:
+  - Added **Monumental Scrolling Type Band** (`#manifesto`), **Suite Visual Bento** (`#suite`: Print Studio, Payroll & SSF, Roster Grid, Letter Studio), **Interactive Scroll Pipeline** (`#pipeline` with live-scrubbed SVG stroke-dashoffset curve & stage highlight), and **Realtime Infrastructure Strip** (`#realtime`: Reverb Chat, Schedules, Push Alerts, REST Core) — keeping copy at `4–6` words per block and zero leaked internal data.
+  - Added a smoothed bidirectional `requestAnimationFrame` scroll engine so downward and upward scrolling continuously scrubs the top hairline bar, WebGL canvas blade spread/camera depth, split hero type, opposing marquee rows, card parallax offsets, and pipeline telemetry (`prefers-reduced-motion` safe).
+
 ## [2.24.0] - 2026-12-06
 
 ### Added & Changed

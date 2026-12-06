@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.24.0';
+    public const CURRENT_VERSION = '2.25.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.25.0',
+                'date' => '2026-12-06',
+                'title' => 'Faceted Crystal-Blade 3D W, Expanded Minimal Suite & Bidirectional Scroll Motion',
+                'type' => 'minor',
+                'badge' => 'Design',
+                'badge_color' => 'primary',
+                'description' => 'Replaced the rounded tubular 3D W on the homepage with a razor-cut chamfered crystal-blade W sculpture, added rich minimal operational showcases (Suite Visual Bento, Scroll Pipeline, Realtime Pulse Strip, and Scrolling Type Band), and wired continuous bidirectional scroll-scrubbed choreography across both upward and downward scroll.',
+                'highlights' => [
+                    'Faceted Crystal-Blade 3D W (`resources/js/welcome-3d.js`): Replaced curved tubular geometry and spherical caps with four chamfered `ExtrudeGeometry` crystal-prism louver blades, `EdgesGeometry` crease outlines, octagonal/hexagonal reticle frames, and instanced crystal octahedron shards mounted inside a scroll-reactive fixed canvas backdrop.',
+                    'Expanded Minimal Homepage Architecture (`resources/views/welcome.blade.php`): Added four privacy-safe sections keeping body copy concise (`<= 6–7` words): Dual-Direction Type Ticker (`#manifesto`), Asymmetric Suite Visual Bento (`#suite`: Print Studio, Payroll & SSF, Roster Grid, Letter Studio), Scroll-Scrubbed Pipeline (`#pipeline`), and Realtime Infrastructure Strip (`#realtime`: Reverb Chat, Schedules, Push Alerts, REST Core).',
+                    'Bidirectional Scroll Choreography: Added a damped `requestAnimationFrame` scroll engine scrubbing top hairline progress, hero headline split drift, horizontal marquee shifts, element parallax & reveal scale, live SVG circuit `stroke-dashoffset` trajectory across the pipeline stages, and 3D blade dispersion cleanly in both scroll directions (`prefers-reduced-motion` compliant).',
+                ],
+            ],
             [
                 'version' => '2.24.0',
                 'date' => '2026-12-06',

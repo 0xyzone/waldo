@@ -1060,6 +1060,10 @@
 - **Three.js 3D Emblem & Homepage (`resources/js/welcome-3d.js`, `vite.config.js`, `resources/views/welcome.blade.php`)**: Added `three` (`package.json`) and dedicated Vite entry `resources/js/welcome-3d.js` rendering a 4-ribbon 3D folded `W` sculpture with `THREE.Timer`, `ACESFilmicToneMapping`, `ResizeObserver`, `IntersectionObserver`, pointer parallax, dark/light theme sync, and reduced-motion snapshot. Redesigned `welcome.blade.php` with monumental ultra-thin `Outfit` typography, brief captions (`<= 6–7` words), interactive 6-pillar capability schematics, and strict zero-leak privacy (omitting internal employee headcounts, codes, and public directory URLs).
 - **Auth, Deactivated & Error Screen Refresh**: Styled `.fi-simple-layout` / `.fi-simple-main` in `resources/css/filament/kamkaj/theme.css`, and unified `resources/views/auth/deactivated.blade.php` plus `resources/views/errors/layout.blade.php` and child views (`403`, `404`, `419`, `429`, `500`, `503`, `migration-maintenance`) under the `#06070a` spatial hairline grid aesthetic while preserving all impersonation, deactivation, countdown, and migration state logic.
 
+### 108. Faceted Crystal-Blade 3D W, Minimal Homepage Bento & Scroll Choreography (v2.25.0)
+- **Sharp Crystal-Blade WebGL W (`resources/js/welcome-3d.js`)**: Replaced `TubeGeometry` / `SphereGeometry` with 4 bevelled flat-shaded `ExtrudeGeometry` prism louver blades, `EdgesGeometry` edge highlights, metallic backing spines, polygon reticles, and instanced `OctahedronGeometry` shards whose dispersion, tilt, and camera Z respond continuously to `scrollY` and pointer parallax.
+- **Expanded Minimal Sections & Bidirectional Scroll Engine (`resources/views/welcome.blade.php`)**: Added opposing scroll-scrubbed typographic ticker (`#manifesto`), asymmetric visual bento (`#suite`: Print Studio, Payroll & SSF, Roster Grid, Letter Studio), sticky scroll-scrubbed circuit pipeline (`#pipeline`), and realtime pulse strip (`#realtime`), all animated smoothly on both down and up scroll via a lerped `requestAnimationFrame` loop (`prefers-reduced-motion` guarded).
+
 
 
 

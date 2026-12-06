@@ -45,6 +45,33 @@
             'tag' => 'Cloud & RBAC',
         ],
     ];
+
+    $pipelineStages = [
+        [
+            'step' => '01',
+            'label' => 'Capture',
+            'title' => 'Verified Entry',
+            'copy' => 'Staff and contract onboarding.',
+        ],
+        [
+            'step' => '02',
+            'label' => 'Biometric',
+            'title' => 'Identity Clocking',
+            'copy' => 'Verified device identity punches.',
+        ],
+        [
+            'step' => '03',
+            'label' => 'Compute',
+            'title' => 'Overtime Matrix',
+            'copy' => 'Structured attendance block validation.',
+        ],
+        [
+            'step' => '04',
+            'label' => 'Govern',
+            'title' => 'Audit Integrity',
+            'copy' => 'Immutable activity trail governance.',
+        ],
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark scroll-smooth">
@@ -77,7 +104,8 @@
     <style>
         :root {
             --wk-bg: #f6f7fa;
-            --wk-surface: #ffffff;
+            --wk-surface: rgba(255, 255, 255, 0.88);
+            --wk-surface-solid: #ffffff;
             --wk-surface-2: #eef1f6;
             --wk-ink: #090d16;
             --wk-ink-soft: #526077;
@@ -89,7 +117,8 @@
 
         html.dark {
             --wk-bg: #06070a;
-            --wk-surface: #0c0f17;
+            --wk-surface: rgba(12, 15, 23, 0.8);
+            --wk-surface-solid: #0c0f17;
             --wk-surface-2: #121724;
             --wk-ink: #f8fafc;
             --wk-ink-soft: #94a3b8;
@@ -119,23 +148,23 @@
                 linear-gradient(to right, var(--wk-hairline) 1px, transparent 1px),
                 linear-gradient(to bottom, var(--wk-hairline) 1px, transparent 1px);
             background-size: 72px 72px;
-            mask-image: radial-gradient(ellipse 80% 65% at 50% 35%, #000 30%, transparent 100%);
+            mask-image: radial-gradient(ellipse 82% 72% at 50% 42%, #000 30%, transparent 100%);
         }
 
         .wk-hero-title {
             font-family: 'Outfit', system-ui, sans-serif;
-            font-weight: 200;
-            font-size: clamp(3.5rem, 10.6vw, 9.75rem);
+            font-weight: 100;
+            font-size: clamp(3.6rem, 10.6vw, 9.8rem);
             line-height: 0.9;
-            letter-spacing: -0.045em;
+            letter-spacing: -0.048em;
         }
 
         .wk-section-title {
             font-family: 'Outfit', system-ui, sans-serif;
             font-weight: 200;
-            font-size: clamp(2.6rem, 6.4vw, 6.2rem);
+            font-size: clamp(2.6rem, 6.2vw, 6rem);
             line-height: 0.94;
-            letter-spacing: -0.04em;
+            letter-spacing: -0.042em;
         }
 
         .wk-statement-title {
@@ -143,7 +172,30 @@
             font-weight: 100;
             font-size: clamp(2.8rem, 7.6vw, 7.4rem);
             line-height: 0.96;
+            letter-spacing: -0.045em;
+        }
+
+        .wk-ticker-word {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-weight: 100;
+            font-size: clamp(3.2rem, 8.2vw, 7.2rem);
+            line-height: 1;
             letter-spacing: -0.04em;
+            white-space: nowrap;
+        }
+
+        .wk-bento-card {
+            background: var(--wk-surface);
+            border: 1px solid var(--wk-hairline);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            will-change: transform, opacity;
+        }
+
+        .wk-bento-card:hover {
+            border-color: color-mix(in srgb, var(--wk-accent) 45%, var(--wk-hairline));
+            box-shadow: 0 28px 80px -24px var(--wk-accent-glow);
         }
 
         .wk-pillar-row {
@@ -158,7 +210,26 @@
         .wk-stage-panel {
             background: var(--wk-surface);
             border: 1px solid var(--wk-hairline);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
             box-shadow: 0 32px 90px -24px rgba(0, 0, 0, 0.35), 0 0 80px -30px var(--wk-accent-glow);
+        }
+
+        .wk-pipe-step {
+            border-left: 2px solid var(--wk-hairline);
+            transition: border-color 0.35s ease, opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        .wk-pipe-step[data-active="true"] {
+            border-color: var(--wk-accent);
+            opacity: 1;
+        }
+
+        [data-scroll-item],
+        [data-parallax-y],
+        [data-parallax-x],
+        [data-marquee-row] {
+            will-change: transform, opacity;
         }
 
         @keyframes wk-scan {
@@ -175,14 +246,21 @@
             to { stroke-dashoffset: -48; }
         }
 
+        @keyframes wk-pulse-ring {
+            0%, 100% { transform: scale(0.92); opacity: 0.75; }
+            50% { transform: scale(1.12); opacity: 0.22; }
+        }
+
         .wk-anim-scan { animation: wk-scan 4.2s ease-in-out infinite; }
         .wk-anim-orbit { animation: wk-orbit-slow 26s linear infinite; transform-origin: center; }
         .wk-anim-flow { animation: wk-dash-flow 3s linear infinite; }
+        .wk-anim-pulse-ring { animation: wk-pulse-ring 3.2s ease-in-out infinite; transform-origin: center; }
 
         @media (prefers-reduced-motion: reduce) {
             .wk-anim-scan,
             .wk-anim-orbit,
-            .wk-anim-flow {
+            .wk-anim-flow,
+            .wk-anim-pulse-ring {
                 animation: none !important;
             }
         }
@@ -190,7 +268,13 @@
 </head>
 
 <body class="min-h-screen overflow-x-hidden antialiased selection:bg-orange-500 selection:text-white">
-    {{-- Minimal Fixed Navigation Bar --}}
+    {{-- Fixed Spatial Architectural Backdrop + Live Scroll-Reactive 3D WebGL Sculpture --}}
+    <div id="waldo-3d-shell" class="pointer-events-none fixed inset-0 z-0 transition-opacity duration-300" aria-hidden="true">
+        <div class="wk-grid-bg absolute inset-0 opacity-60"></div>
+        <canvas id="waldo-3d-canvas" data-env="{{ $isLocal ? 'local' : 'prod' }}" class="block h-full w-full"></canvas>
+    </div>
+
+    {{-- Minimal Fixed Navigation Bar + Scroll Telemetry Hairline --}}
     <header class="fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-colors"
             style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 76%, transparent);">
         <div class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-4 lg:px-12">
@@ -198,15 +282,18 @@
                 <x-animated-logo size="md" />
             </a>
 
-            <nav class="hidden items-center gap-10 md:flex" aria-label="Primary sections">
-                <a href="#architecture" class="text-sm font-light tracking-wide transition-opacity hover:opacity-100 opacity-75" style="color: var(--wk-ink);">
-                    Capabilities
+            <nav class="hidden items-center gap-9 md:flex" aria-label="Primary sections">
+                <a href="#suite" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">
+                    Suite
                 </a>
-                <a href="#flow" class="text-sm font-light tracking-wide transition-opacity hover:opacity-100 opacity-75" style="color: var(--wk-ink);">
-                    Flow
+                <a href="#architecture" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">
+                    Engines
                 </a>
-                <a href="#access" class="text-sm font-light tracking-wide transition-opacity hover:opacity-100 opacity-75" style="color: var(--wk-ink);">
-                    Access
+                <a href="#pipeline" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">
+                    Pipeline
+                </a>
+                <a href="#realtime" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">
+                    Pulse
                 </a>
             </nav>
 
@@ -216,7 +303,7 @@
                     type="button"
                     aria-label="Toggle color theme"
                     class="flex h-10 w-10 items-center justify-center rounded-full border transition hover:scale-105 focus:outline-none focus-visible:ring-2"
-                    style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink);"
+                    style="border-color: var(--wk-hairline); background-color: var(--wk-surface-solid); color: var(--wk-ink);"
                 >
                     <svg id="wk-icon-sun" class="hidden h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
@@ -235,29 +322,27 @@
                 </a>
             </div>
         </div>
+
+        {{-- Live bidirectional scroll progress hairline --}}
+        <div class="h-[2px] w-full overflow-hidden" style="background: var(--wk-hairline);">
+            <div id="wk-scroll-bar" class="h-full w-full origin-left scale-x-0" style="background: linear-gradient(90deg, var(--wk-accent), var(--wk-accent-lt));"></div>
+        </div>
     </header>
 
     {{-- Section 1: Spatial 3D Hero Stage --}}
-    <section id="top" class="relative flex min-h-screen items-center overflow-hidden pt-20">
-        <div class="wk-grid-bg pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
-
-        {{-- Interactive Three.js WebGL Folded W Sculpture --}}
-        <div class="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
-            <canvas id="waldo-3d-canvas" data-env="{{ $isLocal ? 'local' : 'prod' }}" class="block h-full w-full"></canvas>
-        </div>
-
-        <div class="relative z-10 mx-auto w-full max-w-[1440px] px-6 py-16 lg:px-12">
+    <section id="top" class="relative z-10 flex min-h-screen items-center overflow-hidden pt-20">
+        <div class="relative z-10 mx-auto w-full max-w-[1440px] px-6 py-16 lg:px-12" data-hero-stage>
             <div class="max-w-4xl">
                 <h1 class="wk-hero-title select-none" style="color: var(--wk-ink);">
-                    <span class="block">Workforce</span>
-                    <span class="block" style="opacity: 0.52;">Orchestrated.</span>
+                    <span class="block" data-hero-line="1">Workforce</span>
+                    <span class="block" data-hero-line="2" style="opacity: 0.52;">Orchestrated.</span>
                 </h1>
 
-                <p class="mt-8 max-w-md text-lg font-light tracking-tight sm:text-xl" style="color: var(--wk-ink-soft);">
+                <p class="mt-8 max-w-md text-lg font-light tracking-tight sm:text-xl" style="color: var(--wk-ink-soft);" data-hero-sub>
                     Unified command center for modern operations.
                 </p>
 
-                <div class="mt-10 flex flex-wrap items-center gap-4">
+                <div class="mt-10 flex flex-wrap items-center gap-4" data-hero-actions>
                     <a
                         href="{{ url('/kamkaj/login') }}"
                         class="inline-flex h-12 items-center justify-center rounded-full px-8 text-sm font-medium text-white shadow-xl transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2"
@@ -267,9 +352,9 @@
                     </a>
 
                     <a
-                        href="#architecture"
-                        class="inline-flex h-12 items-center justify-center rounded-full border px-8 text-sm font-light transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2"
-                        style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-surface) 65%, transparent); color: var(--wk-ink);"
+                        href="#suite"
+                        class="inline-flex h-12 items-center justify-center rounded-full border px-8 text-sm font-light backdrop-blur-md transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2"
+                        style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink);"
                     >
                         Explore System
                     </a>
@@ -282,15 +367,176 @@
                 Private Enterprise Workspace
             </span>
             <span class="hidden font-mono-tech text-[11px] uppercase tracking-[0.22em] sm:inline" style="color: var(--wk-ink-soft);">
-                Scroll
+                Scroll To Explore
             </span>
         </div>
     </section>
 
-    {{-- Section 2: Monumental Capabilities + Graphical Architecture Stage --}}
-    <section id="architecture" class="relative z-10 border-t py-28 lg:py-36" style="border-color: var(--wk-hairline);">
+    {{-- Section 2: Monumental Dual-Direction Scroll-Driven Type Band + Philosophy --}}
+    <section id="manifesto" class="relative z-10 overflow-hidden border-t py-24 lg:py-32" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
+        <div class="flex flex-col gap-4 select-none">
+            <div class="flex w-max items-center gap-10" data-marquee-row data-speed="-0.42">
+                @for ($i = 0; $i < 3; $i++)
+                    <div class="flex shrink-0 items-center gap-10">
+                        <span class="wk-ticker-word" style="color: var(--wk-ink);">Workforce</span>
+                        <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent);"></span>
+                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Biometrics</span>
+                        <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
+                        <span class="wk-ticker-word" style="color: var(--wk-ink);">Contracts</span>
+                        <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent-lt);"></span>
+                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Overtime</span>
+                        <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
+                    </div>
+                @endfor
+            </div>
+
+            <div class="flex w-max items-center gap-10" data-marquee-row data-speed="0.42">
+                @for ($i = 0; $i < 3; $i++)
+                    <div class="flex shrink-0 items-center gap-10">
+                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Templates</span>
+                        <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
+                        <span class="wk-ticker-word" style="color: var(--wk-ink);">Rosters</span>
+                        <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent);"></span>
+                        <span class="wk-ticker-word opacity-35" style="color: var(--wk-ink);">Payroll</span>
+                        <span class="h-3 w-3 shrink-0 rotate-45 border" style="border-color: var(--wk-ink-soft);"></span>
+                        <span class="wk-ticker-word" style="color: var(--wk-ink);">Governance</span>
+                        <span class="h-3 w-3 shrink-0 rotate-45" style="background: var(--wk-accent-lt);"></span>
+                    </div>
+                @endfor
+            </div>
+        </div>
+
+        <div class="mx-auto mt-20 max-w-[1440px] px-6 lg:px-12" data-scroll-item>
+            <p class="wk-statement-title" style="color: var(--wk-ink);" data-parallax-x="-28">
+                <span class="block opacity-45">Precision speed.</span>
+                <span class="block">Zero fragmentation.</span>
+            </p>
+        </div>
+    </section>
+
+    {{-- Section 3: Asymmetric Visual Bento Suite --}}
+    <section id="suite" class="relative z-10 border-t py-28 lg:py-36" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 88%, transparent);">
         <div class="mx-auto max-w-[1440px] px-6 lg:px-12">
-            <div class="mb-16 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div class="mb-16 flex flex-col justify-between gap-6 lg:flex-row lg:items-end" data-scroll-item>
+                <h2 class="wk-section-title" style="color: var(--wk-ink);">
+                    Built modules.<br>
+                    Pure craft.
+                </h2>
+                <p class="max-w-xs text-base font-light" style="color: var(--wk-ink-soft);">
+                    Every operational surface unified seamlessly.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {{-- Bento 1: Print Studio (IDs & Nametags) --}}
+                <article class="wk-bento-card relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:col-span-7" data-scroll-item data-parallax-y="18">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">Credential Print</span>
+                        <span class="font-mono-tech text-[11px] opacity-50" style="color: var(--wk-ink-soft);">01</span>
+                    </div>
+
+                    <div class="my-6 flex items-center justify-center">
+                        <svg class="h-44 w-full max-w-lg" viewBox="0 0 520 200" fill="none" aria-hidden="true">
+                            <rect x="44" y="28" width="196" height="144" rx="16" fill="var(--wk-surface-2)" stroke="var(--wk-hairline)" stroke-width="1.5" transform="rotate(-4 142 100)" />
+                            <rect x="188" y="22" width="238" height="152" rx="18" fill="var(--wk-surface-solid)" stroke="var(--wk-accent)" stroke-width="2" />
+                            <circle cx="240" cy="84" r="24" fill="var(--wk-accent-glow)" stroke="var(--wk-accent)" stroke-width="1.8" />
+                            <rect x="282" y="66" width="112" height="12" rx="6" fill="var(--wk-accent)" />
+                            <rect x="282" y="90" width="84" height="9" rx="4.5" fill="var(--wk-hairline)" />
+                            @for ($b = 0; $b < 14; $b++)
+                                <rect x="{{ 218 + $b * 12 }}" y="136" width="{{ $b % 3 === 0 ? 7 : 4 }}" height="18" rx="1.5" fill="var(--wk-ink)" opacity="{{ $b % 2 === 0 ? '0.65' : '0.3' }}" />
+                            @endfor
+                        </svg>
+                    </div>
+
+                    <div class="flex items-end justify-between border-t pt-5" style="border-color: var(--wk-hairline);">
+                        <h3 class="font-thin-display text-3xl font-extralight tracking-tight" style="color: var(--wk-ink);">Print Studio</h3>
+                        <p class="text-sm font-light" style="color: var(--wk-ink-soft);">IDs, nametags, and queue proofs.</p>
+                    </div>
+                </article>
+
+                {{-- Bento 2: Payroll & SSF Ledger --}}
+                <article class="wk-bento-card relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:col-span-5" data-scroll-item data-parallax-y="-20">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">Financial Engine</span>
+                        <span class="font-mono-tech text-[11px] opacity-50" style="color: var(--wk-ink-soft);">02</span>
+                    </div>
+
+                    <div class="my-6 flex items-center justify-center">
+                        <svg class="h-44 w-full" viewBox="0 0 380 200" fill="none" aria-hidden="true">
+                            @foreach ([[58, 128, 36], [108, 96, 68], [158, 112, 52], [208, 66, 98], [258, 42, 122], [308, 74, 90]] as $idx => [$bx, $by, $bh])
+                                <rect
+                                    x="{{ $bx }}" y="{{ $by }}" width="28" height="{{ $bh }}" rx="8"
+                                    fill="{{ $idx >= 3 ? 'var(--wk-accent-glow)' : 'var(--wk-surface-2)' }}"
+                                    stroke="{{ $idx === 4 ? 'var(--wk-accent)' : 'var(--wk-hairline)' }}"
+                                    stroke-width="{{ $idx === 4 ? '2' : '1.4' }}"
+                                />
+                            @endforeach
+                            <path class="wk-anim-flow" d="M 44 134 C 122 128, 178 72, 272 44 L 340 58" stroke="var(--wk-accent)" stroke-width="2.5" stroke-dasharray="10 10" stroke-linecap="round" />
+                        </svg>
+                    </div>
+
+                    <div class="flex items-end justify-between border-t pt-5" style="border-color: var(--wk-hairline);">
+                        <h3 class="font-thin-display text-3xl font-extralight tracking-tight" style="color: var(--wk-ink);">Payroll &amp; SSF</h3>
+                        <p class="text-sm font-light" style="color: var(--wk-ink-soft);">Deductions, tips, and increment ledgers.</p>
+                    </div>
+                </article>
+
+                {{-- Bento 3: Roster Grid --}}
+                <article class="wk-bento-card relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:col-span-5" data-scroll-item data-parallax-y="-16">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">Shift Matrix</span>
+                        <span class="font-mono-tech text-[11px] opacity-50" style="color: var(--wk-ink-soft);">03</span>
+                    </div>
+
+                    <div class="my-6 flex items-center justify-center">
+                        <svg class="h-44 w-full" viewBox="0 0 380 200" fill="none" aria-hidden="true">
+                            @for ($row = 0; $row < 4; $row++)
+                                @php $ry = 36 + $row * 38; @endphp
+                                <line x1="36" y1="{{ $ry + 10 }}" x2="344" y2="{{ $ry + 10 }}" stroke="var(--wk-hairline)" stroke-width="1" />
+                                <rect x="{{ 46 + $row * 24 }}" y="{{ $ry }}" width="{{ 126 + ($row % 2) * 34 }}" height="20" rx="10" fill="var(--wk-accent-glow)" stroke="var(--wk-accent)" stroke-width="1.6" />
+                                <rect x="{{ 214 + ($row % 2) * 28 }}" y="{{ $ry }}" width="86" height="20" rx="10" fill="var(--wk-surface-2)" stroke="var(--wk-hairline)" stroke-width="1.4" />
+                            @endfor
+                        </svg>
+                    </div>
+
+                    <div class="flex items-end justify-between border-t pt-5" style="border-color: var(--wk-hairline);">
+                        <h3 class="font-thin-display text-3xl font-extralight tracking-tight" style="color: var(--wk-ink);">Roster Grid</h3>
+                        <p class="text-sm font-light" style="color: var(--wk-ink-soft);">Automated schedules across active teams.</p>
+                    </div>
+                </article>
+
+                {{-- Bento 4: Letter Studio --}}
+                <article class="wk-bento-card relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:p-10 lg:col-span-7" data-scroll-item data-parallax-y="22">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">A4 Document Engine</span>
+                        <span class="font-mono-tech text-[11px] opacity-50" style="color: var(--wk-ink-soft);">04</span>
+                    </div>
+
+                    <div class="my-6 flex items-center justify-center">
+                        <svg class="h-44 w-full max-w-lg" viewBox="0 0 520 200" fill="none" aria-hidden="true">
+                            <rect x="118" y="24" width="136" height="158" rx="14" fill="var(--wk-surface-2)" stroke="var(--wk-hairline)" stroke-width="1.5" transform="rotate(-6 186 103)" />
+                            <rect x="242" y="18" width="154" height="168" rx="14" fill="var(--wk-surface-solid)" stroke="var(--wk-accent)" stroke-width="2" />
+                            <rect x="266" y="44" width="70" height="9" rx="4.5" fill="var(--wk-accent)" />
+                            <rect x="266" y="66" width="104" height="7" rx="3.5" fill="var(--wk-hairline)" />
+                            <rect x="266" y="82" width="90" height="7" rx="3.5" fill="var(--wk-hairline)" />
+                            <rect x="266" y="104" width="106" height="38" rx="8" stroke="var(--wk-accent-lt)" stroke-width="1.4" stroke-dasharray="5 5" />
+                            <path d="M 270 162 C 294 146, 316 172, 344 154" stroke="var(--wk-accent)" stroke-width="2.5" stroke-linecap="round" />
+                        </svg>
+                    </div>
+
+                    <div class="flex items-end justify-between border-t pt-5" style="border-color: var(--wk-hairline);">
+                        <h3 class="font-thin-display text-3xl font-extralight tracking-tight" style="color: var(--wk-ink);">Letter Studio</h3>
+                        <p class="text-sm font-light" style="color: var(--wk-ink-soft);">Paginated templates and dynamic variables.</p>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    {{-- Section 4: Six-Engine Interactive Explorer --}}
+    <section id="architecture" class="relative z-10 border-t py-28 lg:py-36" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
+        <div class="mx-auto max-w-[1440px] px-6 lg:px-12">
+            <div class="mb-16 flex flex-col justify-between gap-6 lg:flex-row lg:items-end" data-scroll-item>
                 <h2 class="wk-section-title" style="color: var(--wk-ink);">
                     Six engines.<br>
                     One architecture.
@@ -301,8 +547,7 @@
             </div>
 
             <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
-                {{-- Left Navigation Rail --}}
-                <div class="lg:col-span-5" id="wk-pillar-list" role="tablist" aria-label="Platform capabilities">
+                <div class="lg:col-span-5" id="wk-pillar-list" role="tablist" aria-label="Platform capabilities" data-parallax-y="14">
                     @foreach ($pillars as $idx => $pillar)
                         <button
                             type="button"
@@ -336,8 +581,7 @@
                     @endforeach
                 </div>
 
-                {{-- Right Monumental Graphical Stage --}}
-                <div class="lg:sticky lg:top-28 lg:col-span-7">
+                <div class="lg:sticky lg:top-28 lg:col-span-7" data-parallax-y="-14">
                     <div class="wk-stage-panel relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:min-h-[520px] sm:p-12">
                         <div class="flex items-center justify-between">
                             <span id="wk-stage-tag" class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">
@@ -346,16 +590,15 @@
                             <button
                                 id="wk-cycle-toggle"
                                 type="button"
-                                class="font-mono-tech rounded-full border px-3 py-1 text-[11px] transition hover:opacity-100 opacity-70"
+                                class="font-mono-tech rounded-full border px-3 py-1 text-[11px] opacity-75 transition hover:opacity-100"
                                 style="border-color: var(--wk-hairline); color: var(--wk-ink-soft);"
                             >
                                 Pause motion
                             </button>
                         </div>
 
-                        {{-- Big Graphical Schematics (100% Privacy-Safe Geometric Architecture Diagrams) --}}
                         <div class="relative my-6 flex flex-1 items-center justify-center">
-                            {{-- 01: Workforce & Contracts Graphic --}}
+                            {{-- 01: Workforce & Contracts --}}
                             <svg data-pillar-graphic="workforce" class="h-full max-h-[330px] w-full transition-all duration-500" viewBox="0 0 640 360" fill="none" aria-hidden="true">
                                 <rect x="48" y="42" width="544" height="276" rx="28" stroke="var(--wk-hairline)" stroke-width="1.5" />
                                 <path d="M 96 180 H 544" stroke="var(--wk-hairline)" stroke-width="2" />
@@ -368,7 +611,7 @@
                                 @endforeach
                             </svg>
 
-                            {{-- 02: Biometric Identity Graphic --}}
+                            {{-- 02: Biometric Identity --}}
                             <svg data-pillar-graphic="biometric" class="hidden h-full max-h-[330px] w-full transition-all duration-500" viewBox="0 0 640 360" fill="none" aria-hidden="true">
                                 <g transform="translate(320,180)">
                                     @foreach ([34, 62, 90, 118, 146] as $idx => $rad)
@@ -385,7 +628,7 @@
                                 </g>
                             </svg>
 
-                            {{-- 03: Attendance & OT Matrix Graphic --}}
+                            {{-- 03: Attendance & OT Matrix --}}
                             <svg data-pillar-graphic="overtime" class="hidden h-full max-h-[330px] w-full transition-all duration-500" viewBox="0 0 640 360" fill="none" aria-hidden="true">
                                 @for ($r = 0; $r < 4; $r++)
                                     @for ($c = 0; $c < 7; $c++)
@@ -406,10 +649,10 @@
                                 @endfor
                             </svg>
 
-                            {{-- 04: Document Studio Graphic --}}
+                            {{-- 04: Document Studio --}}
                             <svg data-pillar-graphic="documents" class="hidden h-full max-h-[330px] w-full transition-all duration-500" viewBox="0 0 640 360" fill="none" aria-hidden="true">
                                 <rect x="190" y="34" width="210" height="278" rx="18" fill="var(--wk-surface-2)" stroke="var(--wk-hairline)" stroke-width="1.5" transform="rotate(-5 295 173)" />
-                                <rect x="242" y="42" width="216" height="284" rx="18" fill="var(--wk-surface)" stroke="var(--wk-accent)" stroke-width="2" />
+                                <rect x="242" y="42" width="216" height="284" rx="18" fill="var(--wk-surface-solid)" stroke="var(--wk-accent)" stroke-width="2" />
                                 <rect x="274" y="82" width="96" height="12" rx="6" fill="var(--wk-accent)" />
                                 <rect x="274" y="114" width="152" height="10" rx="5" fill="var(--wk-hairline)" />
                                 <rect x="274" y="138" width="136" height="10" rx="5" fill="var(--wk-hairline)" />
@@ -417,17 +660,17 @@
                                 <path d="M 278 278 C 304 256, 326 292, 356 266" stroke="var(--wk-accent)" stroke-width="3" stroke-linecap="round" />
                             </svg>
 
-                            {{-- 05: Finance & Tips Engine Graphic --}}
+                            {{-- 05: Finance & Tips Engine --}}
                             <svg data-pillar-graphic="finance" class="hidden h-full max-h-[330px] w-full transition-all duration-500" viewBox="0 0 640 360" fill="none" aria-hidden="true">
                                 <path d="M 64 268 C 148 268, 176 190, 260 198 C 344 206, 384 106, 464 114 C 520 118, 548 76, 576 68" stroke="var(--wk-accent)" stroke-width="3.5" stroke-linecap="round" />
                                 <path class="wk-anim-flow" d="M 64 268 C 148 268, 176 190, 260 198 C 344 206, 384 106, 464 114 C 520 118, 548 76, 576 68" stroke="var(--wk-accent-lt)" stroke-width="5" stroke-dasharray="14 26" stroke-linecap="round" />
                                 @foreach ([[160,235],[288,186],[424,120],[550,76]] as [$px, $py])
-                                    <circle cx="{{ $px }}" cy="{{ $py }}" r="12" fill="var(--wk-surface)" stroke="var(--wk-accent)" stroke-width="2.5" />
+                                    <circle cx="{{ $px }}" cy="{{ $py }}" r="12" fill="var(--wk-surface-solid)" stroke="var(--wk-accent)" stroke-width="2.5" />
                                     <line x1="{{ $px }}" y1="{{ $py + 14 }}" x2="{{ $px }}" y2="300" stroke="var(--wk-hairline)" stroke-width="1.5" />
                                 @endforeach
                             </svg>
 
-                            {{-- 06: Sync & Shield Security Graphic --}}
+                            {{-- 06: Sync & Shield Security --}}
                             <svg data-pillar-graphic="security" class="hidden h-full max-h-[330px] w-full transition-all duration-500" viewBox="0 0 640 360" fill="none" aria-hidden="true">
                                 <g transform="translate(320,180)">
                                     <polygon points="0,-122 106,-61 106,61 0,122 -106,61 -106,-61" stroke="var(--wk-hairline)" stroke-width="1.8" class="wk-anim-orbit" />
@@ -452,39 +695,154 @@
         </div>
     </section>
 
-    {{-- Section 3: Architectural Typographic Statement --}}
-    <section class="relative z-10 overflow-hidden border-t py-28 lg:py-40" style="border-color: var(--wk-hairline);">
+    {{-- Section 5: Interactive Bidirectional Scroll Pipeline --}}
+    <section id="pipeline" class="relative z-10 border-t py-28 lg:py-40" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 88%, transparent);">
         <div class="mx-auto max-w-[1440px] px-6 lg:px-12">
-            <p class="wk-statement-title" style="color: var(--wk-ink);">
-                <span class="block opacity-45">Precision speed.</span>
-                <span class="block">Zero fragmentation.</span>
-            </p>
-        </div>
-    </section>
+            <div class="mb-16 flex flex-col justify-between gap-6 lg:flex-row lg:items-end" data-scroll-item>
+                <h2 class="wk-section-title" style="color: var(--wk-ink);">
+                    Continuous flow.<br>
+                    Scroll driven.
+                </h2>
+                <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent-lt);">
+                    <span id="wk-pipe-readout">Stage 01 / 04</span>
+                </p>
+            </div>
 
-    {{-- Section 4: Three-Stage Workflow Architecture --}}
-    <section id="flow" class="relative z-10 border-t py-28 lg:py-36" style="border-color: var(--wk-hairline);">
-        <div class="mx-auto max-w-[1440px] px-6 lg:px-12">
-            <div class="grid grid-cols-1 gap-14 md:grid-cols-3 md:gap-10">
-                @foreach ([['I', 'Capture', 'Validated internal operational entry.'], ['II', 'Synchronize', 'Instant bidirectional cloud mirroring.'], ['III', 'Govern', 'Role-verified audit trail integrity.']] as [$roman, $stepTitle, $stepCopy])
-                    <div class="border-t pt-8" style="border-color: var(--wk-hairline);">
-                        <span class="font-mono-tech text-xs tracking-[0.2em]" style="color: var(--wk-accent-lt);">{{ $roman }}</span>
-                        <h3 class="mt-6 font-thin-display text-4xl font-extralight tracking-tight sm:text-5xl" style="color: var(--wk-ink);">
-                            {{ $stepTitle }}
-                        </h3>
-                        <p class="mt-4 text-base font-light" style="color: var(--wk-ink-soft);">
-                            {{ $stepCopy }}
-                        </p>
+            <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
+                <div class="space-y-8 lg:col-span-5">
+                    @foreach ($pipelineStages as $sIdx => $stage)
+                        <div
+                            class="wk-pipe-step pl-6 py-4 opacity-50"
+                            data-pipe-step="{{ $sIdx }}"
+                            data-active="{{ $sIdx === 0 ? 'true' : 'false' }}"
+                        >
+                            <span class="font-mono-tech text-xs tracking-[0.2em]" style="color: var(--wk-accent-lt);">
+                                {{ $stage['step'] }} &mdash; {{ $stage['label'] }}
+                            </span>
+                            <h3 class="mt-2 font-thin-display text-3xl font-extralight tracking-tight sm:text-4xl" style="color: var(--wk-ink);">
+                                {{ $stage['title'] }}
+                            </h3>
+                            <p class="mt-2 text-sm font-light" style="color: var(--wk-ink-soft);">
+                                {{ $stage['copy'] }}
+                            </p>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="lg:sticky lg:top-28 lg:col-span-7">
+                    <div class="wk-stage-panel relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:min-h-[460px] sm:p-12">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono-tech text-[11px] uppercase tracking-[0.2em]" style="color: var(--wk-ink-soft);">
+                                Live Trajectory
+                            </span>
+                            <span id="wk-pipe-pct" class="font-mono-tech text-xs" style="color: var(--wk-accent-lt);">00%</span>
+                        </div>
+
+                        <div class="my-6 flex flex-1 items-center justify-center">
+                            <svg id="wk-pipe-svg" class="h-full max-h-[280px] w-full" viewBox="0 0 600 260" fill="none" aria-hidden="true">
+                                {{-- Base structural circuit --}}
+                                <path d="M 60 190 C 160 190, 175 68, 280 68 C 385 68, 400 190, 540 96" stroke="var(--wk-hairline)" stroke-width="2" />
+                                {{-- Scroll-scrubbed live illuminated stroke --}}
+                                <path id="wk-pipe-path" d="M 60 190 C 160 190, 175 68, 280 68 C 385 68, 400 190, 540 96" stroke="var(--wk-accent)" stroke-width="3.5" stroke-linecap="round" />
+
+                                @foreach ([[60, 190, '01'], [206, 102, '02'], [366, 126, '03'], [540, 96, '04']] as $nIdx => [$px, $py, $code])
+                                    <g data-pipe-node="{{ $nIdx }}">
+                                        <circle cx="{{ $px }}" cy="{{ $py }}" r="24" fill="var(--wk-surface-solid)" stroke="var(--wk-hairline)" stroke-width="1.8" />
+                                        <circle cx="{{ $px }}" cy="{{ $py }}" r="7" fill="var(--wk-accent)" opacity="0.35" data-pipe-dot />
+                                        <text x="{{ $px }}" y="{{ $py + 44 }}" text-anchor="middle" fill="var(--wk-ink-soft)" font-family="JetBrains Mono, monospace" font-size="11">{{ $code }}</text>
+                                    </g>
+                                @endforeach
+                            </svg>
+                        </div>
+
+                        <div class="h-1 w-full overflow-hidden rounded-full" style="background: var(--wk-hairline);">
+                            <div id="wk-pipe-bar" class="h-full w-0 rounded-full" style="background: linear-gradient(90deg, var(--wk-accent), var(--wk-accent-lt));"></div>
+                        </div>
                     </div>
-                @endforeach
+                </div>
             </div>
         </div>
     </section>
 
-    {{-- Section 5: Clean Closing Portal Entry --}}
-    <section id="access" class="relative z-10 border-t py-28 lg:py-40" style="border-color: var(--wk-hairline);">
-        <div class="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-12 px-6 lg:flex-row lg:items-end lg:px-12">
-            <div>
+    {{-- Section 6: Realtime Infrastructure Strip --}}
+    <section id="realtime" class="relative z-10 border-t py-28 lg:py-36" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
+        <div class="mx-auto max-w-[1440px] px-6 lg:px-12">
+            <div class="mb-16 flex flex-col justify-between gap-6 lg:flex-row lg:items-end" data-scroll-item>
+                <h2 class="wk-section-title" style="color: var(--wk-ink);">
+                    Live pulse.<br>
+                    Always synced.
+                </h2>
+                <p class="max-w-xs text-base font-light" style="color: var(--wk-ink-soft);">
+                    Telemetry wired across sockets, jobs, alerts.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {{-- Card 1: Reverb Chat --}}
+                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-7" data-scroll-item data-parallax-y="16">
+                    <div class="mb-6 flex h-24 items-center justify-center rounded-2xl" style="background: var(--wk-surface-2);">
+                        <svg class="h-14 w-40" viewBox="0 0 180 56" fill="none" aria-hidden="true">
+                            <path class="wk-anim-flow" d="M 10 28 L 42 28 L 56 10 L 72 46 L 88 18 L 106 38 L 122 28 L 170 28" stroke="var(--wk-accent)" stroke-width="2.4" stroke-dasharray="8 8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-thin-display text-2xl font-light" style="color: var(--wk-ink);">Reverb Chat</h3>
+                        <p class="mt-2 text-sm font-light" style="color: var(--wk-ink-soft);">Instant channels via WebSocket broadcast.</p>
+                    </div>
+                </div>
+
+                {{-- Card 2: Automated Schedules --}}
+                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-7" data-scroll-item data-parallax-y="-16">
+                    <div class="mb-6 flex h-24 items-center justify-center rounded-2xl" style="background: var(--wk-surface-2);">
+                        <svg class="h-16 w-16" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                            <circle cx="40" cy="40" r="28" stroke="var(--wk-hairline)" stroke-width="2" />
+                            <circle cx="40" cy="40" r="18" stroke="var(--wk-accent)" stroke-width="2" stroke-dasharray="14 10" class="wk-anim-orbit" />
+                            <circle cx="40" cy="40" r="5" fill="var(--wk-accent-lt)" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-thin-display text-2xl font-light" style="color: var(--wk-ink);">Schedules</h3>
+                        <p class="mt-2 text-sm font-light" style="color: var(--wk-ink-soft);">Recurring sync and job telemetry.</p>
+                    </div>
+                </div>
+
+                {{-- Card 3: Discord & Web Push --}}
+                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-7" data-scroll-item data-parallax-y="16">
+                    <div class="mb-6 flex h-24 items-center justify-center rounded-2xl" style="background: var(--wk-surface-2);">
+                        <svg class="h-16 w-16" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                            <circle cx="40" cy="40" r="28" stroke="var(--wk-accent-lt)" stroke-width="1.5" class="wk-anim-pulse-ring" />
+                            <circle cx="40" cy="40" r="16" stroke="var(--wk-accent)" stroke-width="2" />
+                            <circle cx="40" cy="40" r="5" fill="var(--wk-accent)" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-thin-display text-2xl font-light" style="color: var(--wk-ink);">Push Alerts</h3>
+                        <p class="mt-2 text-sm font-light" style="color: var(--wk-ink-soft);">Realtime webhooks and browser push.</p>
+                    </div>
+                </div>
+
+                {{-- Card 4: REST API Core --}}
+                <div class="wk-bento-card flex flex-col justify-between rounded-3xl p-7" data-scroll-item data-parallax-y="-16">
+                    <div class="mb-6 flex h-24 items-center justify-center rounded-2xl" style="background: var(--wk-surface-2);">
+                        <svg class="h-14 w-32" viewBox="0 0 140 56" fill="none" aria-hidden="true">
+                            <path d="M 38 14 L 18 28 L 38 42" stroke="var(--wk-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                            <path d="M 102 14 L 122 28 L 102 42" stroke="var(--wk-accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                            <line x1="80" y1="12" x2="60" y2="44" stroke="var(--wk-accent-lt)" stroke-width="2.2" stroke-linecap="round" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-thin-display text-2xl font-light" style="color: var(--wk-ink);">REST Core</h3>
+                        <p class="mt-2 text-sm font-light" style="color: var(--wk-ink-soft);">Sanctum tokens and typed endpoints.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- Section 7: Clean Closing Portal Entry --}}
+    <section id="access" class="relative z-10 border-t py-28 lg:py-40" style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 78%, transparent);">
+        <div class="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-12 px-6 lg:flex-row lg:items-end lg:px-12" data-scroll-item>
+            <div data-parallax-x="-20">
                 <h2 class="wk-statement-title" style="color: var(--wk-ink);">
                     Ready to enter.
                 </h2>
@@ -504,7 +862,7 @@
     </section>
 
     {{-- Minimal Clean Footer --}}
-    <footer class="relative z-10 border-t py-10" style="border-color: var(--wk-hairline);">
+    <footer class="relative z-10 border-t py-10" style="border-color: var(--wk-hairline); background-color: var(--wk-bg);">
         <div class="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-6 px-6 sm:flex-row sm:items-center lg:px-12">
             <x-animated-logo size="sm" />
             <p class="text-xs font-light tracking-wide" style="color: var(--wk-ink-soft);">
@@ -519,6 +877,7 @@
             const themeBtn = document.getElementById('wk-theme-btn');
             const sun = document.getElementById('wk-icon-sun');
             const moon = document.getElementById('wk-icon-moon');
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
             function syncThemeIcons() {
                 const dark = html.classList.contains('dark');
@@ -547,7 +906,7 @@
             const cycleBtn = document.getElementById('wk-cycle-toggle');
 
             let activeIndex = 0;
-            let autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let autoRotate = !reducedMotion;
             let cycleTimer = null;
 
             function activatePillar(index) {
@@ -620,6 +979,155 @@
 
             activatePillar(0);
             startCycle();
+
+            // Bidirectional Scroll-Scrubbed Choreography Engine (responds smoothly going UP and DOWN)
+            if (!reducedMotion) {
+                const scrollBar = document.getElementById('wk-scroll-bar');
+                const canvasShell = document.getElementById('waldo-3d-shell');
+                const heroLine1 = document.querySelector('[data-hero-line="1"]');
+                const heroLine2 = document.querySelector('[data-hero-line="2"]');
+                const heroSub = document.querySelector('[data-hero-sub]');
+                const heroActions = document.querySelector('[data-hero-actions]');
+
+                const parallaxYItems = Array.from(document.querySelectorAll('[data-parallax-y]'));
+                const parallaxXItems = Array.from(document.querySelectorAll('[data-parallax-x]'));
+                const scrollItems = Array.from(document.querySelectorAll('[data-scroll-item]'));
+                const marqueeRows = Array.from(document.querySelectorAll('[data-marquee-row]'));
+
+                const pipeSection = document.getElementById('pipeline');
+                const pipeSteps = Array.from(document.querySelectorAll('[data-pipe-step]'));
+                const pipeNodes = Array.from(document.querySelectorAll('[data-pipe-node]'));
+                const pipePath = document.getElementById('wk-pipe-path');
+                const pipeBar = document.getElementById('wk-pipe-bar');
+                const pipeReadout = document.getElementById('wk-pipe-readout');
+                const pipePct = document.getElementById('wk-pipe-pct');
+                const pipeLen = pipePath ? pipePath.getTotalLength() : 0;
+                if (pipePath && pipeLen > 0) {
+                    pipePath.style.strokeDasharray = String(pipeLen);
+                    pipePath.style.strokeDashoffset = String(pipeLen);
+                }
+
+                let targetY = window.scrollY;
+                let smoothY = targetY;
+
+                const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+                const onScroll = () => {
+                    targetY = window.scrollY;
+                };
+                window.addEventListener('scroll', onScroll, { passive: true });
+
+                function tickMotion() {
+                    smoothY += (targetY - smoothY) * 0.12;
+
+                    const vh = Math.max(window.innerHeight, 1);
+                    const maxDocScroll = Math.max(document.documentElement.scrollHeight - vh, 1);
+                    const docRatio = clamp(smoothY / maxDocScroll, 0, 1);
+
+                    // Top hairline scrub
+                    if (scrollBar) {
+                        scrollBar.style.transform = `scaleX(${docRatio.toFixed(4)})`;
+                    }
+
+                    // Smooth WebGL shell backdrop attenuation (bright at top, calm beneath cards, lifting near exit)
+                    if (canvasShell) {
+                        const heroExit = clamp(smoothY / (vh * 0.85), 0, 1);
+                        const exitBoost = clamp((docRatio - 0.8) / 0.2, 0, 1) * 0.25;
+                        const shellOpacity = Math.max(0.24, 1 - heroExit * 0.72 + exitBoost);
+                        canvasShell.style.opacity = shellOpacity.toFixed(3);
+                    }
+
+                    // Hero split choreography
+                    const heroDrift = clamp(smoothY / vh, 0, 1.4);
+                    if (heroLine1) heroLine1.style.transform = `translate3d(${(-heroDrift * 38).toFixed(2)}px, ${(-heroDrift * 28).toFixed(2)}px, 0)`;
+                    if (heroLine2) heroLine2.style.transform = `translate3d(${(heroDrift * 32).toFixed(2)}px, ${(-heroDrift * 16).toFixed(2)}px, 0)`;
+                    if (heroSub) heroSub.style.transform = `translate3d(0, ${(-heroDrift * 20).toFixed(2)}px, 0)`;
+                    if (heroActions) heroActions.style.transform = `translate3d(0, ${(-heroDrift * 12).toFixed(2)}px, 0)`;
+
+                    // Bidirectional opposing typographic marquee driven cleanly by scroll position
+                    marqueeRows.forEach((row) => {
+                        const speed = parseFloat(row.dataset.speed || '0');
+                        const unitW = Math.max(row.scrollWidth / 3, 600);
+                        let shift = (smoothY * speed) % unitW;
+                        if (shift > 0) shift -= unitW;
+                        row.style.transform = `translate3d(${shift.toFixed(2)}px, 0, 0)`;
+                    });
+
+                    // Bidirectional vertical parallax & scroll reveal progress
+                    const halfVh = vh * 0.5;
+                    scrollItems.forEach((el) => {
+                        const rect = el.getBoundingClientRect();
+                        const enter = clamp((vh * 1.05 - rect.top) / (vh * 0.5), 0, 1);
+                        const scale = 0.96 + enter * 0.04;
+                        const opacity = 0.22 + enter * 0.78;
+                        el.style.opacity = opacity.toFixed(3);
+
+                        const py = parseFloat(el.dataset.parallaxY || '0');
+                        const px = parseFloat(el.dataset.parallaxX || '0');
+                        const centerRatio = clamp(((rect.top + rect.height * 0.5) - halfVh) / vh, -1.2, 1.2);
+                        const dy = centerRatio * py;
+                        const dx = centerRatio * px;
+                        el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+                    });
+
+                    parallaxYItems.forEach((el) => {
+                        if (el.hasAttribute('data-scroll-item')) return;
+                        const py = parseFloat(el.dataset.parallaxY || '0');
+                        const rect = el.getBoundingClientRect();
+                        const centerRatio = clamp(((rect.top + rect.height * 0.5) - halfVh) / vh, -1.2, 1.2);
+                        el.style.transform = `translate3d(0, ${(centerRatio * py).toFixed(2)}px, 0)`;
+                    });
+
+                    parallaxXItems.forEach((el) => {
+                        if (el.hasAttribute('data-scroll-item')) return;
+                        const px = parseFloat(el.dataset.parallaxX || '0');
+                        const rect = el.getBoundingClientRect();
+                        const centerRatio = clamp(((rect.top + rect.height * 0.5) - halfVh) / vh, -1.2, 1.2);
+                        el.style.transform = `translate3d(${(centerRatio * px).toFixed(2)}px, 0, 0)`;
+                    });
+
+                    // Bidirectional Scroll Pipeline scrubbed curve + stage indicator
+                    if (pipeSection) {
+                        const rect = pipeSection.getBoundingClientRect();
+                        const start = vh * 0.68;
+                        const span = Math.max(rect.height - vh * 0.25, vh * 0.65);
+                        const progress = clamp((start - rect.top) / span, 0, 1);
+
+                        if (pipePath && pipeLen > 0) {
+                            pipePath.style.strokeDashoffset = (pipeLen * (1 - progress)).toFixed(2);
+                        }
+                        if (pipeBar) {
+                            pipeBar.style.width = `${(progress * 100).toFixed(1)}%`;
+                        }
+                        if (pipePct) {
+                            pipePct.textContent = `${String(Math.round(progress * 100)).padStart(2, '0')}%`;
+                        }
+
+                        const activeStage = Math.min(pipeSteps.length - 1, Math.floor(progress * pipeSteps.length * 0.999));
+                        if (pipeReadout) {
+                            pipeReadout.textContent = `Stage 0${activeStage + 1} / 0${pipeSteps.length}`;
+                        }
+
+                        pipeSteps.forEach((stepEl, idx) => {
+                            const isStageActive = idx === activeStage || progress > idx / pipeSteps.length;
+                            stepEl.dataset.active = isStageActive ? 'true' : 'false';
+                        });
+
+                        pipeNodes.forEach((nodeEl, idx) => {
+                            const threshold = idx / Math.max(pipeNodes.length - 1, 1);
+                            const lit = progress >= threshold - 0.04;
+                            const dot = nodeEl.querySelector('[data-pipe-dot]');
+                            if (dot) {
+                                dot.setAttribute('opacity', lit ? '1' : '0.3');
+                            }
+                        });
+                    }
+
+                    requestAnimationFrame(tickMotion);
+                }
+
+                requestAnimationFrame(tickMotion);
+            }
         })();
     </script>
 </body>
