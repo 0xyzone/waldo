@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.27.2] - 2026-12-06
+
+### Fixed & Improved
+- **Unobstructed Spatial Login & Environment Harmony (`welcome-3d.js`, `login.blade.php`, `theme.css`)**:
+  - Repositioned and scaled the 3D curved `W` ribbons in `data-mode="login-full"` (`baseX = -0.62`, responsive `0.44–0.62` scale) between a constrained `380px` left editorial block and the `440px` right auth panel so all four curves remain 100% unobstructed without clipping behind the form card.
+  - Harmonized backdrop radial lighting, accent rules, and primary `Sign in` CTA gradients to match environment colors cleanly (cyan-cobalt locally, ember-orange in production) and added an inline dark/light theme switcher beside the Homepage button.
+
 ## [2.27.1] - 2026-12-06
 
 ### Changed

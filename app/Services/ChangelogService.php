@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.27.1';
+    public const CURRENT_VERSION = '2.27.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.27.2',
+                'date' => '2026-12-06',
+                'title' => 'Unobstructed Three-Zone Spatial Login Composition & CTA Color Harmony',
+                'type' => 'micro',
+                'badge' => 'Polish',
+                'badge_color' => 'info',
+                'description' => 'Refined the full-bleed Kamkaj login composition into a balanced three-zone museum layout so all four ribbons of the 3D curved W sculpture float cleanly unobstructed between the left editorial typography and the right auth card, harmonized primary CTA colors to the local/production brand theme, and added a live dark/light polarity toggle.',
+                'highlights' => [
+                    'Unobstructed Three-Zone Geometry (`welcome-3d.js`, `theme.css`): Adjusted `data-mode="login-full"` scale (`0.44–0.62` responsive) and offset (`baseX = -0.62`), constraining the left editorial block to `380px` so the complete folded `W` hovers in clear open space without clipping behind the right auth panel.',
+                    'Color Harmony & Polarity Switcher (`login.blade.php`, `theme.css`): Matched login radial lighting, accent rule, and primary `Sign in` button gradients (`#0284c7 -> #2563eb` local, `#ea580c -> #f97316` prod) to each environment and added a quick theme toggle next to the Homepage link.',
+                ],
+            ],
             [
                 'version' => '2.27.1',
                 'date' => '2026-12-06',

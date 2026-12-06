@@ -281,8 +281,13 @@ function initWelcomeScene() {
         camera.aspect = w / Math.max(h, 1);
 
         if (isLoginFull) {
-            layoutState.baseX = w >= 1024 ? -1.45 : 0;
-            layoutState.baseScale = w >= 1024 ? 1.08 : 0.72;
+            if (w >= 1024) {
+                layoutState.baseX = -0.62;
+                layoutState.baseScale = THREE.MathUtils.clamp((w - 500) / 1550, 0.44, 0.62);
+            } else {
+                layoutState.baseX = 0;
+                layoutState.baseScale = 0.66;
+            }
             layoutState.maxScroll = 1;
         } else if (isLoginMode) {
             layoutState.baseX = 0;
