@@ -34,8 +34,9 @@ class EmployeeForm
                     ->nextAction(fn (Action $action) => $action->tooltip('Next section (Ctrl/Cmd + →)'))
                     ->previousAction(fn (Action $action) => $action->tooltip('Previous section (Ctrl/Cmd + ←)'))
                     ->steps([
-                        Step::make('👤 Who Are They?')
-                            ->description('Basic personal information')
+                        Step::make('Personal')
+                            ->icon('heroicon-o-user')
+                            ->description('Identity, birth & contact')
                             ->schema([
                                 TextInput::make('name')
                                     ->label('Full Name')
@@ -129,8 +130,9 @@ class EmployeeForm
                                             ->copyable(),
                                     ]),
                             ]),
-                        Step::make('💼 Work Details')
-                            ->description('Employment & role information')
+                        Step::make('Employment')
+                            ->icon('heroicon-o-briefcase')
+                            ->description('Code, department, role & shift')
                             ->schema([
                                 Grid::make(['default' => 1, 'sm' => 2])
                                     ->schema([
@@ -332,8 +334,9 @@ class EmployeeForm
                                             ]),
                                     ]),
                             ]),
-                        Step::make('🪪 ID & Payroll')
-                            ->description('Citizenship, payroll & tips settings')
+                        Step::make('ID & Payroll')
+                            ->icon('heroicon-o-identification')
+                            ->description('Citizenship, SSID & tips')
                             ->schema([
                                 Section::make('Legal Identification')
                                     ->schema([

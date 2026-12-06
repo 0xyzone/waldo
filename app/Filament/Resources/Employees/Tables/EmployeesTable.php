@@ -433,7 +433,9 @@ class EmployeesTable
                     ->color('gray')
                     ->tooltip('Open independent Employee Profile page')
                     ->url(fn (Employee $record): string => route('employees.profile', ['employee' => $record->employee_code])),
-                EditAction::make()->modalWidth('7xl'),
+                EditAction::make()
+                    ->slideOver()
+                    ->modalWidth('5xl'),
                 EmployeeActions::makeTableActionGroup(),
             ])
             ->toolbarActions([

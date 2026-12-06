@@ -2157,4 +2157,33 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     border-top-color: rgba(248, 250, 252, 0.08) !important;
 }
 
+.fi-modal-window .fi-fo-wizard,
+.fi-modal-window .fi-section {
+    background-color: rgba(255, 255, 255, 0.55) !important;
+    border: 1px solid rgba(9, 13, 22, 0.08) !important;
+    border-radius: 1rem !important;
+    box-shadow: none !important;
+}
+
+.dark .fi-modal-window .fi-fo-wizard,
+.dark .fi-modal-window .fi-section {
+    background-color: rgba(255, 255, 255, 0.035) !important;
+    border-color: rgba(248, 250, 252, 0.09) !important;
+}
+
+.fi-modal-window .fi-fo-wizard-header {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(9, 13, 22, 0.08) !important;
+}
+
+.dark .fi-modal-window .fi-fo-wizard-header {
+    border-bottom-color: rgba(248, 250, 252, 0.08) !important;
+}
+
+.fi-modal-window .fi-fo-wizard-header-step-label {
+    font-family: "Outfit", var(--font-sans) !important;
+    font-weight: 400 !important;
+    letter-spacing: -0.015em !important;
+}
+
 

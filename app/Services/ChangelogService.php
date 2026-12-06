@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.30.5';
+    public const CURRENT_VERSION = '2.30.6';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.30.6',
+                'date' => '2026-12-07',
+                'title' => 'Frosted 5xl Edit Employee Slideover & Clean Heroicon Wizard',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Converted `EditAction` on Employees to a frosted 5xl slideover, replaced emoji step headers in `EmployeeForm` with minimal Heroicon steps (`Personal`, `Employment`, `ID & Payroll`), and styled `.fi-fo-wizard` and `.fi-section` inside modals with translucent frosted glass.',
+                'highlights' => [
+                    'Edit Slideover (`EmployeesTable.php`, `EmployeeProfilePage.php`): Switched `EditAction` to `->slideOver()->modalWidth(\'5xl\')` for a unified view/edit experience.',
+                    'Clean Wizard & Frosted Surfaces (`EmployeeForm.php`, `theme.css`): Replaced emoji step titles with Heroicons and styled modal wizards/sections with translucent frosted glass and hairline borders.',
+                ],
+            ],
             [
                 'version' => '2.30.5',
                 'date' => '2026-12-07',

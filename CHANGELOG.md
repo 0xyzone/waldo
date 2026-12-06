@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.30.6] - 2026-12-07
+
+### Changed
+- **Frosted 5xl Edit Employee Slideover & Clean Wizard (`EmployeesTable.php`, `EmployeeProfilePage.php`, `EmployeeForm.php`, `theme.css`)**:
+  - Converted `EditAction` to a frosted `5xl` slideover matching the View and Contract modals.
+  - Replaced emoji step labels in `EmployeeForm` with clean Heroicon steps (`Personal`, `Employment`, `ID & Payroll`).
+  - Styled `.fi-fo-wizard`, `.fi-fo-wizard-header`, and `.fi-section` inside `.fi-modal-window` with translucent frosted glass and hairline borders.
+
 ## [2.30.5] - 2026-12-07
 
 ### Changed

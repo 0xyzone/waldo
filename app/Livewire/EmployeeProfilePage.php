@@ -74,7 +74,8 @@ class EmployeeProfilePage extends Component implements HasActions, HasSchemas
             ->label('Edit Profile')
             ->icon('heroicon-o-pencil-square')
             ->color('primary')
-            ->modalWidth('7xl')
+            ->slideOver()
+            ->modalWidth('5xl')
             ->record(fn (): Employee => $this->employee)
             ->schema(fn (Schema $schema): Schema => EmployeeForm::configure($schema))
             ->after(fn () => $this->refreshEmployeeRelations());
