@@ -12,6 +12,7 @@ function initWelcomeScene() {
     }
 
     const isLocal = canvas.dataset.env === 'local';
+    const isLoginMode = canvas.dataset.mode === 'login';
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let renderer;
@@ -26,7 +27,7 @@ function initWelcomeScene() {
         return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.setClearColor(0x000000, 0);
@@ -88,7 +89,7 @@ function initWelcomeScene() {
     }
 
     // Generate closed rounded-tip curved capsule 2D perimeter matching SVG quadratic strokes
-    function buildRibbonOutline(p0Svg, cSvg, p1Svg, halfWidth = RIBBON_HALF_W, curveSteps = 38, capSteps = 18) {
+    function buildRibbonOutline(p0Svg, cSvg, p1Svg, halfWidth = RIBBON_HALF_W, curveSteps = 26, capSteps = 12) {
         const curve = new THREE.QuadraticBezierCurve(
             toWorld2D(p0Svg[0], p0Svg[1]),
             toWorld2D(cSvg[0], cSvg[1]),
@@ -202,7 +203,7 @@ function initWelcomeScene() {
         const geo = new THREE.ExtrudeGeometry(shape, {
             depth: DEPTH,
             steps: 1,
-            curveSegments: 24,
+            curveSegments: 16,
             bevelEnabled: false,
         });
         geo.translate(0, 0, -DEPTH * 0.5);
@@ -269,7 +270,7 @@ function initWelcomeScene() {
 
     disposables.push(ribbonMaterial, perimeterMat, auraGeo, auraMat);
 
-    const layoutState = { baseX: 2.08, baseScale: 0.98 };
+    const layoutState = { baseX: isLoginMode ? 0 : 2.08, baseScale: isLoginMode ? 0.86 : 0.98, maxScroll: 1 };
 
     function syncLayoutScale() {
         const w = container.clientWidth || window.innerWidth;
@@ -277,12 +278,18 @@ function initWelcomeScene() {
         renderer.setSize(w, h, false);
         camera.aspect = w / Math.max(h, 1);
 
-        if (w >= 1024) {
+        if (isLoginMode) {
+            layoutState.baseX = 0;
+            layoutState.baseScale = w < 640 ? 0.68 : 0.86;
+            layoutState.maxScroll = 1;
+        } else if (w >= 1024) {
             layoutState.baseX = 2.08;
             layoutState.baseScale = 0.98;
+            layoutState.maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
         } else {
             layoutState.baseX = 0;
             layoutState.baseScale = 0.72;
+            layoutState.maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
         }
 
         brandGroup.position.x = layoutState.baseX;
@@ -309,15 +316,18 @@ function initWelcomeScene() {
     });
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-    // Smooth pointer parallax + bidirectional scroll state
+    // Smooth pointer parallax + cached-layout scroll state (zero DOM reflow on scroll)
     const pointerTarget = { x: 0, y: 0 };
     const pointerCurrent = { x: 0, y: 0 };
     let scrollTarget = 0;
     let scrollCurrent = 0;
 
     const readScrollProgress = () => {
-        const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-        scrollTarget = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1);
+        if (isLoginMode) {
+            scrollTarget = 0;
+            return;
+        }
+        scrollTarget = THREE.MathUtils.clamp(window.scrollY / layoutState.maxScroll, 0, 1);
     };
     readScrollProgress();
 

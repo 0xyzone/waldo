@@ -55,6 +55,12 @@ class KamkajPanelProvider extends PanelProvider
                 fn () => view('filament.pwa-scripts')
             )
             ->renderHook(
+                PanelsRenderHook::HEAD_START,
+                fn (): string => request()->routeIs('filament.kamkaj.auth.*')
+                    ? '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100;200;300;400;500&display=swap" rel="stylesheet">'
+                    : ''
+            )
+            ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn () => new HtmlString('<script>
                     (function() {

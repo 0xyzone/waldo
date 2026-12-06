@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kamkaj-pwa-v1.3.2';
+const CACHE_NAME = 'kamkaj-pwa-v1.4.0';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [

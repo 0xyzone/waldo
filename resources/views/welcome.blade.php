@@ -185,17 +185,17 @@
         }
 
         .wk-bento-card {
-            background: var(--wk-surface);
+            background: color-mix(in srgb, var(--wk-surface-solid) 94%, var(--wk-surface-2));
             border: 1px solid var(--wk-hairline);
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
-            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
             will-change: transform, opacity;
+            contain: layout style;
         }
 
         .wk-bento-card:hover {
             border-color: color-mix(in srgb, var(--wk-accent) 45%, var(--wk-hairline));
-            box-shadow: 0 28px 80px -24px var(--wk-accent-glow);
+            box-shadow: 0 24px 60px -22px var(--wk-accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         }
 
         .wk-pillar-row {
@@ -208,11 +208,11 @@
         }
 
         .wk-stage-panel {
-            background: var(--wk-surface);
+            background: color-mix(in srgb, var(--wk-surface-solid) 94%, var(--wk-surface-2));
             border: 1px solid var(--wk-hairline);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            box-shadow: 0 32px 90px -24px rgba(0, 0, 0, 0.35), 0 0 80px -30px var(--wk-accent-glow);
+            box-shadow: 0 28px 72px -22px rgba(0, 0, 0, 0.35), 0 0 64px -30px var(--wk-accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            will-change: transform, opacity;
+            contain: layout style;
         }
 
         .wk-pipe-step {
@@ -1000,7 +1000,7 @@
             activatePillar(0);
             startCycle();
 
-            // Bidirectional Scroll-Scrubbed Choreography Engine (responds smoothly going UP and DOWN)
+            // Bidirectional Scroll-Scrubbed Choreography Engine (Zero-Reflow Cached Geometry + Sleep-on-Idle)
             if (!reducedMotion) {
                 const scrollBar = document.getElementById('wk-scroll-bar');
                 const canvasShell = document.getElementById('waldo-3d-shell');
@@ -1009,24 +1009,67 @@
                 const heroSub = document.querySelector('[data-hero-sub]');
                 const heroActions = document.querySelector('[data-hero-actions]');
 
-                const parallaxYItems = Array.from(document.querySelectorAll('[data-parallax-y]'));
-                const parallaxXItems = Array.from(document.querySelectorAll('[data-parallax-x]'));
-                const scrollItems = Array.from(document.querySelectorAll('[data-scroll-item]'));
-                const marqueeRows = Array.from(document.querySelectorAll('[data-marquee-row]'));
-                const wingSlides = Array.from(document.querySelectorAll('[data-slide-wing]')).map((el) => ({
+                const getStaticDocTop = (el) => {
+                    let top = 0;
+                    let node = el;
+                    while (node) {
+                        top += node.offsetTop || 0;
+                        node = node.offsetParent;
+                    }
+                    return top;
+                };
+
+                const parallaxYItems = Array.from(document.querySelectorAll('[data-parallax-y]'))
+                    .filter((el) => !el.hasAttribute('data-scroll-item'))
+                    .map((el) => ({ el, factor: parseFloat(el.dataset.parallaxY || '0'), docTop: 0, height: 100 }));
+
+                const parallaxXItems = Array.from(document.querySelectorAll('[data-parallax-x]'))
+                    .filter((el) => !el.hasAttribute('data-scroll-item'))
+                    .map((el) => ({ el, factor: parseFloat(el.dataset.parallaxX || '0'), docTop: 0, height: 100 }));
+
+                const scrollItems = Array.from(document.querySelectorAll('[data-scroll-item]')).map((el) => ({
                     el,
-                    dir: el.dataset.slideWing === 'left' ? -1 : 1,
-                    dist: parseFloat(el.dataset.slideDist || '92'),
-                    curX: el.dataset.slideWing === 'left' ? -92 : 92,
-                    curY: 22,
-                    curOp: 0.2,
-                    curScale: 0.94,
-                    curRot: el.dataset.slideWing === 'left' ? -1.4 : 1.4,
+                    py: parseFloat(el.dataset.parallaxY || '0'),
+                    px: parseFloat(el.dataset.parallaxX || '0'),
+                    docTop: 0,
+                    height: 100,
                 }));
 
+                const marqueeRows = Array.from(document.querySelectorAll('[data-marquee-row]')).map((el) => ({
+                    el,
+                    speed: parseFloat(el.dataset.speed || '0'),
+                    unitW: 1000,
+                }));
+
+                const wingSlides = Array.from(document.querySelectorAll('[data-slide-wing]')).map((el) => {
+                    const stickyParent = el.parentElement && getComputedStyle(el.parentElement).position === 'sticky'
+                        ? el.parentElement
+                        : null;
+                    const trackEl = stickyParent ? stickyParent.parentElement : null;
+                    return {
+                        el,
+                        trackEl,
+                        dir: el.dataset.slideWing === 'left' ? -1 : 1,
+                        dist: parseFloat(el.dataset.slideDist || '92'),
+                        docTop: 0,
+                        height: 100,
+                        trackTop: 0,
+                        trackHeight: 600,
+                        stickyTopOffset: 112,
+                        curX: 0,
+                        curY: 0,
+                        curOp: 1,
+                        curScale: 1,
+                    };
+                });
+
                 const pipeSection = document.getElementById('pipeline');
+                const pipeState = { docTop: 0, height: 600, lastStage: -1 };
                 const pipeSteps = Array.from(document.querySelectorAll('[data-pipe-step]'));
-                const pipeNodes = Array.from(document.querySelectorAll('[data-pipe-node]'));
+                const pipeNodes = Array.from(document.querySelectorAll('[data-pipe-node]')).map((nodeEl) => ({
+                    dot: nodeEl.querySelector('[data-pipe-dot]'),
+                    lit: false,
+                }));
                 const pipePath = document.getElementById('wk-pipe-path');
                 const pipeBar = document.getElementById('wk-pipe-bar');
                 const pipeReadout = document.getElementById('wk-pipe-readout');
@@ -1037,29 +1080,91 @@
                     pipePath.style.strokeDashoffset = String(pipeLen);
                 }
 
+                let vh = Math.max(window.innerHeight, 1);
+                let vw = window.innerWidth;
+                let maxDocScroll = 1;
+
+                function measureLayout() {
+                    vh = Math.max(window.innerHeight, 1);
+                    vw = window.innerWidth;
+                    maxDocScroll = Math.max(document.documentElement.scrollHeight - vh, 1);
+
+                    wingSlides.forEach((item) => {
+                        item.docTop = getStaticDocTop(item.el);
+                        item.height = item.el.offsetHeight || 120;
+                        if (item.trackEl) {
+                            item.trackTop = getStaticDocTop(item.trackEl);
+                            item.trackHeight = item.trackEl.offsetHeight || item.height;
+                        }
+                    });
+                    scrollItems.forEach((item) => {
+                        item.docTop = getStaticDocTop(item.el);
+                        item.height = item.el.offsetHeight || 120;
+                    });
+                    parallaxYItems.forEach((item) => {
+                        item.docTop = getStaticDocTop(item.el);
+                        item.height = item.el.offsetHeight || 120;
+                    });
+                    parallaxXItems.forEach((item) => {
+                        item.docTop = getStaticDocTop(item.el);
+                        item.height = item.el.offsetHeight || 120;
+                    });
+                    marqueeRows.forEach((row) => {
+                        row.unitW = Math.max(row.el.scrollWidth / 3, 600);
+                    });
+                    if (pipeSection) {
+                        pipeState.docTop = getStaticDocTop(pipeSection);
+                        pipeState.height = pipeSection.offsetHeight || 600;
+                    }
+                }
+
+                measureLayout();
+
+                let resizeTimer = null;
+                const ro = new ResizeObserver(() => {
+                    clearTimeout(resizeTimer);
+                    resizeTimer = setTimeout(() => {
+                        measureLayout();
+                        wakeLoop();
+                    }, 80);
+                });
+                ro.observe(document.body);
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(() => {
+                        measureLayout();
+                        wakeLoop();
+                    });
+                }
+
                 let targetY = window.scrollY;
                 let smoothY = targetY;
+                let rafId = null;
 
-                const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+                const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
 
-                const onScroll = () => {
+                function wakeLoop() {
+                    if (rafId === null) {
+                        rafId = requestAnimationFrame(tickMotion);
+                    }
+                }
+
+                window.addEventListener('scroll', () => {
                     targetY = window.scrollY;
-                };
-                window.addEventListener('scroll', onScroll, { passive: true });
+                    wakeLoop();
+                }, { passive: true });
 
                 function tickMotion() {
-                    smoothY += (targetY - smoothY) * 0.12;
+                    rafId = null;
+                    const dyScroll = targetY - smoothY;
+                    smoothY += Math.abs(dyScroll) < 0.15 ? dyScroll : dyScroll * 0.26;
+                    let needsMore = Math.abs(targetY - smoothY) > 0.08;
 
-                    const vh = Math.max(window.innerHeight, 1);
-                    const maxDocScroll = Math.max(document.documentElement.scrollHeight - vh, 1);
                     const docRatio = clamp(smoothY / maxDocScroll, 0, 1);
 
-                    // Top hairline scrub
                     if (scrollBar) {
                         scrollBar.style.transform = `scaleX(${docRatio.toFixed(4)})`;
                     }
 
-                    // Smooth WebGL shell backdrop attenuation (bright at top, calm beneath cards, lifting near exit)
                     if (canvasShell) {
                         const heroExit = clamp(smoothY / (vh * 0.85), 0, 1);
                         const exitBoost = clamp((docRatio - 0.8) / 0.2, 0, 1) * 0.25;
@@ -1067,88 +1172,92 @@
                         canvasShell.style.opacity = shellOpacity.toFixed(3);
                     }
 
-                    // Hero split choreography
                     const heroDrift = clamp(smoothY / vh, 0, 1.4);
-                    if (heroLine1) heroLine1.style.transform = `translate3d(${(-heroDrift * 38).toFixed(2)}px, ${(-heroDrift * 28).toFixed(2)}px, 0)`;
-                    if (heroLine2) heroLine2.style.transform = `translate3d(${(heroDrift * 32).toFixed(2)}px, ${(-heroDrift * 16).toFixed(2)}px, 0)`;
-                    if (heroSub) heroSub.style.transform = `translate3d(0, ${(-heroDrift * 20).toFixed(2)}px, 0)`;
-                    if (heroActions) heroActions.style.transform = `translate3d(0, ${(-heroDrift * 12).toFixed(2)}px, 0)`;
+                    if (heroLine1) heroLine1.style.transform = `translate3d(${(-heroDrift * 36).toFixed(2)}px, ${(-heroDrift * 26).toFixed(2)}px, 0)`;
+                    if (heroLine2) heroLine2.style.transform = `translate3d(${(heroDrift * 30).toFixed(2)}px, ${(-heroDrift * 14).toFixed(2)}px, 0)`;
+                    if (heroSub) heroSub.style.transform = `translate3d(0, ${(-heroDrift * 18).toFixed(2)}px, 0)`;
+                    if (heroActions) heroActions.style.transform = `translate3d(0, ${(-heroDrift * 10).toFixed(2)}px, 0)`;
 
-                    // Bidirectional opposing typographic marquee driven cleanly by scroll position
-                    marqueeRows.forEach((row) => {
-                        const speed = parseFloat(row.dataset.speed || '0');
-                        const unitW = Math.max(row.scrollWidth / 3, 600);
-                        let shift = (smoothY * speed) % unitW;
-                        if (shift > 0) shift -= unitW;
-                        row.style.transform = `translate3d(${shift.toFixed(2)}px, 0, 0)`;
-                    });
+                    for (let i = 0; i < marqueeRows.length; i++) {
+                        const row = marqueeRows[i];
+                        let shift = (smoothY * row.speed) % row.unitW;
+                        if (shift > 0) shift -= row.unitW;
+                        row.el.style.transform = `translate3d(${shift.toFixed(2)}px, 0, 0)`;
+                    }
 
-                    // Opposing Lateral Wing-Slides (smoothly slides IN from left/right on entry, rests clean at 0, slides OUT at exit, & reverses seamlessly scrolling UP)
-                    const slideWidthFactor = window.innerWidth < 640 ? 0.52 : 1;
-                    wingSlides.forEach((item) => {
-                        const rect = item.el.getBoundingClientRect();
-                        const enterRaw = clamp((vh * 1.04 - rect.top) / (vh * 0.38), 0, 1);
-                        const enterEase = 1 - Math.pow(1 - enterRaw, 3);
+                    // Pure arithmetic wing slides (ZERO DOM layout reads -> ZERO forced reflow)
+                    const slideWidthFactor = vw < 640 ? 0.5 : 1;
+                    for (let i = 0; i < wingSlides.length; i++) {
+                        const item = wingSlides[i];
+                        let top = item.docTop - smoothY;
+                        if (item.trackEl && vw >= 1024) {
+                            const maxStickyTop = (item.trackTop + item.trackHeight - item.height) - smoothY;
+                            const minStickyTop = item.trackTop - smoothY;
+                            top = clamp(item.stickyTopOffset, minStickyTop, maxStickyTop);
+                        }
+                        const bottom = top + item.height;
 
-                        const exitRaw = clamp((vh * 0.22 - rect.bottom) / (vh * 0.34), 0, 1);
-                        const exitEase = Math.pow(exitRaw, 2.2);
+                        const enterRaw = clamp((vh * 1.04 - top) / (vh * 0.36), 0, 1);
+                        const tInv = 1 - enterRaw;
+                        const enterEase = 1 - tInv * tInv * tInv;
+
+                        const exitRaw = clamp((vh * 0.2 - bottom) / (vh * 0.32), 0, 1);
+                        const exitEase = exitRaw * exitRaw;
 
                         const wingWeight = clamp((1 - enterEase) + exitEase, 0, 1);
-                        const targetX = item.dir * item.dist * slideWidthFactor * wingWeight;
-                        const targetY = (1 - enterEase) * 24 - exitEase * 22;
-                        const targetScale = 1 - wingWeight * 0.055;
-                        const targetOp = clamp(1 - wingWeight * 0.88, 0.12, 1);
-                        const targetRot = item.dir * 1.35 * wingWeight;
+                        const tX = item.dir * item.dist * slideWidthFactor * wingWeight;
+                        const tY = (1 - enterEase) * 22 - exitEase * 20;
+                        const tScale = 1 - wingWeight * 0.05;
+                        const tOp = clamp(1 - wingWeight * 0.88, 0.12, 1);
 
-                        item.curX += (targetX - item.curX) * 0.16;
-                        item.curY += (targetY - item.curY) * 0.16;
-                        item.curScale += (targetScale - item.curScale) * 0.16;
-                        item.curOp += (targetOp - item.curOp) * 0.16;
-                        item.curRot += (targetRot - item.curRot) * 0.16;
+                        if (
+                            Math.abs(tX - item.curX) > 0.06 ||
+                            Math.abs(tY - item.curY) > 0.06 ||
+                            Math.abs(tOp - item.curOp) > 0.002
+                        ) {
+                            item.curX += (tX - item.curX) * 0.24;
+                            item.curY += (tY - item.curY) * 0.24;
+                            item.curScale += (tScale - item.curScale) * 0.24;
+                            item.curOp += (tOp - item.curOp) * 0.24;
 
-                        item.el.style.opacity = item.curOp.toFixed(3);
-                        item.el.style.transform = `translate3d(${item.curX.toFixed(2)}px, ${item.curY.toFixed(2)}px, 0) scale(${item.curScale.toFixed(4)}) rotate(${item.curRot.toFixed(3)}deg)`;
-                    });
+                            item.el.style.opacity = item.curOp.toFixed(3);
+                            item.el.style.transform = `translate3d(${item.curX.toFixed(2)}px, ${item.curY.toFixed(2)}px, 0) scale(${item.curScale.toFixed(4)})`;
 
-                    // Bidirectional vertical parallax & scroll reveal progress for standalone typographic statements
+                            if (Math.abs(tX - item.curX) > 0.1 || Math.abs(tOp - item.curOp) > 0.003) {
+                                needsMore = true;
+                            }
+                        }
+                    }
+
                     const halfVh = vh * 0.5;
-                    scrollItems.forEach((el) => {
-                        const rect = el.getBoundingClientRect();
-                        const enter = clamp((vh * 1.05 - rect.top) / (vh * 0.5), 0, 1);
-                        const scale = 0.96 + enter * 0.04;
-                        const opacity = 0.22 + enter * 0.78;
-                        el.style.opacity = opacity.toFixed(3);
+                    for (let i = 0; i < scrollItems.length; i++) {
+                        const item = scrollItems[i];
+                        const top = item.docTop - smoothY;
+                        const enter = clamp((vh * 1.05 - top) / (vh * 0.45), 0, 1);
+                        const centerRatio = clamp(((top + item.height * 0.5) - halfVh) / vh, -1.2, 1.2);
+                        item.el.style.opacity = (0.22 + enter * 0.78).toFixed(3);
+                        item.el.style.transform = `translate3d(${(centerRatio * item.px).toFixed(2)}px, ${(centerRatio * item.py).toFixed(2)}px, 0) scale(${(0.96 + enter * 0.04).toFixed(4)})`;
+                    }
 
-                        const py = parseFloat(el.dataset.parallaxY || '0');
-                        const px = parseFloat(el.dataset.parallaxX || '0');
-                        const centerRatio = clamp(((rect.top + rect.height * 0.5) - halfVh) / vh, -1.2, 1.2);
-                        const dy = centerRatio * py;
-                        const dx = centerRatio * px;
-                        el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-                    });
+                    for (let i = 0; i < parallaxYItems.length; i++) {
+                        const item = parallaxYItems[i];
+                        const top = item.docTop - smoothY;
+                        const centerRatio = clamp(((top + item.height * 0.5) - halfVh) / vh, -1.2, 1.2);
+                        item.el.style.transform = `translate3d(0, ${(centerRatio * item.factor).toFixed(2)}px, 0)`;
+                    }
 
-                    parallaxYItems.forEach((el) => {
-                        if (el.hasAttribute('data-scroll-item')) return;
-                        const py = parseFloat(el.dataset.parallaxY || '0');
-                        const rect = el.getBoundingClientRect();
-                        const centerRatio = clamp(((rect.top + rect.height * 0.5) - halfVh) / vh, -1.2, 1.2);
-                        el.style.transform = `translate3d(0, ${(centerRatio * py).toFixed(2)}px, 0)`;
-                    });
+                    for (let i = 0; i < parallaxXItems.length; i++) {
+                        const item = parallaxXItems[i];
+                        const top = item.docTop - smoothY;
+                        const centerRatio = clamp(((top + item.height * 0.5) - halfVh) / vh, -1.2, 1.2);
+                        item.el.style.transform = `translate3d(${(centerRatio * item.factor).toFixed(2)}px, 0, 0)`;
+                    }
 
-                    parallaxXItems.forEach((el) => {
-                        if (el.hasAttribute('data-scroll-item')) return;
-                        const px = parseFloat(el.dataset.parallaxX || '0');
-                        const rect = el.getBoundingClientRect();
-                        const centerRatio = clamp(((rect.top + rect.height * 0.5) - halfVh) / vh, -1.2, 1.2);
-                        el.style.transform = `translate3d(${(centerRatio * px).toFixed(2)}px, 0, 0)`;
-                    });
-
-                    // Bidirectional Scroll Pipeline scrubbed curve + stage indicator
                     if (pipeSection) {
-                        const rect = pipeSection.getBoundingClientRect();
+                        const top = pipeState.docTop - smoothY;
                         const start = vh * 0.68;
-                        const span = Math.max(rect.height - vh * 0.25, vh * 0.65);
-                        const progress = clamp((start - rect.top) / span, 0, 1);
+                        const span = Math.max(pipeState.height - vh * 0.25, vh * 0.65);
+                        const progress = clamp((start - top) / span, 0, 1);
 
                         if (pipePath && pipeLen > 0) {
                             pipePath.style.strokeDashoffset = (pipeLen * (1 - progress)).toFixed(2);
@@ -1161,29 +1270,35 @@
                         }
 
                         const activeStage = Math.min(pipeSteps.length - 1, Math.floor(progress * pipeSteps.length * 0.999));
-                        if (pipeReadout) {
-                            pipeReadout.textContent = `Stage 0${activeStage + 1} / 0${pipeSteps.length}`;
+                        if (activeStage !== pipeState.lastStage) {
+                            pipeState.lastStage = activeStage;
+                            if (pipeReadout) {
+                                pipeReadout.textContent = `Stage 0${activeStage + 1} / 0${pipeSteps.length}`;
+                            }
+                            for (let s = 0; s < pipeSteps.length; s++) {
+                                pipeSteps[s].dataset.active = (s === activeStage || progress > s / pipeSteps.length) ? 'true' : 'false';
+                            }
                         }
 
-                        pipeSteps.forEach((stepEl, idx) => {
-                            const isStageActive = idx === activeStage || progress > idx / pipeSteps.length;
-                            stepEl.dataset.active = isStageActive ? 'true' : 'false';
-                        });
-
-                        pipeNodes.forEach((nodeEl, idx) => {
-                            const threshold = idx / Math.max(pipeNodes.length - 1, 1);
-                            const lit = progress >= threshold - 0.04;
-                            const dot = nodeEl.querySelector('[data-pipe-dot]');
-                            if (dot) {
-                                dot.setAttribute('opacity', lit ? '1' : '0.3');
+                        const nodeLen = pipeNodes.length;
+                        for (let n = 0; n < nodeLen; n++) {
+                            const lit = progress >= n / Math.max(nodeLen - 1, 1) - 0.04;
+                            const node = pipeNodes[n];
+                            if (node.dot && node.lit !== lit) {
+                                node.lit = lit;
+                                node.dot.setAttribute('opacity', lit ? '1' : '0.3');
                             }
-                        });
+                        }
                     }
 
-                    requestAnimationFrame(tickMotion);
+                    if (needsMore) {
+                        wakeLoop();
+                    }
                 }
 
-                requestAnimationFrame(tickMotion);
+                // Initialize starting card states immediately without flicker
+                measureLayout();
+                wakeLoop();
             }
         })();
     </script>

@@ -10,19 +10,58 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Schemas\Components\Component;
+use Filament\Support\Enums\Width;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Support\Htmlable;
 use SensitiveParameter;
 
 class Login extends BaseLogin
 {
+    protected string $view = 'filament.pages.auth.login';
+
+    public function getMaxWidth(): Width|string|null
+    {
+        return Width::FiveExtraLarge;
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        if (filled($this->userUndertakingMultiFactorAuthentication)) {
+            return parent::getHeading();
+        }
+
+        return 'Sign in';
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        if (filled($this->userUndertakingMultiFactorAuthentication)) {
+            return parent::getSubheading();
+        }
+
+        return 'Access your Kamkaj workspace.';
+    }
+
     protected function getEmailFormComponent(): Component
     {
         return TextInput::make('email')
             ->label('Username, Email, or Phone')
+            ->placeholder('Email, username, or phone')
             ->required()
             ->autocomplete()
             ->autofocus();
+    }
+
+    protected function getPasswordFormComponent(): Component
+    {
+        $component = parent::getPasswordFormComponent();
+
+        if ($component instanceof TextInput) {
+            $component->placeholder('Enter your password');
+        }
+
+        return $component;
     }
 
     /**

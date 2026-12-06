@@ -12,8 +12,8 @@
     "minimal-ui"
   ],
   "orientation": "any",
-  "background_color": "#0f172a",
-  "theme_color": "#d97706",
+  "background_color": "#06070a",
+  "theme_color": "#06070a",
   "lang": "en",
   "dir": "ltr",
   "prefer_related_applications": false,

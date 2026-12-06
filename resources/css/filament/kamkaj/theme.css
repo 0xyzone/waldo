@@ -1671,3 +1671,292 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     letter-spacing: -0.005em;
 }
 
+/* ============================================================================
+ * Asymmetric Spatial Split Login (/kamkaj/login)
+ * ============================================================================ */
+.fi-simple-main:has(.wk-login-shell) {
+    max-width: 72rem !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 1.25rem !important;
+    margin-block: 1.5rem !important;
+}
+
+.wk-login-shell {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    width: 100%;
+    align-items: stretch;
+}
+
+@media (min-width: 1024px) {
+    .wk-login-shell {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 1.75rem;
+    }
+}
+
+.wk-login-showcase {
+    display: none;
+    position: relative;
+    overflow: hidden;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 560px;
+    padding: 2.25rem 2.5rem;
+    border-radius: 1.75rem;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(241, 245, 249, 0.86));
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 28px 70px -24px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+:is(.dark, :root.dark) .wk-login-showcase {
+    background: linear-gradient(155deg, rgba(12, 16, 26, 0.92), rgba(7, 9, 14, 0.96));
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow: 0 36px 90px -24px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+@media (min-width: 1024px) {
+    .wk-login-showcase {
+        display: flex;
+    }
+}
+
+.wk-login-canvas-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.72;
+}
+
+.wk-login-showcase-top,
+.wk-login-showcase-hero,
+.wk-login-showcase-foot {
+    position: relative;
+    z-index: 2;
+}
+
+.wk-login-showcase-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.wk-login-env-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: rgba(15, 23, 42, 0.05);
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    color: #334155;
+}
+
+:is(.dark, :root.dark) .wk-login-env-badge {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+}
+
+.wk-login-env-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: #f97316;
+    box-shadow: 0 0 8px rgba(249, 115, 22, 0.75);
+}
+
+.wk-login-home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.38rem 0.85rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-decoration: none;
+    color: #334155;
+    background: rgba(15, 23, 42, 0.05);
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.wk-login-home-link:hover {
+    transform: translateY(-1px);
+    border-color: rgba(249, 115, 22, 0.45);
+    color: #090d16;
+}
+
+:is(.dark, :root.dark) .wk-login-home-link {
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+:is(.dark, :root.dark) .wk-login-home-link:hover {
+    color: #ffffff;
+    border-color: rgba(249, 115, 22, 0.5);
+}
+
+.wk-login-showcase-hero {
+    margin-block: auto;
+    padding: 1.5rem 0;
+    pointer-events: none;
+}
+
+.wk-login-display {
+    font-family: 'Outfit', var(--font-sans, system-ui), sans-serif;
+    font-weight: 100;
+    font-size: clamp(3.1rem, 5.2vw, 4.75rem);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    color: #090d16;
+    text-shadow: 0 4px 24px rgba(255, 255, 255, 0.6);
+}
+
+:is(.dark, :root.dark) .wk-login-display {
+    color: #f8fafc;
+    text-shadow: 0 12px 36px rgba(6, 7, 10, 0.78);
+}
+
+.wk-login-display-accent {
+    color: #ea580c;
+}
+
+:is(.dark, :root.dark) .wk-login-display-accent {
+    color: #fb923c;
+}
+
+.wk-login-showcase[data-env="local"] .wk-login-display-accent {
+    color: #0284c7;
+}
+
+:is(.dark, :root.dark) .wk-login-showcase[data-env="local"] .wk-login-display-accent {
+    color: #38bdf8;
+}
+
+.wk-login-showcase[data-env="local"] .wk-login-env-dot {
+    background: #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.78);
+}
+
+.wk-login-showcase[data-env="local"] .wk-login-sep {
+    background: rgba(56, 189, 248, 0.7);
+}
+
+.wk-login-tagline {
+    margin-top: 1.15rem;
+    font-size: 0.96rem;
+    font-weight: 300;
+    color: #475569;
+    letter-spacing: -0.01em;
+}
+
+:is(.dark, :root.dark) .wk-login-tagline {
+    color: #94a3b8;
+}
+
+.wk-login-showcase-foot {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+:is(.dark, :root.dark) .wk-login-showcase-foot {
+    color: #94a3b8;
+}
+
+.wk-login-sep {
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgba(249, 115, 22, 0.65);
+}
+
+.wk-login-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 2.5rem 1.75rem;
+    border-radius: 1.75rem;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 28px 70px -22px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+@media (min-width: 640px) {
+    .wk-login-card {
+        padding: 3rem 2.5rem;
+    }
+}
+
+:is(.dark, :root.dark) .wk-login-card {
+    background: rgba(13, 16, 24, 0.84);
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow:
+        0 34px 88px -22px rgba(0, 0, 0, 0.82),
+        0 0 0 1px rgba(249, 115, 22, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.wk-login-form-body {
+    margin-top: 1.5rem;
+}
+
+.wk-login-card .fi-simple-header-heading {
+    font-family: 'Outfit', var(--font-sans, system-ui), sans-serif;
+    font-weight: 200 !important;
+    font-size: 1.85rem !important;
+    letter-spacing: -0.03em !important;
+}
+
+.wk-login-card .fi-input-wrp {
+    border-radius: 0.85rem !important;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.wk-login-card form .fi-btn {
+    border-radius: 0.85rem !important;
+    min-height: 2.85rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    box-shadow: 0 12px 28px -10px rgba(249, 115, 22, 0.45);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.wk-login-card form .fi-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 16px 34px -10px rgba(249, 115, 22, 0.58);
+}
+
+.wk-login-mobile-foot {
+    margin-top: 1.5rem;
+    display: flex;
+    justify-content: center;
+}
+
+@media (min-width: 1024px) {
+    .wk-login-mobile-foot {
+        display: none;
+    }
+}
+
+

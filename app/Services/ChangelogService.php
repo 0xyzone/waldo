@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.26.2';
+    public const CURRENT_VERSION = '2.27.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.27.0',
+                'date' => '2026-12-06',
+                'title' => 'Asymmetric Spatial Split Login, Obsidian PWA Icons & Splash, and 120Hz Motion Engine',
+                'type' => 'minor',
+                'badge' => 'Design',
+                'badge_color' => 'primary',
+                'description' => 'Upgraded the Kamkaj Login page to an asymmetric spatial split showcase powered by our 3D curved glass-ribbon W emblem, replaced the legacy white-box PWA icons and startup splash screens with bespoke #06070a obsidian brand assets and a cold-launch standalone splash animation, and eliminated scroll-frame compositor & reflow bottlenecks for 120Hz butter-smooth motion.',
+                'highlights' => [
+                    '120Hz Zero-Reflow Motion Optimization (`welcome.blade.php`, `welcome-3d.js`): Removed live per-card `backdrop-filter: blur(...)` composite thrashing over the WebGL canvas, cached static `offsetTop`/`offsetHeight`/`scrollWidth` geometry to eliminate every `getBoundingClientRect()` & `scrollHeight` forced synchronous reflow during scrolling, added sleep-on-idle `rAF` scheduling with `0.24` snappy lerp tracking, and capped WebGL pixel ratio at `1.5x`.',
+                    'Asymmetric Spatial Split Login (`app/Filament/Pages/Auth/Login.php`, `resources/views/filament/pages/auth/login.blade.php`, `theme.css`): Built a two-column split architectural login screen pairing a live curved glass-ribbon 3D `W` showcase stage and ultra-thin `Outfit` `Waldo Kamkaj.` typography on the left with a frosted auth panel preserving `<x-animated-logo :auth-version="true" />`, MFA, password reveal, rate limits, and clean mobile collapse.',
+                    'Obsidian PWA Icons & Branded Cold-Launch Splash (`public/pwa-icons/*`, `public/manifest.webmanifest`, `public/sw.js`, `pwa-scripts.blade.php`, `favicon.blade.php`): Replaced all white-box app icons with bespoke `#06070a` obsidian radial icons matching `logo.png` (standard, maskable, Apple touch, and favicons), added iOS obsidian grid startup splash PNGs (`apple-touch-startup-image`), bumped service worker cache (`kamkaj-pwa-v1.4.0`), and added an animated cold-launch splash screen for standalone installed launches.',
+                ],
+            ],
             [
                 'version' => '2.26.2',
                 'date' => '2026-12-06',

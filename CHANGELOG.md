@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.27.0] - 2026-12-06
+
+### Added & Changed
+- **120Hz Butter-Smooth Homepage Motion (`welcome.blade.php`, `resources/js/welcome-3d.js`)**:
+  - Removed live per-card `backdrop-filter` blur over the WebGL `<canvas>`, cached static element layout coordinates (`offsetTop`/`offsetHeight`/`scrollWidth`) via debounced `ResizeObserver` so `tickMotion()` performs zero synchronous DOM reflows, added automatic sleep-on-idle `requestAnimationFrame` termination, capped Three.js `devicePixelRatio` at `1.5`, and supported `data-mode="login"` in the Three.js scene.
+- **Asymmetric Spatial Split Login Page (`app/Filament/Pages/Auth/Login.php`, `resources/views/filament/pages/auth/login.blade.php`, `theme.css`, `KamkajPanelProvider.php`)**:
+  - Upgraded `/kamkaj/login` to a two-column architectural split featuring the live 3D curved glass-ribbon W sculpture, monumental thin `Outfit` `Waldo Kamkaj.` showcase, environment badge, and homepage link on the left paired with a frosted auth form card preserving `<x-animated-logo :auth-version="true" />`, MFA, password reset, and clean mobile fallback.
+- **Obsidian PWA App Icons & Animated Standalone Splash (`public/pwa-icons/*`, `public/icons/*`, `public/manifest.webmanifest`, `public/sw.js`, `pwa-scripts.blade.php`, `favicon.blade.php`, `public/offline.html`)**:
+  - Generated crisp `#06070a` obsidian radial app icons (`512x512`, `192x192`, maskable safe-zone variants, `apple-touch-icon.png`, favicons) plus 5 iOS startup splash PNGs, updated `manifest.webmanifest` to `#06070a`, bumped service worker cache to `kamkaj-pwa-v1.4.0`, and added an animated cold-start splash overlay rendered cleanly on standalone PWA launches.
+
 ## [2.26.2] - 2026-12-06
 
 ### Added
