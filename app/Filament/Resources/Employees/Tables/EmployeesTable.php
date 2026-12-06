@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Employees\Tables;
 
 use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Filament\Resources\Employees\Actions\EmployeeActions;
-use App\Filament\Resources\Employees\EmployeeResource;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
@@ -46,6 +45,7 @@ class EmployeesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->recordAction(ViewAction::class)
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
                 'department',
                 'designation',
@@ -423,7 +423,7 @@ class EmployeesTable
             ->recordActions([
                 ViewAction::make()
                     ->slideOver()
-                    ->modalWidth('7xl')
+                    ->modalWidth('5xl')
                     ->modalHeading(fn (Model $record): string => $record->name)
                     ->modalDescription(fn (Model $record): string => $record->employee_code.' • '.($record->contact_number ?: 'No contact'))
                     ->extraModalActions(EmployeeActions::makeModalActions()),
@@ -431,8 +431,8 @@ class EmployeesTable
                     ->label('Page')
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->color('gray')
-                    ->tooltip('Open full Employee Profile page')
-                    ->url(fn (Employee $record): string => EmployeeResource::getUrl('view', ['record' => $record])),
+                    ->tooltip('Open independent Employee Profile page')
+                    ->url(fn (Employee $record): string => route('employees.profile', ['employee' => $record->employee_code])),
                 EditAction::make()->modalWidth('7xl'),
                 EmployeeActions::makeTableActionGroup(),
             ])

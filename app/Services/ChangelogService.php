@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.29.2';
+    public const CURRENT_VERSION = '2.30.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.30.0',
+                'date' => '2026-12-07',
+                'title' => 'Independent Three.js Employee Profile Page & Minimalistic Slideover Modal',
+                'type' => 'minor',
+                'badge' => 'Feature',
+                'badge_color' => 'info',
+                'description' => 'Separated the Employee slideover view from a dedicated standalone Three.js + Livewire profile page outside Filament so clicking a card or View opens a minimalistic slideover, while clicking Page opens the independent editorial page.',
+                'highlights' => [
+                    'Minimalistic Slideover (`employee-slideover-view.blade.php`, `EmployeesTable`, `EmployeeResource`): Removed Filament\'s `view` route and wired `recordAction(ViewAction::class)` so clicking any employee card or the `View` button opens a fast, minimalistic 5xl slideover with all employee info and actions.',
+                    'Independent Three.js Profile Page (`EmployeeProfilePage`, `/employees/{employee}/profile`, `welcome-3d.js`): Built a standalone page outside Filament featuring gigantic thin `Outfit` typography, ambient scroll/pointer-reactive Three.js particles & orbital rings, realtime theme sync, and full interactive Filament modals (`Edit`, `Contract Status`, `Onboard`, `Suspend`, `Terminate`, `Manager`).',
+                ],
+            ],
             [
                 'version' => '2.29.2',
                 'date' => '2026-12-07',

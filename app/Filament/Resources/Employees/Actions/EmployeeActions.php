@@ -205,7 +205,7 @@ class EmployeeActions
             ->label('Open Full Page')
             ->icon('heroicon-o-arrow-top-right-on-square')
             ->color('gray')
-            ->url(fn (Employee $record): string => EmployeeResource::getUrl('view', ['record' => $record]));
+            ->url(fn (Employee $record): string => route('employees.profile', ['employee' => $record->employee_code]));
     }
 
     /**

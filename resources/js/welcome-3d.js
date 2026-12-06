@@ -592,8 +592,174 @@ function initWelcomeScene() {
     });
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initWelcomeScene);
-} else {
+function initEmployeeProfileScene() {
+    const canvas = document.getElementById('employee-3d-canvas');
+    if (!canvas || canvas.dataset.initialized === '1') {
+        return;
+    }
+    canvas.dataset.initialized = '1';
+
+    const container = canvas.parentElement;
+    if (!container) {
+        return;
+    }
+
+    const isLocal = canvas.dataset.env === 'local';
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let renderer;
+    try {
+        renderer = new THREE.WebGLRenderer({
+            canvas,
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance',
+        });
+    } catch {
+        return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    const width = container.clientWidth || window.innerWidth;
+    const height = container.clientHeight || window.innerHeight;
+    const camera = new THREE.PerspectiveCamera(42, width / Math.max(height, 1), 0.1, 100);
+    camera.position.set(0, 0, 8.5);
+
+    const isDarkMode = () => document.documentElement.classList.contains('dark');
+    const accentHex = isLocal ? '#38bdf8' : '#f97316';
+    const secondaryHex = isLocal ? '#2563eb' : '#fb923c';
+
+    const disposables = [];
+    const group = new THREE.Group();
+    group.position.set(width < 768 ? 0.6 : 2.3, 0.25, 0);
+    scene.add(group);
+
+    // Ambient particle constellation
+    const count = 140;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 14;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * 9;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 6;
+    }
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particleMat = new THREE.PointsMaterial({
+        color: new THREE.Color(accentHex),
+        size: 0.045,
+        transparent: true,
+        opacity: isDarkMode() ? 0.55 : 0.35,
+        depthWrite: false,
+    });
+    const particles = new THREE.Points(particleGeo, particleMat);
+    scene.add(particles);
+    disposables.push(particleGeo, particleMat);
+
+    // Subtle orbital wireframe rings
+    const ringGeo1 = new THREE.TorusGeometry(2.35, 0.012, 12, 120);
+    const ringMat1 = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(accentHex),
+        transparent: true,
+        opacity: isDarkMode() ? 0.22 : 0.16,
+    });
+    const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
+    ring1.rotation.set(0.65, 0.35, 0.2);
+    group.add(ring1);
+    disposables.push(ringGeo1, ringMat1);
+
+    const ringGeo2 = new THREE.TorusGeometry(1.65, 0.01, 12, 96);
+    const ringMat2 = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(secondaryHex),
+        transparent: true,
+        opacity: isDarkMode() ? 0.16 : 0.12,
+    });
+    const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
+    ring2.rotation.set(-0.55, 0.75, -0.3);
+    group.add(ring2);
+    disposables.push(ringGeo2, ringMat2);
+
+    const pointerTarget = { x: 0, y: 0 };
+    const pointerCurrent = { x: 0, y: 0 };
+    let scrollY = window.scrollY || 0;
+
+    const onPointerMove = (e) => {
+        pointerTarget.x = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
+        pointerTarget.y = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
+    };
+    const onScroll = () => {
+        scrollY = window.scrollY || 0;
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    const themeObserver = new MutationObserver(() => {
+        const dark = isDarkMode();
+        particleMat.opacity = dark ? 0.55 : 0.35;
+        ringMat1.opacity = dark ? 0.22 : 0.16;
+        ringMat2.opacity = dark ? 0.16 : 0.12;
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    const resizeObserver = new ResizeObserver(() => {
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
+        camera.aspect = w / Math.max(h, 1);
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+        group.position.x = w < 768 ? 0.6 : 2.3;
+    });
+    resizeObserver.observe(container);
+    renderer.setSize(width, height, false);
+
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    if (prefersReducedMotion) {
+        renderer.render(scene, camera);
+    } else {
+        renderer.setAnimationLoop(() => {
+            if (document.hidden) {
+                return;
+            }
+            timer.update();
+            const t = timer.getElapsed();
+            pointerCurrent.x = THREE.MathUtils.lerp(pointerCurrent.x, pointerTarget.x, 0.05);
+            pointerCurrent.y = THREE.MathUtils.lerp(pointerCurrent.y, pointerTarget.y, 0.05);
+
+            group.rotation.y = t * 0.08 + pointerCurrent.x * 0.18;
+            group.rotation.x = pointerCurrent.y * 0.12 + Math.min(scrollY / 1200, 0.35);
+            ring1.rotation.z = t * 0.05;
+            ring2.rotation.z = -t * 0.07;
+            particles.rotation.y = t * 0.02 + pointerCurrent.x * 0.06;
+            particles.position.y = -Math.min(scrollY * 0.0012, 0.8);
+
+            renderer.render(scene, camera);
+        });
+    }
+
+    window.addEventListener('beforeunload', () => {
+        renderer.setAnimationLoop(null);
+        resizeObserver.disconnect();
+        themeObserver.disconnect();
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('scroll', onScroll);
+        timer.dispose();
+        disposables.forEach((d) => d.dispose?.());
+        renderer.dispose();
+    });
+}
+
+function bootThreeScenes() {
     initWelcomeScene();
+    initEmployeeProfileScene();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootThreeScenes);
+} else {
+    bootThreeScenes();
 }

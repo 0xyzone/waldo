@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.30.0] - 2026-12-07
+
+### Added
+- **Independent Three.js Employee Profile Page (`/employees/{employee}/profile`, `EmployeeProfilePage.php`, `employee-profile-page.blade.php`, `welcome-3d.js`)**:
+  - Built a standalone page outside the Filament panel layout following the homepage Obsidian/Porcelain design language with gigantic thin `Outfit` display typography, ambient pointer/scroll-reactive Three.js particles & orbital rings, realtime cross-tab theme sync, and full interactive Filament modals (`Edit Profile`, `Contract Status`, `Onboard`, `Suspend`, `Terminate`, `Mark/Remove Manager`).
+- **Minimalistic Slideover Modal (`employee-slideover-view.blade.php`, `EmployeesTable.php`, `EmployeeResource.php`)**:
+  - Removed Filament's `view` page route so clicking an employee card or the `View` button opens a minimalistic 5xl slideover modal with all employee details and actions, while the card `Page` button opens `/employees/{employee}/profile`.
+
 ## [2.29.2] - 2026-12-07
 
 ### Fixed

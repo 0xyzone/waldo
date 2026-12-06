@@ -54,7 +54,7 @@ class EmployeeResource extends Resource
     {
         return $schema
             ->components([
-                View::make('filament.resources.employees.components.employee-profile-view')
+                View::make('filament.resources.employees.components.employee-slideover-view')
                     ->columnSpanFull(),
                 ActionLogSection::make(),
             ]);
@@ -77,7 +77,7 @@ class EmployeeResource extends Resource
         return [
             'index' => ListEmployees::route('/'),
             // 'create' => CreateEmployee::route('/create'),
-            'view' => ViewEmployee::route('/{record}'),
+            // 'view' => ViewEmployee::route('/{record}'),
         ];
     }
 }
