@@ -265,11 +265,6 @@
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-2.5">
-                <div class="hidden sm:flex sm:items-center sm:gap-2">
-                    {{ $this->editAction }}
-                    {{ $this->contractStatusAction }}
-                </div>
-
                 <div class="relative" x-data="{ openMenu: false }">
                     <button
                         type="button"
@@ -289,8 +284,8 @@
                         class="absolute right-0 mt-2 flex w-56 flex-col gap-1.5 rounded-2xl border p-2.5 shadow-2xl backdrop-blur-xl"
                         style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-surface-solid) 94%, transparent);"
                     >
-                        <div class="sm:hidden" @click="openMenu = false">{{ $this->editAction }}</div>
-                        <div class="sm:hidden" @click="openMenu = false">{{ $this->contractStatusAction }}</div>
+                        <div @click="openMenu = false">{{ $this->editAction }}</div>
+                        <div @click="openMenu = false">{{ $this->contractStatusAction }}</div>
                         @if ($this->onboardAction->isVisible())
                             <div @click="openMenu = false">{{ $this->onboardAction }}</div>
                         @endif
@@ -329,8 +324,8 @@
     </header>
 
     <main id="top" class="relative z-10">
-        {{-- HERO: FULL-VIEWPORT 3D W + GIGANTIC THIN EMPLOYEE IDENTITY --}}
-        <section class="relative flex min-h-screen items-end pb-14 pt-28 sm:items-center sm:py-28">
+        {{-- HERO: 3D W + GIGANTIC THIN EMPLOYEE IDENTITY --}}
+        <section class="relative pb-10 pt-28 sm:pb-14 sm:pt-32">
             <div class="wk-hero-scrim pointer-events-none absolute inset-0 z-0"></div>
 
             <div class="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-12">
@@ -467,7 +462,7 @@
         </section>
 
         {{-- TELEMETRY & CORE BENTO GRID --}}
-        <section id="telemetry" class="relative py-16 sm:py-24">
+        <section id="telemetry" class="relative py-10 sm:py-14">
             <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
                 <div class="mb-10 flex flex-wrap items-end justify-between gap-4" data-scroll-item>
                     <div>
@@ -640,7 +635,7 @@
         </section>
 
         {{-- INTERACTIVE DOSSIER EXPLORER (MATCHING HOMEPAGE #ARCHITECTURE STAGE) --}}
-        <section id="dossier" class="relative py-16 sm:py-24">
+        <section id="dossier" class="relative py-10 sm:py-14 pb-20 sm:pb-24">
             <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
                 <div class="mb-10" data-scroll-item>
                     <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent);">02 / Interactive Dossier</p>
@@ -841,8 +836,9 @@
                 channel.addEventListener('message', () => setTimeout(syncIcons, 10));
             }
 
-            // Homepage-matched smooth scroll progress & card reveal motion
+            // Homepage-matched smooth scroll progress, 3D W dimming & card reveal motion
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const shell3d = document.getElementById('waldo-3d-shell');
             const scrollItems = Array.from(document.querySelectorAll('[data-scroll-item]')).map((el) => ({ el, current: 0 }));
 
             function tickMotion() {
@@ -850,6 +846,11 @@
                 const progress = Math.min(Math.max(window.scrollY / docH, 0), 1);
                 if (scrollLine) {
                     scrollLine.style.transform = `scaleX(${progress})`;
+                }
+
+                if (shell3d) {
+                    const heroFade = Math.min(Math.max(window.scrollY / 380, 0), 1);
+                    shell3d.style.opacity = (1 - heroFade * 0.82).toFixed(3);
                 }
 
                 if (!reduced) {

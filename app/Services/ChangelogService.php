@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.30.1';
+    public const CURRENT_VERSION = '2.30.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.30.2',
+                'date' => '2026-12-07',
+                'title' => 'Employee Profile Scroll-Dimmed 3D W, Tighter Spacing & Minimal Navbar',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Dimmed `#waldo-3d-shell` smoothly on scroll for crisp section legibility, tightened hero and section vertical gaps, and streamlined the top navbar actions.',
+                'highlights' => [
+                    'Scroll Dimming & Spacing (`employee-profile-page.blade.php`): Faded `#waldo-3d-shell` from `1.0` to `0.18` on scroll and tightened hero/section padding to remove dead vertical gaps.',
+                    'Minimal Header: Consolidated duplicate `Edit Profile` and `Contract Status` buttons into the `Actions ▾` dropdown so the top bar stays clean and consistent.',
+                ],
+            ],
             [
                 'version' => '2.30.1',
                 'date' => '2026-12-07',
