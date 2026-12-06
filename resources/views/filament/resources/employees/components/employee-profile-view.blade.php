@@ -840,8 +840,8 @@
                         <div class="space-y-2.5 text-xs">
                             @foreach ($record->adjustments as $adj)
                                 <div class="ev-bento-subtle flex items-center justify-between rounded-xl px-4 py-3">
-                                    <span>Adjustment #{{ $adj->id }}</span>
-                                    <span class="ev-mono text-[var(--ev-ink-soft)]">{{ $adj->created_at?->format('d M, Y') ?? '—' }}</span>
+                                    <span>{{ $adj->type ?? 'Adjustment' }} @if ($adj->for_month) ({{ $adj->for_month }}) @endif</span>
+                                    <span class="ev-mono text-[var(--ev-ink-soft)]">{{ $adj->status ?? ($adj->created_at?->format('d M, Y') ?? '—') }}</span>
                                 </div>
                             @endforeach
                             @foreach ($record->tipsAdjustment as $tAdj)

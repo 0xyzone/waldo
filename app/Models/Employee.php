@@ -135,7 +135,7 @@ class Employee extends Model
      */
     public function adjustments(): HasMany
     {
-        return $this->hasMany(Adjustment::class);
+        return $this->hasMany(Adjustment::class, 'employee_id', 'employee_code');
     }
 
     /**

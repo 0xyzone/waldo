@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.29.1';
+    public const CURRENT_VERSION = '2.29.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.29.2',
+                'date' => '2026-12-07',
+                'title' => 'Fix Employee Adjustments Relation & Remaining EmployeesTable Import',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Restored `EmployeeContractForm` import in `EmployeesTable.php` and fixed `Employee::adjustments()` foreign/owner keys (`employee_id`, `employee_code`) so Employee List and View pages render cleanly.',
+                'highlights' => [
+                    'Relation Key Fix (`app/Models/Employee.php`): Fixed `adjustments()` `hasMany` keys to `(\'employee_id\', \'employee_code\')` instead of defaulting to `employee_employee_code`.',
+                    'Import Fix (`EmployeesTable.php`): Restored `EmployeeContractForm` import for bulk contract milestone updates.',
+                ],
+            ],
             [
                 'version' => '2.29.1',
                 'date' => '2026-12-07',

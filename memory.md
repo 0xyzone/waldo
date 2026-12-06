@@ -1093,12 +1093,13 @@
 - **Cause**: Filament's built-in `dark-mode.js` only listens to same-tab `theme-changed` and `prefers-color-scheme` events, not cross-tab `storage` or `BroadcastChannel` events — so toggling the theme on the Homepage did not update open Filament panel tabs in real time.
 - **Fix (`resources/views/filament/theme-sync.blade.php`, `KamkajPanelProvider.php`, `welcome.blade.php`, `brand-theme-head.blade.php`, `letters/layout.blade.php`)**: Added `theme-sync.blade.php` via `PanelsRenderHook::BODY_END` and `BroadcastChannel('waldo-theme')` + `storage` listeners across all pages to sync `Alpine.store('theme')` and `document.documentElement.classList` in real time without feedback loops.
 
-### 116. Homepage-Styled Employee Profile View & Slideover (v2.29.0 / v2.29.1)
+### 116. Homepage-Styled Employee Profile View & Slideover (v2.29.0 / v2.29.1 / v2.29.2)
 - **Architecture (`EmployeeResource.php`, `ViewEmployee.php`, `EmployeesTable.php`, `EmployeeActions.php`, `employee-profile-view.blade.php`)**:
   - Enabled `'view' => ViewEmployee::route('/{record}')` and defined `EmployeeResource::infolist()` with `employee-profile-view.blade.php` + `ActionLogSection::make()`, so both `ViewEmployee` and `EmployeesTable` `ViewAction::make()->slideOver()->modalWidth('7xl')` render the exact same homepage-styled UI.
   - Added `Action::make('open_page')` on employee cards to open the standalone `ViewEmployee` page directly.
   - Centralized `Contract Status`, `Onboard`, `Suspend`, `Terminate`, `Mark as Manager`, and `Remove Manager` into `EmployeeActions` for consistent permissions and modals across table, slideover, and full page.
   - (`v2.29.1`): Restored `DatePicker`, `EmployeeContract`, and `User` imports in `EmployeesTable.php`.
+  - (`v2.29.2`): Restored `EmployeeContractForm` import in `EmployeesTable.php` and fixed `Employee::adjustments()` keys (`'employee_id', 'employee_code'`).
 
 
 

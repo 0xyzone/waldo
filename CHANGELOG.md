@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.29.2] - 2026-12-07
+
+### Fixed
+- **Employee List & View Runtime Fixes (`EmployeesTable.php`, `Employee.php`, `employee-profile-view.blade.php`)**:
+  - Restored the `EmployeeContractForm` import in `EmployeesTable.php` used by the bulk contract milestone action.
+  - Fixed `Employee::adjustments()` relationship keys to `('employee_id', 'employee_code')` instead of defaulting to `employee_employee_code`, and displayed `type`, `for_month`, and `status` in the Employee profile view.
+
 ## [2.29.1] - 2026-12-07
 
 ### Fixed

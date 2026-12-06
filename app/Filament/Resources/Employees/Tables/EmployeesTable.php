@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Employees\Tables;
 
+use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Filament\Resources\Employees\Actions\EmployeeActions;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Models\Department;
