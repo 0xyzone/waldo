@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.31.5';
+    public const CURRENT_VERSION = '2.32.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.32.0',
+                'date' => '2026-12-07',
+                'title' => 'Scroll-Animated Chronological Work History Timeline & Rich Event Details',
+                'type' => 'minor',
+                'badge' => 'Feature',
+                'badge_color' => 'info',
+                'description' => 'Built a unified `EmployeeWorkHistoryService` and replaced the static Work History section with a scroll-animated, frosted chronological spine timeline featuring category filters and expandable event details.',
+                'highlights' => [
+                    'Complete Event Coverage (`EmployeeWorkHistoryService`): Chronologically aggregates Joined date, Contracts (with handlers & scan links), Promotions & Transfers (acknowledgement & HRMS sync status), Planned Transfers, Suspensions (duration, reason & attachments), Nametag issues/returns/fines, Adjustments & Tips Adjustments, and Leaver/Termination records.',
+                    'Scroll-Driven Frosted Spine Timeline (`employee-profile-page.blade.php`): Added category filter pills (`All`, `Contracts`, `Job Changes`, `Suspensions`, `Nametags & Pay`, `Exit`), a scroll-reactive glowing progress spine (`#ep-timeline-progress`), and compact frosted cards with an expandable `Details` drawer.',
+                    'Compact Slideover Timeline (`employee-slideover-view.blade.php`): Replaced bare count badges with the chronological frosted timeline and inline `Details` toggles.',
+                ],
+            ],
             [
                 'version' => '2.31.5',
                 'date' => '2026-12-07',

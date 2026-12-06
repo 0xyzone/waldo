@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.32.0] - 2026-12-07
+
+### Added
+- **Scroll-Animated Chronological Work History Timeline (`EmployeeWorkHistoryService.php`, `employee-profile-page.blade.php`, `employee-slideover-view.blade.php`)**:
+  - Created `EmployeeWorkHistoryService::build()` to normalize and sort all employee lifecycle events newest-first (Joined, Contracts with handlers & scanned links, Promotions/Transfers with ack & HRMS sync, Planned Transfers, Suspensions with duration & attachments, Nametag issues/returns/fines, Adjustments & Tips Adjustments, and Leaver/Termination details).
+  - Replaced the standalone page's tab stage with a scroll-animated frosted spine timeline featuring category filter pills, a scroll-reactive glowing progress bar (`#ep-timeline-progress`), and compact cards with an expandable `Details` toggle.
+  - Upgraded the Slideover modal with a compact frosted chronological timeline and inline `Details` toggles.
+
 ## [2.31.5] - 2026-12-07
 
 ### Changed

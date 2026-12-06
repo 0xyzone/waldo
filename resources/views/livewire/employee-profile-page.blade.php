@@ -47,68 +47,15 @@
         'point_value' => 'Point Value',
     ])->filter(fn ($label, $field) => empty($record->$field))->values();
 
-    $hasNameTagRecords = $record->nametagDistributions->isNotEmpty()
-        || $record->nametagReturns->isNotEmpty()
-        || $record->nametagFines->isNotEmpty();
-    $hasAdjustments = $record->adjustments->isNotEmpty() || $record->tipsAdjustment->isNotEmpty();
-    $hasSeparation = $record->leaver !== null || $record->terminatedEmployee !== null;
-    $hasTransfers = $record->transfers->isNotEmpty() || $record->potentialTransfers->isNotEmpty();
-
-    $dossierTabs = [
-        [
-            'key' => 'contract',
-            'index' => '01',
-            'title' => 'Contract',
-            'caption' => ($contractStage['label'] ?? 'No Contract') . ' · ' . $record->contracts->count() . ' ' . \Illuminate\Support\Str::plural('record', $record->contracts->count()),
-            'tag' => 'Contract',
-        ],
-    ];
-    if ($record->promotions->isNotEmpty()) {
-        $dossierTabs[] = [
-            'key' => 'promotions',
-            'index' => str_pad((string) (count($dossierTabs) + 1), 2, '0', STR_PAD_LEFT),
-            'title' => 'Promotions',
-            'caption' => $record->promotions->count() . ' role ' . \Illuminate\Support\Str::plural('change', $record->promotions->count()),
-            'tag' => 'Role',
-        ];
-    }
-    if ($hasTransfers) {
-        $totalTransfers = $record->transfers->count() + $record->potentialTransfers->count();
-        $dossierTabs[] = [
-            'key' => 'transfers',
-            'index' => str_pad((string) (count($dossierTabs) + 1), 2, '0', STR_PAD_LEFT),
-            'title' => 'Transfers',
-            'caption' => $totalTransfers . ' department ' . \Illuminate\Support\Str::plural('move', $totalTransfers),
-            'tag' => 'Team',
-        ];
-    }
-    if ($record->suspensions->isNotEmpty()) {
-        $dossierTabs[] = [
-            'key' => 'suspensions',
-            'index' => str_pad((string) (count($dossierTabs) + 1), 2, '0', STR_PAD_LEFT),
-            'title' => 'Suspensions',
-            'caption' => $record->suspensions->count() . ' suspension ' . \Illuminate\Support\Str::plural('record', $record->suspensions->count()),
-            'tag' => 'Status',
-        ];
-    }
-    if ($hasNameTagRecords || $hasAdjustments) {
-        $dossierTabs[] = [
-            'key' => 'records',
-            'index' => str_pad((string) (count($dossierTabs) + 1), 2, '0', STR_PAD_LEFT),
-            'title' => 'Nametags & Adjustments',
-            'caption' => 'Issued nametags, fines, and pay adjustments.',
-            'tag' => 'Other',
-        ];
-    }
-    if ($hasSeparation) {
-        $dossierTabs[] = [
-            'key' => 'separation',
-            'index' => str_pad((string) (count($dossierTabs) + 1), 2, '0', STR_PAD_LEFT),
-            'title' => 'Resignation / Exit',
-            'caption' => 'Exit dates and letter status.',
-            'tag' => 'Exit',
-        ];
-    }
+    $workHistory = \App\Services\EmployeeWorkHistoryService::build($record);
+    $historyCategories = collect([
+        ['key' => 'all', 'label' => 'All', 'count' => count($workHistory)],
+        ['key' => 'contract', 'label' => 'Contracts', 'count' => collect($workHistory)->where('category', 'contract')->count()],
+        ['key' => 'job', 'label' => 'Job Changes', 'count' => collect($workHistory)->where('category', 'job')->count()],
+        ['key' => 'suspension', 'label' => 'Suspensions', 'count' => collect($workHistory)->where('category', 'suspension')->count()],
+        ['key' => 'pay', 'label' => 'Nametags & Pay', 'count' => collect($workHistory)->where('category', 'pay')->count()],
+        ['key' => 'exit', 'label' => 'Exit', 'count' => collect($workHistory)->where('category', 'exit')->count()],
+    ])->filter(fn (array $c): bool => $c['key'] === 'all' || $c['count'] > 0)->values();
 
     $canOnboard = $this->onboardAction->isVisible();
     $canSuspend = $this->suspendAction->isVisible();
@@ -128,9 +75,13 @@
 <div
     class="wk-ep-root relative min-h-screen overflow-x-hidden antialiased selection:bg-orange-500 selection:text-white"
     x-data="{
-        activeTab: 'contract',
+        historyFilter: 'all',
+        expandedEvents: {},
         copiedKey: null,
         showPassword: false,
+        toggleEvent(id) {
+            this.expandedEvents[id] = !this.expandedEvents[id];
+        },
         copyValue(key, value) {
             if (!value) return;
             navigator.clipboard.writeText(String(value)).then(() => {
@@ -704,165 +655,177 @@
             </div>
         </section>
 
-        {{-- INTERACTIVE WORK HISTORY EXPLORER --}}
+        {{-- SCROLL-ANIMATED WORK HISTORY TIMELINE --}}
         <section id="history" class="relative scroll-mt-24 py-10 pb-20 sm:scroll-mt-28 sm:py-14 sm:pb-24">
             <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
-                <div class="mb-10" data-scroll-item>
-                    <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent);">02 / History</p>
-                    <h2 class="wk-section-title mt-2">Work History.</h2>
-                </div>
-
-                <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-                    {{-- Left Selector List --}}
-                    <div class="lg:col-span-5" data-scroll-item>
-                        @foreach ($dossierTabs as $tab)
-                            <button
-                                type="button"
-                                @click="activeTab = '{{ $tab['key'] }}'"
-                                :data-active="activeTab === '{{ $tab['key'] }}' ? 'true' : 'false'"
-                                class="wk-pillar-row group flex w-full items-start justify-between gap-4 py-5 text-left"
-                            >
-                                <div class="flex items-start gap-4">
-                                    <span class="font-mono-tech mt-1 text-xs transition-colors"
-                                          :style="activeTab === '{{ $tab['key'] }}' ? 'color: var(--wk-accent);' : 'color: var(--wk-ink-soft);'">
-                                        {{ $tab['index'] }}
-                                    </span>
-                                    <div>
-                                        <div class="font-thin-display text-2xl font-extralight tracking-tight transition-transform duration-200 group-hover:translate-x-1 sm:text-3xl">
-                                            {{ $tab['title'] }}
-                                        </div>
-                                        <p class="mt-1 text-xs font-light" style="color: var(--wk-ink-soft);">{{ $tab['caption'] }}</p>
-                                    </div>
-                                </div>
-                                <span class="font-mono-tech mt-1.5 rounded-full border px-2.5 py-0.5 text-[10px] uppercase"
-                                      style="border-color: var(--wk-hairline); color: var(--wk-ink-soft);">
-                                    {{ $tab['tag'] }}
-                                </span>
-                            </button>
-                        @endforeach
+                <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-scroll-item>
+                    <div>
+                        <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent);">02 / Timeline</p>
+                        <h2 class="wk-section-title mt-2">Work History.</h2>
                     </div>
 
-                    {{-- Right Interactive Stage Panel --}}
-                    <div class="wk-stage-panel relative overflow-hidden rounded-[28px] p-6 sm:p-8 lg:col-span-7" data-scroll-item>
-                        <div class="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full blur-3xl"
-                             style="background: radial-gradient(circle, var(--wk-accent-glow), transparent 70%);"></div>
+                    <button
+                        type="button"
+                        wire:click="mountAction('contractStatus')"
+                        class="font-mono-tech rounded-full border px-4 py-2 text-xs transition hover:opacity-85"
+                        style="border-color: var(--wk-accent); background-color: var(--wk-surface); color: var(--wk-accent);"
+                    >
+                        Update Contract
+                    </button>
+                </div>
 
-                        <div x-show="activeTab === 'contract'" x-transition.opacity.duration.200ms>
-                            <div class="mb-5 flex items-center justify-between">
-                                <span class="font-mono-tech text-xs uppercase tracking-[0.18em]" style="color: var(--wk-accent);">Contract &amp; Lifecycle</span>
-                                <button type="button" wire:click="mountAction('contractStatus')" class="font-mono-tech rounded-full border px-3 py-1 text-[11px] transition hover:opacity-80" style="border-color: var(--wk-accent); color: var(--wk-accent);">
-                                    Update Contract
-                                </button>
-                            </div>
-                            @include('filament.components.employee-contract-timeline', ['record' => $record])
-                        </div>
+                {{-- Current Contract Milestones Summary --}}
+                <div class="mb-8" data-scroll-item>
+                    @include('filament.components.employee-contract-timeline', ['record' => $record])
+                </div>
 
-                        @if ($record->promotions->isNotEmpty())
-                            <div x-show="activeTab === 'promotions'" x-transition.opacity.duration.200ms x-cloak class="space-y-3">
-                                <div class="font-mono-tech mb-4 text-xs uppercase tracking-[0.18em]" style="color: var(--wk-accent);">Career Promotions</div>
-                                @foreach ($record->promotions as $promotion)
-                                    <div class="rounded-2xl border p-4" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2);">
-                                        <div class="flex flex-wrap items-center justify-between gap-2">
-                                            <span class="text-sm font-medium">{{ $promotion->fromDesignation?->name ?? '—' }} → {{ $promotion->toDesignation?->name ?? '—' }}</span>
-                                            <span class="font-mono-tech text-xs" style="color: var(--wk-ink-soft);">{{ $promotion->promotion_date ? \Carbon\Carbon::parse($promotion->promotion_date)->format('d M, Y') : '—' }}</span>
-                                        </div>
-                                        <div class="mt-1 text-xs" style="color: var(--wk-ink-soft);">{{ $promotion->fromDepartment?->name ?? '—' }} → {{ $promotion->toDepartment?->name ?? '—' }}</div>
-                                        @if (filled($promotion->remarks))
-                                            <p class="mt-2 text-xs" style="color: var(--wk-ink-soft);">{{ $promotion->remarks }}</p>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
+                {{-- Interactive Category Filter Pills --}}
+                <div class="mb-8 flex flex-wrap items-center gap-2" data-scroll-item>
+                    @foreach ($historyCategories as $cat)
+                        <button
+                            type="button"
+                            @click="historyFilter = '{{ $cat['key'] }}'"
+                            :style="historyFilter === '{{ $cat['key'] }}'
+                                ? 'border-color: var(--wk-accent); background-color: color-mix(in srgb, var(--wk-accent) 16%, var(--wk-surface)); color: var(--wk-accent);'
+                                : 'border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink-soft);'"
+                            class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium backdrop-blur-md transition hover:opacity-90"
+                        >
+                            <span>{{ $cat['label'] }}</span>
+                            <span class="font-mono-tech text-[10px] opacity-75">{{ $cat['count'] }}</span>
+                        </button>
+                    @endforeach
+                </div>
 
-                        @if ($hasTransfers)
-                            <div x-show="activeTab === 'transfers'" x-transition.opacity.duration.200ms x-cloak class="space-y-3">
-                                <div class="font-mono-tech mb-4 text-xs uppercase tracking-[0.18em]" style="color: var(--wk-accent);">Department Transfers</div>
-                                @foreach ($record->transfers as $transfer)
-                                    <div class="rounded-2xl border p-4" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2);">
-                                        <div class="flex flex-wrap items-center justify-between gap-2">
-                                            <span class="text-sm font-medium">{{ $transfer->fromDepartment?->name ?? '—' }} → {{ $transfer->toDepartment?->name ?? '—' }}</span>
-                                            <span class="font-mono-tech text-xs" style="color: var(--wk-ink-soft);">{{ $transfer->transfer_date ? \Carbon\Carbon::parse($transfer->transfer_date)->format('d M, Y') : '—' }}</span>
-                                        </div>
-                                        @if (filled($transfer->remarks))
-                                            <p class="mt-2 text-xs" style="color: var(--wk-ink-soft);">{{ $transfer->remarks }}</p>
-                                        @endif
-                                    </div>
-                                @endforeach
-                                @foreach ($record->potentialTransfers as $pt)
-                                    <div class="rounded-2xl border border-dashed p-4" style="border-color: var(--wk-hairline);">
-                                        <div class="flex flex-wrap items-center justify-between gap-2">
-                                            <span class="text-sm font-medium">Planned: {{ $pt->fromDepartment?->name ?? '—' }} → {{ $pt->toDepartment?->name ?? '—' }}</span>
-                                            <span class="font-mono-tech text-[11px] uppercase" style="color: var(--wk-accent);">{{ $pt->status ?? 'Pending' }}</span>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
+                {{-- Chronological Vertical Spine Timeline --}}
+                <div id="ep-timeline-spine" class="relative pl-6 sm:pl-9">
+                    {{-- Static Hairline Track --}}
+                    <div class="pointer-events-none absolute bottom-2 left-2 top-2 w-[2px] rounded-full sm:left-3" style="background-color: var(--wk-hairline);"></div>
+                    {{-- Scroll-Driven Glowing Progress Fill --}}
+                    <div
+                        id="ep-timeline-progress"
+                        class="pointer-events-none absolute left-2 top-2 w-[2px] origin-top rounded-full sm:left-3"
+                        style="height: calc(100% - 1rem); transform: scaleY(0); background: linear-gradient(180deg, var(--wk-accent), var(--wk-accent-lt)); box-shadow: 0 0 14px var(--wk-accent-glow);"
+                    ></div>
 
-                        @if ($record->suspensions->isNotEmpty())
-                            <div x-show="activeTab === 'suspensions'" x-transition.opacity.duration.200ms x-cloak class="space-y-3">
-                                <div class="font-mono-tech mb-4 text-xs uppercase tracking-[0.18em] text-amber-500">Suspension History</div>
-                                @foreach ($record->suspensions as $suspension)
-                                    <div class="rounded-2xl border p-4" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2);">
-                                        <div class="flex items-center justify-between text-xs">
-                                            <span class="font-mono-tech font-medium">{{ $suspension->start_date }} → {{ $suspension->end_date }}</span>
-                                            <span class="font-mono-tech uppercase text-amber-500">{{ $suspension->status ?? 'recorded' }}</span>
-                                        </div>
-                                        @if (filled($suspension->reason))
-                                            <p class="mt-2 text-xs" style="color: var(--wk-ink-soft);">{{ $suspension->reason }}</p>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
+                    <div class="space-y-4">
+                        @foreach ($workHistory as $event)
+                            @php
+                                $nodeColor = match ($event['tone']) {
+                                    'emerald' => '#10b981',
+                                    'amber' => '#f59e0b',
+                                    'rose' => '#f43f5e',
+                                    'accent' => 'var(--wk-accent)',
+                                    default => 'var(--wk-ink-soft)',
+                                };
+                                $hasExtra = ! empty($event['details']) || filled($event['notes']) || ! empty($event['links']);
+                            @endphp
+                            <div
+                                x-show="historyFilter === 'all' || historyFilter === '{{ $event['category'] }}'"
+                                x-transition.opacity.duration.200ms
+                                data-scroll-item
+                                class="relative"
+                            >
+                                {{-- Spine Node Dot --}}
+                                <span
+                                    class="absolute -left-[22px] top-6 h-3 w-3 rounded-full border-2 sm:-left-[30px]"
+                                    style="background-color: var(--wk-bg); border-color: {{ $nodeColor }}; box-shadow: 0 0 12px {{ $nodeColor }};"
+                                ></span>
 
-                        @if ($hasNameTagRecords || $hasAdjustments)
-                            <div x-show="activeTab === 'records'" x-transition.opacity.duration.200ms x-cloak class="space-y-2.5 text-xs">
-                                <div class="font-mono-tech mb-4 text-xs uppercase tracking-[0.18em]" style="color: var(--wk-accent);">Nametags &amp; Adjustments</div>
-                                @foreach ($record->nametagDistributions as $dist)
-                                    <div class="flex items-center justify-between rounded-xl border px-4 py-3" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2);">
-                                        <span>Nametag Issued ({{ $dist->status ?? 'Distributed' }})</span>
-                                        <span class="font-mono-tech" style="color: var(--wk-ink-soft);">{{ $dist->date }}</span>
-                                    </div>
-                                @endforeach
-                                @foreach ($record->nametagFines as $fine)
-                                    <div class="flex items-center justify-between rounded-xl border px-4 py-3" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2);">
-                                        <span class="text-rose-500">Nametag Fine: ₹{{ number_format((float) $fine->amount, 2) }} — {{ $fine->reason ?: 'Fine' }}</span>
-                                        <span class="font-mono-tech" style="color: var(--wk-ink-soft);">{{ $fine->for_month }}/{{ $fine->for_year }}</span>
-                                    </div>
-                                @endforeach
-                                @foreach ($record->adjustments as $adj)
-                                    <div class="flex items-center justify-between rounded-xl border px-4 py-3" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2);">
-                                        <span>{{ $adj->type ?? 'Adjustment' }} @if ($adj->for_month) ({{ $adj->for_month }}) @endif</span>
-                                        <span class="font-mono-tech" style="color: var(--wk-ink-soft);">{{ $adj->status ?? '—' }}</span>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-
-                        @if ($hasSeparation)
-                            <div x-show="activeTab === 'separation'" x-transition.opacity.duration.200ms x-cloak class="space-y-3 text-xs">
-                                <div class="font-mono-tech mb-4 text-xs uppercase tracking-[0.18em] text-rose-500">Separation / Termination</div>
-                                @if ($record->terminatedEmployee)
-                                    <div class="rounded-2xl border p-4" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2);">
-                                        <div class="grid grid-cols-2 gap-3">
-                                            <div>
-                                                <div style="color: var(--wk-ink-soft);">Last Working Date</div>
-                                                <div class="font-mono-tech mt-0.5 font-medium">{{ $record->terminatedEmployee->last_working_date?->format('d M, Y') ?? '—' }}</div>
+                                {{-- Frosted Event Card --}}
+                                <div class="wk-bento-card rounded-[22px] p-4 sm:p-5">
+                                    <div class="flex flex-wrap items-start justify-between gap-3">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: {{ $nodeColor }};">
+                                                    {{ $event['category_label'] }}
+                                                </span>
+                                                <span class="opacity-30">·</span>
+                                                <span class="font-mono-tech text-[11px]" style="color: var(--wk-ink-soft);">
+                                                    {{ $event['date_label'] }}
+                                                </span>
                                             </div>
-                                            <div>
-                                                <div style="color: var(--wk-ink-soft);">Termination Date</div>
-                                                <div class="font-mono-tech mt-0.5 font-medium">{{ $record->terminatedEmployee->termination_date?->format('d M, Y') ?? '—' }}</div>
-                                            </div>
+
+                                            <h3 class="font-thin-display mt-1.5 text-xl font-light tracking-tight sm:text-2xl">
+                                                {{ $event['title'] }}
+                                            </h3>
+
+                                            @if (filled($event['subtitle']))
+                                                <p class="mt-0.5 text-xs font-light" style="color: var(--wk-ink-soft);">
+                                                    {{ $event['subtitle'] }}
+                                                </p>
+                                            @endif
                                         </div>
-                                        @if (filled($record->terminatedEmployee->reason))
-                                            <p class="mt-3" style="color: var(--wk-ink-soft);">{{ $record->terminatedEmployee->reason }}</p>
-                                        @endif
+
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            @foreach ($event['badges'] as $badge)
+                                                <span class="font-mono-tech rounded-full border px-2.5 py-0.5 text-[10px]"
+                                                      style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink-soft);">
+                                                    {{ $badge }}
+                                                </span>
+                                            @endforeach
+
+                                            @if ($hasExtra)
+                                                <button
+                                                    type="button"
+                                                    @click="toggleEvent('{{ $event['id'] }}')"
+                                                    class="font-mono-tech inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] uppercase tracking-wider transition hover:opacity-85"
+                                                    style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
+                                                >
+                                                    <span x-text="expandedEvents['{{ $event['id'] }}'] ? 'Hide' : 'Details'"></span>
+                                                    <span x-text="expandedEvents['{{ $event['id'] }}'] ? '▴' : '▾'"></span>
+                                                </button>
+                                            @endif
+                                        </div>
                                     </div>
-                                @endif
+
+                                    @if ($hasExtra)
+                                        <div
+                                            x-show="expandedEvents['{{ $event['id'] }}']"
+                                            x-collapse
+                                            x-cloak
+                                            class="mt-4 border-t pt-4"
+                                            style="border-color: var(--wk-hairline);"
+                                        >
+                                            @if (! empty($event['details']))
+                                                <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                                    @foreach ($event['details'] as $detail)
+                                                        <div class="rounded-xl border px-3 py-2" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2);">
+                                                            <dt class="font-mono-tech text-[9.5px] uppercase tracking-[0.14em]" style="color: var(--wk-ink-soft);">
+                                                                {{ $detail['label'] }}
+                                                            </dt>
+                                                            <dd class="mt-0.5 text-xs font-medium">{{ $detail['value'] }}</dd>
+                                                        </div>
+                                                    @endforeach
+                                                </dl>
+                                            @endif
+
+                                            @if (filled($event['notes']))
+                                                <p class="mt-3 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink-soft);">
+                                                    <span class="font-mono-tech mr-1.5 text-[10px] uppercase" style="color: var(--wk-ink);">Notes:</span>{{ $event['notes'] }}
+                                                </p>
+                                            @endif
+
+                                            @if (! empty($event['links']))
+                                                <div class="mt-3 flex flex-wrap gap-2">
+                                                    @foreach ($event['links'] as $link)
+                                                        <a
+                                                            href="{{ $link['url'] }}"
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            class="font-mono-tech inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] transition hover:opacity-85"
+                                                            style="border-color: var(--wk-accent); color: var(--wk-accent);"
+                                                        >
+                                                            <span>{{ $link['label'] }}</span>
+                                                            <span aria-hidden="true">↗</span>
+                                                        </a>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
-                        @endif
+                        @endforeach
                     </div>
                 </div>
             </div>
@@ -909,6 +872,8 @@
             // Homepage-matched smooth scroll progress, 3D W dimming & card reveal motion
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const shell3d = document.getElementById('waldo-3d-shell');
+            const timelineSpine = document.getElementById('ep-timeline-spine');
+            const timelineProgress = document.getElementById('ep-timeline-progress');
             const scrollItems = Array.from(document.querySelectorAll('[data-scroll-item]')).map((el) => ({ el, current: 0 }));
 
             function tickMotion() {
@@ -916,6 +881,13 @@
                 const progress = Math.min(Math.max(window.scrollY / docH, 0), 1);
                 if (scrollLine) {
                     scrollLine.style.transform = `scaleX(${progress})`;
+                }
+
+                if (timelineSpine && timelineProgress) {
+                    const spineRect = timelineSpine.getBoundingClientRect();
+                    const vh = window.innerHeight;
+                    const spineFill = Math.min(Math.max((vh * 0.65 - spineRect.top) / Math.max(spineRect.height, 1), 0), 1);
+                    timelineProgress.style.transform = `scaleY(${spineFill.toFixed(3)})`;
                 }
 
                 if (shell3d) {

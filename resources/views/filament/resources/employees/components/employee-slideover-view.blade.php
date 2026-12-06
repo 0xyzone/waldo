@@ -236,31 +236,89 @@
         {{-- Contract Timeline --}}
         @include('filament.components.employee-contract-timeline', ['record' => $record])
 
-        {{-- Compact Dynamic Relational Summaries --}}
-        @if ($record->promotions->isNotEmpty() || $record->transfers->isNotEmpty() || $record->suspensions->isNotEmpty() || $record->leaver || $record->terminatedEmployee || $record->nametagDistributions->isNotEmpty() || $record->adjustments->isNotEmpty())
-            <div class="rounded-xl border border-gray-200/80 bg-white p-4 text-xs dark:border-white/10 dark:bg-white/[0.03]">
-                <div class="mb-2 font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">History &amp; Records</div>
-                <div class="flex flex-wrap gap-2">
-                    @if ($record->promotions->isNotEmpty())
-                        <span class="rounded-lg border border-gray-200 px-2.5 py-1 dark:border-white/10">{{ $record->promotions->count() }} Promotion(s)</span>
-                    @endif
-                    @if ($record->transfers->isNotEmpty() || $record->potentialTransfers->isNotEmpty())
-                        <span class="rounded-lg border border-gray-200 px-2.5 py-1 dark:border-white/10">{{ $record->transfers->count() + $record->potentialTransfers->count() }} Transfer(s)</span>
-                    @endif
-                    @if ($record->suspensions->isNotEmpty())
-                        <span class="rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-amber-600 dark:text-amber-300">{{ $record->suspensions->count() }} Suspension(s)</span>
-                    @endif
-                    @if ($record->leaver || $record->terminatedEmployee)
-                        <span class="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-1 text-rose-600 dark:text-rose-300">Separation Recorded</span>
-                    @endif
-                    @if ($record->nametagDistributions->isNotEmpty() || $record->nametagReturns->isNotEmpty() || $record->nametagFines->isNotEmpty())
-                        <span class="rounded-lg border border-gray-200 px-2.5 py-1 dark:border-white/10">Nametag Records</span>
-                    @endif
-                    @if ($record->adjustments->isNotEmpty() || $record->tipsAdjustment->isNotEmpty())
-                        <span class="rounded-lg border border-gray-200 px-2.5 py-1 dark:border-white/10">{{ $record->adjustments->count() + $record->tipsAdjustment->count() }} Adjustment(s)</span>
-                    @endif
+        {{-- Compact Frosted Chronological Work History --}}
+        @php
+            $slideoverHistory = \App\Services\EmployeeWorkHistoryService::build($record);
+        @endphp
+        <div
+            class="rounded-2xl border border-gray-200/75 bg-white/75 p-4 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0d15]/85"
+            x-data="{ openIds: {} }"
+        >
+            <div class="mb-3 flex items-center justify-between">
+                <div class="font-mono text-[10px] uppercase tracking-[0.16em] text-gray-500 dark:text-gray-400">
+                    Work History ({{ count($slideoverHistory) }})
                 </div>
             </div>
-        @endif
+
+            <div class="relative space-y-2.5 pl-4">
+                <div class="pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 w-px bg-gray-200 dark:bg-white/10"></div>
+
+                @foreach ($slideoverHistory as $ev)
+                    @php
+                        $dotClass = match ($ev['tone']) {
+                            'emerald' => 'bg-emerald-500',
+                            'amber' => 'bg-amber-500',
+                            'rose' => 'bg-rose-500',
+                            'accent' => 'bg-sky-500 dark:bg-orange-400',
+                            default => 'bg-gray-400',
+                        };
+                        $hasExtra = ! empty($ev['details']) || filled($ev['notes']) || ! empty($ev['links']);
+                    @endphp
+                    <div class="relative rounded-xl border border-gray-200/70 bg-white/60 p-3 text-xs dark:border-white/10 dark:bg-[#0e131f]/80">
+                        <span class="absolute -left-[15px] top-4 h-2 w-2 rounded-full {{ $dotClass }}"></span>
+
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5 text-[10px] text-gray-500 dark:text-gray-400">
+                                    <span class="font-mono uppercase tracking-wider">{{ $ev['category_label'] }}</span>
+                                    <span>·</span>
+                                    <span class="font-mono">{{ $ev['date_label'] }}</span>
+                                </div>
+                                <div class="mt-0.5 font-medium text-gray-950 dark:text-white">{{ $ev['title'] }}</div>
+                                @if (filled($ev['subtitle']))
+                                    <div class="text-[11px] text-gray-500 dark:text-gray-400">{{ $ev['subtitle'] }}</div>
+                                @endif
+                            </div>
+
+                            @if ($hasExtra)
+                                <button
+                                    type="button"
+                                    @click="openIds['{{ $ev['id'] }}'] = !openIds['{{ $ev['id'] }}']"
+                                    class="shrink-0 rounded-full border border-gray-200/80 px-2.5 py-0.5 font-mono text-[10px] text-gray-600 hover:text-gray-950 dark:border-white/10 dark:text-gray-300 dark:hover:text-white"
+                                    x-text="openIds['{{ $ev['id'] }}'] ? 'Hide' : 'Details'"
+                                ></button>
+                            @endif
+                        </div>
+
+                        @if ($hasExtra)
+                            <div x-show="openIds['{{ $ev['id'] }}']" x-cloak class="mt-2.5 space-y-2 border-t border-gray-200/70 pt-2.5 dark:border-white/10">
+                                @if (! empty($ev['details']))
+                                    <dl class="grid grid-cols-2 gap-2">
+                                        @foreach ($ev['details'] as $d)
+                                            <div>
+                                                <dt class="font-mono text-[9.5px] uppercase text-gray-400">{{ $d['label'] }}</dt>
+                                                <dd class="text-[11px] font-medium text-gray-800 dark:text-gray-200">{{ $d['value'] }}</dd>
+                                            </div>
+                                        @endforeach
+                                    </dl>
+                                @endif
+                                @if (filled($ev['notes']))
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400">Notes: {{ $ev['notes'] }}</p>
+                                @endif
+                                @if (! empty($ev['links']))
+                                    <div class="flex flex-wrap gap-2">
+                                        @foreach ($ev['links'] as $link)
+                                            <a href="{{ $link['url'] }}" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-sky-600 hover:underline dark:text-sky-400">
+                                                {{ $link['label'] }} ↗
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
     </div>
 @endif
