@@ -139,6 +139,12 @@
 <div class="page">
     <div class="glass">
 
+        <div style="margin-bottom: 1.4rem; display: flex; justify-content: center;">
+            <a href="{{ url('/') }}" style="text-decoration: none;" aria-label="Waldo Kamkaj Home">
+                <x-animated-logo size="md" theme="dark" />
+            </a>
+        </div>
+
         <span class="emoji" id="emoji" title="Click me!">@yield('emoji','🤔')</span>
         <div class="code">@yield('code','???')</div>
         <h1>@yield('headline','Something went sideways!')</h1>

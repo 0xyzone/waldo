@@ -145,18 +145,17 @@
     <header class="border-b border-slate-800/80 bg-[#131b2e]/90 sticky top-0 z-40 backdrop-blur-md">
         <div
             class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
-            <div class="flex items-center space-x-3.5">
-                <div
-                    class="h-10 w-10 rounded-xl bg-gradient-to-tr from-orange-500 via-orange-600 to-red-600 flex items-center justify-center shadow-lg shadow-orange-500/25 text-white font-bold text-xl shrink-0 ring-1 ring-white/10">
-                    S
-                </div>
+            <div class="flex flex-wrap items-center gap-4">
+                <a href="{{ url('/') }}" class="flex items-center group" aria-label="Waldo Kamkaj Home">
+                    <x-animated-logo size="md" theme="dark" subtitle="Employee SSID Directory" />
+                </a>
+                <div class="hidden sm:block h-7 w-px bg-slate-700/70"></div>
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2 flex-wrap">
-                        Employee SSID Directory
+                    <div class="flex items-center gap-2 flex-wrap">
                         <span
                             class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/25">Public Directory</span>
-                    </h1>
-                    <p class="text-xs text-slate-400">Search and verify employee Social Security IDs by Code or Name</p>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5">Search and verify employee Social Security IDs by Code or Name</p>
                 </div>
             </div>
 

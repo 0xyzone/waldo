@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.23.0] - 2026-12-06
+
+### Added & Changed
+- **App-Wide Animated Logo & Unified Brand Lockup (`<x-animated-logo />`, `KamkajPanelProvider`, Public & Custom Views)**:
+  - Built a self-contained Blade `<x-animated-logo />` SVG component faithfully tracing the 4 overlapping ribbon strokes and gradients of `public/img/logo.png` (production warm red-orange-gold) and `public/img/logo-http.png` (local dev cyan-cobalt via `FaviconHelper::isLocal()`), featuring sequential 4-stroke draw-in on load, continuous staggered ribbon pulse loop, hover lift glow, and reduced-motion/print guards.
+  - Configured `KamkajPanelProvider::brandLogo()` with `<x-animated-logo />` so the unified `[Animated W] Waldo Kamkaj` lockup reflects across the Filament sidebar, topbar, login screen, and all panel/custom pages.
+  - Applied `<x-animated-logo />` across Homepage navbar & footer (`welcome`), Document Studio (`letters/layout`), Employee SSID Directory (`employees/ssid-list`), Salary & OT Calculator (`salary-calculator/index`), Department & Designation Insights (`reports/departments-view`), REST API Docs (`docs/api-docs`), Account Deactivated (`auth/deactivated`), and Error/Maintenance templates (`errors/layout`).
+
 ## [2.22.2] - 2026-12-06
 
 ### Fixed

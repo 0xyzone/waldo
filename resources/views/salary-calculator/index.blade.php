@@ -178,20 +178,9 @@
         <header class="no-print sticky top-0 z-40 border-b border-white/[0.08] bg-[#0b0f17]/90 backdrop-blur-md px-3 sm:px-6 lg:px-8 py-2.5">
             <div class="max-w-[1760px] mx-auto flex flex-wrap items-center justify-between gap-2">
                 <!-- Brand Title -->
-                <div class="flex items-center gap-2.5">
-                    <a href="/kamkaj" class="flex items-center gap-2 group text-slate-300 hover:text-orange-400 transition-colors">
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-orange-500 via-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-orange-500/25 group-hover:scale-105 transition-transform flex-shrink-0">
-                            <i class="fa-solid fa-calculator text-sm sm:text-base"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-[10px] sm:text-[11px] uppercase tracking-wider font-extrabold text-orange-400">Waldo HQ</span>
-                                <span class="text-[9px] sm:text-[10px] bg-orange-500/15 text-orange-300 px-1.5 py-0.2 rounded-full font-bold border border-orange-500/30">Finance</span>
-                            </div>
-                            <h1 class="text-xs sm:text-sm md:text-base font-extrabold tracking-tight text-white flex items-center gap-1">
-                                Salary & OT Simulator <span class="text-xs hidden sm:inline">⚡</span>
-                            </h1>
-                        </div>
+                <div class="flex items-center gap-3">
+                    <a href="/kamkaj" class="flex items-center gap-3 group transition-colors" aria-label="Waldo Kamkaj">
+                        <x-animated-logo size="md" theme="dark" subtitle="Finance • Salary & OT Simulator" />
                     </a>
                 </div>
 

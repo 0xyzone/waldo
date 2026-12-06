@@ -271,14 +271,8 @@
     <!-- Header bar -->
     <header class="no-print bg-white/90 dark:bg-[#131b2e]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-8 flex items-center justify-between h-[64px] shrink-0 z-30 transition-colors duration-300 shadow-sm">
         <div class="flex items-center gap-4">
-            <a href="{{ route('letters.index') }}" class="flex items-center gap-3 group">
-                <div class="bg-gradient-to-br from-orange-500 to-red-600 text-white w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg shadow-md shadow-orange-500/25 group-hover:scale-105 transition-transform">
-                    W
-                </div>
-                <div class="flex flex-col">
-                    <span class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-50">Waldo Letters</span>
-                    <span class="text-[10px] text-orange-600 dark:text-orange-400 font-bold uppercase tracking-wider">Document Studio</span>
-                </div>
+            <a href="{{ route('letters.index') }}" class="flex items-center group" aria-label="Waldo Kamkaj Document Studio">
+                <x-animated-logo size="md" subtitle="Document Studio" />
             </a>
         </div>
 

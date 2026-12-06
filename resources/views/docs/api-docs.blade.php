@@ -486,11 +486,9 @@
 
     <header>
         <div class="brand-container">
-            <div class="brand-logo"><i class="fa-solid fa-cube"></i></div>
-            <div>
-                <div class="brand-title">Waldo REST API</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Interactive Documentation &amp; Live Test Console</div>
-            </div>
+            <a href="{{ url('/') }}" style="text-decoration: none;" aria-label="Waldo Kamkaj">
+                <x-animated-logo size="md" theme="dark" subtitle="REST API &amp; Test Console" />
+            </a>
             <span class="brand-badge">v1.0.0</span>
         </div>
 

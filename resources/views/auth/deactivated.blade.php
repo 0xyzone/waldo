@@ -498,6 +498,10 @@
     <div class="orb orb-3"></div>
 
     <main class="deactivated-card">
+        <div style="margin-bottom: 1.5rem; display: flex; justify-content: center;">
+            <x-animated-logo size="md" theme="dark" />
+        </div>
+
         <!-- Top Status Pill -->
         <div class="status-pill">
             <span class="status-dot"></span>

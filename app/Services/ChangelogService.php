@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.22.2';
+    public const CURRENT_VERSION = '2.23.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.23.0',
+                'date' => '2026-12-06',
+                'title' => 'Animated Brand Logo System Across Panel & Public Pages',
+                'type' => 'minor',
+                'badge' => 'Branding',
+                'badge_color' => 'primary',
+                'description' => 'Created a faithful vector-traced animated W logo component matching the existing app emblem and unified the [Animated W + Waldo Kamkaj] brand lockup across the Filament panel, homepage, public directories, and custom tools.',
+                'highlights' => [
+                    'Faithful Animated Vector Mark (`<x-animated-logo />`): Traced the exact 4-ribbon folded `W` geometry and color gradients from `public/img/logo.png` (vermilion-orange-gold in production) and `public/img/logo-http.png` (cyan-sky-cobalt in local dev via `FaviconHelper::isLocal()`), animated with a sequential 4-stroke draw-in on load and continuous staggered ribbon pulse loop (`prefers-reduced-motion` and print-safe).',
+                    'Filament Panel Branding (`KamkajPanelProvider`): Wired unified `brandLogo()` and `brandName()` so the animated lockup appears seamlessly across the sidebar header, topbar, login page, and all Filament resource/custom pages.',
+                    'Homepage, Public & Custom Pages: Replaced placeholder initials and icon boxes with `<x-animated-logo />` across the welcome navbar & footer, Document Studio (`letters/layout`), Employee SSID Public Directory (`employees/ssid-list`), Salary & OT Simulator (`salary-calculator`), Department Insights (`reports/departments-view`), REST API Docs (`docs/api-docs`), Account Deactivated (`auth/deactivated`), and Error/Maintenance screens (`errors/layout`).',
+                ],
+            ],
             [
                 'version' => '2.22.2',
                 'date' => '2026-12-06',

@@ -333,11 +333,8 @@
     <header id="navbar" class="w-full fixed top-0 left-0 z-50 transition-all duration-300">
         <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
             <!-- Logo -->
-            <a href="#" class="flex items-center gap-3 group" aria-label="Kamkaj Home">
-                <div
-                    class="w-auto h-auto px-2 py-1 rounded-xl grad-btn flex items-center justify-center text-white font-display font-extrabold text-lg shadow-lg p-glow group-hover:scale-110 transition-all duration-300">
-                    Waldo</div>
-                <span class="font-display font-extrabold text-2xl leading-none grad">kamkaj</span>
+            <a href="#" class="flex items-center group" aria-label="Kamkaj Home">
+                <x-animated-logo size="lg" />
             </a>
 
             <!-- Nav links -->
@@ -742,11 +739,8 @@
             <div class="flex flex-col md:flex-row items-start justify-between gap-8 mb-10">
                 <!-- Brand -->
                 <div>
-                    <div class="flex items-center gap-3 mb-3">
-                        <div
-                            class="w-9 h-9 rounded-xl grad-btn flex items-center justify-center text-white font-bold text-sm">
-                            K</div>
-                        <span class="font-display font-extrabold text-xl grad">kamkaj</span>
+                    <div class="mb-3">
+                        <x-animated-logo size="md" />
                     </div>
                     <p class="text-sm text-slate-500 dark:text-slate-400 max-w-xs">The internal operations portal for
                         Waldo Resort & Casino. Not for external use. (You are probably already internal.)</p>
