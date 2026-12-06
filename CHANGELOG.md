@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.31.0] - 2026-12-07
+
+### Added
+- **HRMS Onboarding Serial Copy Kit (`employee-copy-kit.blade.php`, `employee-slideover-view.blade.php`, `employee-profile-page.blade.php`)**:
+  - Added a collapsible, serially ordered copy kit across both the Employee slideover modal and standalone Profile page.
+  - Groups fields in exact HRMS onboarding order: Identity & Contact (First/Middle/Last/Full Name, Phone), Employment (Designation, Department, Shift), HRMS & Biometrics (Username, Email, revealable Password, Code without prefix, Full Code), Joining & Birth Dates (`YYYY.MM.DD`, `YYYY-MM-DD`, `d F, Y`, and BS formats), and Citizenship & SSID.
+  - Auto-expands when `Pending Onboard`, collapses when `Onboarded`, and tracks session copy checkmarks with a Reset button.
+
 ## [2.30.6] - 2026-12-07
 
 ### Changed

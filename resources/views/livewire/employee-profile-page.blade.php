@@ -548,6 +548,10 @@
         {{-- DETAILS & CORE BENTO GRID --}}
         <section id="details" class="relative scroll-mt-24 py-10 sm:scroll-mt-28 sm:py-14">
             <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
+                <div class="mb-6" data-scroll-item>
+                    @include('filament.resources.employees.components.employee-copy-kit', ['record' => $record])
+                </div>
+
                 <div class="mb-10 flex flex-wrap items-end justify-between gap-4" data-scroll-item>
                     <div>
                         <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent);">01 / Overview</p>

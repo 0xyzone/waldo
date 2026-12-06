@@ -189,6 +189,9 @@
             </div>
         </div>
 
+        {{-- HRMS Onboarding Serial Copy Kit --}}
+        @include('filament.resources.employees.components.employee-copy-kit', ['record' => $record])
+
         {{-- Profile & HRMS Grid --}}
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div class="rounded-xl border border-gray-200/80 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03]">

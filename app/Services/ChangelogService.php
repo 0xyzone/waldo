@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.30.6';
+    public const CURRENT_VERSION = '2.31.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.31.0',
+                'date' => '2026-12-07',
+                'title' => 'HRMS Onboarding Serial Copy Kit on Employee Slideover & Profile Page',
+                'type' => 'minor',
+                'badge' => 'Feature',
+                'badge_color' => 'info',
+                'description' => 'Added a collapsible, serially ordered HRMS Onboarding Copy Kit across both the Employee slideover and standalone Profile page so staff can copy every required onboarding field in sequence.',
+                'highlights' => [
+                    'Serial Copy Kit (`employee-copy-kit.blade.php`): Ordered into Identity & Contact (First/Middle/Last/Full Name, Phone), Employment (Designation, Department, Shift), HRMS & Biometrics (Username, Email, revealable Password, Numeric Code without prefix, Full Code), Joining & Birth Dates (Join `YYYY.MM.DD` & formatted, DOB AD `YYYY.MM.DD` / `YYYY-MM-DD` / `d F, Y`, DOB BS `YYYY.MM.DD` / `YYYY-MM-DD`), and Citizenship & SSID.',
+                    'Smart Auto-Expand & Progress: Automatically expands when `Pending Onboard`, collapses when `Onboarded`, and tracks copied checkmarks per session.',
+                ],
+            ],
             [
                 'version' => '2.30.6',
                 'date' => '2026-12-07',
