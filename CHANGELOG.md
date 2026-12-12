@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.33.1] - 2026-12-12
+
+### Changed
+- **Sticky Quick-Preview Banner (`resources/views/salary-calculator/index.blade.php`)**:
+  - Made the `Salary & Benefits Calculator` summary banner (`Take-Home` & `Company CTC`) sticky below the top navbar (`sticky top-[56px] sm:top-[62px] z-30`) with frosted backdrop blur, and switched `body` to `overflow-x-clip`.
+
 ## [2.33.0] - 2026-12-12
 
 ### Added

@@ -161,7 +161,7 @@
     </style>
 </head>
 
-<body class="h-full min-h-screen bg-[#0b0f17] text-slate-100 antialiased selection:bg-orange-500 selection:text-white relative overflow-x-hidden pb-20 lg:pb-6"
+<body class="h-full min-h-screen bg-[#0b0f17] text-slate-100 antialiased selection:bg-orange-500 selection:text-white relative overflow-x-clip pb-20 lg:pb-6"
       x-data="salaryCalculator()">
 
     <!-- Ambient Glowing Bloom Orbs -->
@@ -233,8 +233,8 @@
         <!-- Main Content Area: Responsive Widescreen & Compact -->
         <main class="flex-1 max-w-[1760px] w-full mx-auto px-3 sm:px-5 lg:px-7 py-3 sm:py-4 space-y-3.5 sm:space-y-4">
 
-            <!-- Hero Banner with Live Totals (Stacking on mobile) -->
-            <div class="relative overflow-hidden rounded-2xl p-3.5 sm:p-5 border border-orange-500/30 bg-gradient-to-r from-slate-900 via-[#131b2e] to-[#1a1528] text-white shadow-xl">
+            <!-- Hero Banner with Live Totals (Sticky Quick Preview) -->
+            <div class="sticky top-[56px] sm:top-[62px] z-30 relative overflow-hidden rounded-2xl p-3.5 sm:p-5 border border-orange-500/30 bg-gradient-to-r from-slate-900/95 via-[#131b2e]/95 to-[#1a1528]/95 backdrop-blur-xl text-white shadow-xl shadow-black/40">
                 <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-orange-500/20 rounded-full blur-3xl pointer-events-none"></div>
                 <div class="absolute -left-10 -top-10 w-60 h-60 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
 

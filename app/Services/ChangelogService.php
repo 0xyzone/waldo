@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.33.0';
+    public const CURRENT_VERSION = '2.33.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.33.1',
+                'date' => '2026-12-12',
+                'title' => 'Sticky Quick-Preview Summary Banner in Salary Calculator',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Made the Salary & Benefits Calculator top summary banner sticky below the navbar so Take-Home and Company CTC remain visible while scrolling through inputs.',
+                'highlights' => [
+                    'Sticky Quick Preview (`resources/views/salary-calculator/index.blade.php`): Added `sticky top-[56px] sm:top-[62px] z-30` with frosted backdrop and switched `body` from `overflow-x-hidden` to `overflow-x-clip`.',
+                ],
+            ],
             [
                 'version' => '2.33.0',
                 'date' => '2026-12-12',
