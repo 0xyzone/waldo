@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.33.0] - 2026-12-12
+
+### Added
+- **Loyalty Bonus in Salary Calculator (`resources/views/salary-calculator/index.blade.php`)**:
+  - Added a Loyalty Bonus card with **Monthly Bonus** and **Biannual (÷ 24)** entry modes plus `localStorage` persistence and Clear button.
+  - Automatically computes the **55% Released** amount (added to Net Take-Home, Total Company Outlay / CTC, and Print Gross Earnings) and displays the **45% Held / mo** and **24-Month Hold** (`45% × 24`) as informational figures in both the live summary and printable statement.
+
 ## [2.32.1] - 2026-12-07
 
 ### Changed

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.32.1';
+    public const CURRENT_VERSION = '2.33.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.33.0',
+                'date' => '2026-12-12',
+                'title' => 'Loyalty Bonus (55% Monthly Release / 45% 2-Year Hold) in Salary Calculator',
+                'type' => 'minor',
+                'badge' => 'Feature',
+                'badge_color' => 'info',
+                'description' => 'Added a Loyalty Bonus section to the Salary Calculator supporting Monthly or Biannual Budget (÷ 24) entry, automatically adding 55% to Net Take-Home & CTC while tracking the 45% company hold and 24-month reserve total.',
+                'highlights' => [
+                    'Dual Entry Mode (`resources/views/salary-calculator/index.blade.php`): Enter either Monthly Loyalty Bonus directly or Biannual Budget (automatically divided by 24).',
+                    '55% / 45% Split & Breakdown: Automatically adds 55% Released to Net Payable, CTC, and Print Gross Earnings, while displaying 45% Held per month and the 24-month accumulated total as informational items.',
+                ],
+            ],
             [
                 'version' => '2.32.1',
                 'date' => '2026-12-07',
