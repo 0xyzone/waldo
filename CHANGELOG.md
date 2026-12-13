@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.36.0] - 2026-12-13
+
+### Changed
+- **Employee Contracts Card Grid Layout (`app/Filament/Resources/EmployeeContracts/Tables/EmployeeContractsTable.php`)**:
+  - Redesigned the Employee Contracts list into a responsive `1` / `2` / `3`-column `contentGrid` card layout with `Emp. Code`, `Contract Status` badge, `Employee`, `Department`, `Contract` label/version, `Scan` link, and `Remarks`.
+  - Placed the interactive `Printed`, `Signed`, and `Copy Provided` milestone toggles in a 3-column panel inside each card.
+  - Kept `Print` as the primary action button and grouped `Edit`, `New Renewal`, and `Delete` into a compact `More` `ActionGroup` dropdown.
+
 ## [2.35.1] - 2026-12-13
 
 ### Fixed

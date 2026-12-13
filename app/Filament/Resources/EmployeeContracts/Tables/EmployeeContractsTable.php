@@ -9,6 +9,7 @@ use App\Models\Department;
 use App\Models\EmployeeContract;
 use App\Models\User;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -16,6 +17,9 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Tables\Columns\Layout\Grid;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
@@ -42,70 +46,127 @@ class EmployeeContractsTable
                 'creator:id,name',
             ]))
             ->columns([
-                TextColumn::make('employee_id')
-                    ->label('Emp. Code')
-                    ->badge()
-                    ->color('primary')
-                    ->fontFamily('mono')
-                    ->searchable()
-                    ->sortable(query: function (Builder $query, string $direction): Builder {
-                        $dir = strtolower($direction) === 'asc' ? 'asc' : 'desc';
-                        $castType = $query->getConnection()->getDriverName() === 'sqlite' ? 'INTEGER' : 'UNSIGNED';
+                Stack::make([
+                    Split::make([
+                        TextColumn::make('employee_id')
+                            ->label('Emp. Code')
+                            ->badge()
+                            ->color('primary')
+                            ->fontFamily('mono')
+                            ->copyable()
+                            ->searchable()
+                            ->sortable(query: function (Builder $query, string $direction): Builder {
+                                $dir = strtolower($direction) === 'asc' ? 'asc' : 'desc';
+                                $castType = $query->getConnection()->getDriverName() === 'sqlite' ? 'INTEGER' : 'UNSIGNED';
 
-                        return $query
-                            ->orderByRaw("CAST(SUBSTR(employee_contracts.employee_id, 4) AS {$castType}) {$dir}")
-                            ->orderBy('employee_contracts.employee_id', $dir)
-                            ->orderByDesc('employee_contracts.is_current')
-                            ->orderByDesc('employee_contracts.id');
-                    }),
+                                return $query
+                                    ->orderByRaw("CAST(SUBSTR(employee_contracts.employee_id, 4) AS {$castType}) {$dir}")
+                                    ->orderBy('employee_contracts.employee_id', $dir)
+                                    ->orderByDesc('employee_contracts.is_current')
+                                    ->orderByDesc('employee_contracts.id');
+                            })
+                            ->grow(false),
 
-                TextColumn::make('employee.name')
-                    ->label('Employee')
-                    ->weight('bold')
-                    ->searchable()
-                    ->sortable()
-                    ->copyable(),
+                        TextColumn::make('stage_status')
+                            ->label('Contract Status')
+                            ->badge()
+                            ->state(fn (EmployeeContract $record): string => $record->stage_status)
+                            ->color(fn (EmployeeContract $record): string => $record->stage_color)
+                            ->alignEnd()
+                            ->grow(false),
+                    ])->extraAttributes(['class' => 'flex items-center justify-between gap-2']),
 
-                TextColumn::make('employee.department.name')
-                    ->label('Department')
-                    ->badge()
-                    ->color('info')
-                    ->searchable()
-                    ->sortable()
-                    ->placeholder('—'),
+                    Stack::make([
+                        TextColumn::make('employee.name')
+                            ->label('Employee')
+                            ->weight('bold')
+                            ->size('lg')
+                            ->wrap()
+                            ->searchable()
+                            ->sortable()
+                            ->copyable(),
 
-                TextColumn::make('contract_label')
-                    ->label('Contract')
-                    ->description(fn (EmployeeContract $record): string => $record->is_current ? 'Current Contract' : 'Historical / Superseded')
-                    ->searchable()
-                    ->sortable(),
+                        Split::make([
+                            TextColumn::make('employee.department.name')
+                                ->label('Department')
+                                ->badge()
+                                ->color('info')
+                                ->searchable()
+                                ->sortable()
+                                ->placeholder('—')
+                                ->grow(false),
 
-                TextColumn::make('stage_status')
-                    ->label('Contract Status')
-                    ->badge()
-                    ->state(fn (EmployeeContract $record): string => $record->stage_status)
-                    ->color(fn (EmployeeContract $record): string => $record->stage_color),
+                            TextColumn::make('contract_label')
+                                ->label('Contract')
+                                ->size('sm')
+                                ->color('gray')
+                                ->formatStateUsing(fn (EmployeeContract $record, ?string $state): string => ($state ?: 'Employment Contract').' · '.($record->is_current ? 'Current' : 'Historical'))
+                                ->wrap()
+                                ->searchable()
+                                ->sortable(),
+                        ])->extraAttributes(['class' => 'flex flex-wrap items-center gap-2']),
+                    ])->extraAttributes(['class' => 'mt-3 space-y-1.5']),
 
-                self::makeMilestoneColumn('printed', 'Printed', 'warning'),
+                    Grid::make([
+                        'default' => 1,
+                        'sm' => 3,
+                    ])->schema([
+                        Stack::make([
+                            TextColumn::make('printed_label')
+                                ->state('Printed')
+                                ->size('xs')
+                                ->weight('semibold')
+                                ->color('gray'),
+                            self::makeMilestoneColumn('printed', 'Printed', 'warning'),
+                        ])->extraAttributes(['class' => 'space-y-1 min-w-0']),
 
-                self::makeMilestoneColumn('signed', 'Signed', 'primary'),
+                        Stack::make([
+                            TextColumn::make('signed_label')
+                                ->state('Signed')
+                                ->size('xs')
+                                ->weight('semibold')
+                                ->color('gray'),
+                            self::makeMilestoneColumn('signed', 'Signed', 'primary'),
+                        ])->extraAttributes(['class' => 'space-y-1 min-w-0']),
 
-                self::makeMilestoneColumn('copy_provided', 'Copy Provided', 'success'),
+                        Stack::make([
+                            TextColumn::make('copy_provided_label')
+                                ->state('Copy Provided')
+                                ->size('xs')
+                                ->weight('semibold')
+                                ->color('gray'),
+                            self::makeMilestoneColumn('copy_provided', 'Copy Provided', 'success'),
+                        ])->extraAttributes(['class' => 'space-y-1 min-w-0']),
+                    ])->extraAttributes(['class' => 'mt-3 rounded-xl border border-gray-200/70 bg-gray-50/60 p-3 dark:border-white/[0.08] dark:bg-white/[0.03]']),
 
-                TextColumn::make('attachment_path')
-                    ->label('Scan')
-                    ->state(fn (EmployeeContract $record): string => filled($record->attachment_path) ? 'View File' : '—')
-                    ->badge()
-                    ->color(fn (EmployeeContract $record): string => filled($record->attachment_path) ? 'info' : 'gray')
-                    ->url(fn (EmployeeContract $record): ?string => filled($record->attachment_path) ? Storage::disk('public')->url($record->attachment_path) : null, shouldOpenInNewTab: true),
+                    Split::make([
+                        TextColumn::make('attachment_path')
+                            ->label('Scan')
+                            ->state(fn (EmployeeContract $record): string => filled($record->attachment_path) ? 'Scan: View File' : 'Scan: None')
+                            ->badge()
+                            ->color(fn (EmployeeContract $record): string => filled($record->attachment_path) ? 'info' : 'gray')
+                            ->url(fn (EmployeeContract $record): ?string => filled($record->attachment_path) ? Storage::disk('public')->url($record->attachment_path) : null, shouldOpenInNewTab: true)
+                            ->grow(false),
 
-                TextColumn::make('remarks')
-                    ->label('Remarks')
-                    ->limit(25)
-                    ->tooltip(fn (EmployeeContract $record): ?string => $record->remarks)
-                    ->placeholder('—')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                        TextColumn::make('remarks')
+                            ->label('Remarks')
+                            ->icon('heroicon-m-chat-bubble-left-ellipsis')
+                            ->iconColor('gray')
+                            ->color('gray')
+                            ->size('sm')
+                            ->limit(45)
+                            ->wrap()
+                            ->tooltip(fn (EmployeeContract $record): ?string => $record->remarks)
+                            ->placeholder('No remarks'),
+                    ])->extraAttributes(['class' => 'mt-3 pt-2.5 border-t border-gray-200/70 dark:border-white/[0.08] flex flex-wrap items-center gap-2']),
+                ])->extraAttributes(['class' => 'min-w-0 overflow-hidden']),
             ])
+            ->contentGrid([
+                'default' => 1,
+                'md' => 2,
+                'xl' => 3,
+            ])
+            ->paginationPageOptions([6, 12, 24, 30, 60])
             ->defaultSort('employee_id', 'desc')
             ->recordClasses(fn (EmployeeContract $record): ?string => match ($record->stage_status) {
                 EmployeeContract::STAGE_COMPLETED => 'border-l-4 border-emerald-500',
@@ -187,38 +248,44 @@ class EmployeeContractsTable
                             && $user instanceof User
                             && EmployeeContract::canManage($user);
                     }),
-                EditAction::make()
-                    ->modalWidth('6xl'),
-                Action::make('startRenewal')
-                    ->label('New Renewal')
-                    ->icon('heroicon-o-arrow-path')
-                    ->color('info')
-                    ->visible(fn (EmployeeContract $record): bool => (bool) $record->is_current
-                        && Auth::check()
-                        && Gate::forUser(Auth::user())->allows('create', EmployeeContract::class))
-                    ->modalHeading(fn (EmployeeContract $record): string => 'Start Contract Renewal — '.($record->employee?->name ?? $record->employee_id))
-                    ->modalDescription('Creates a new active contract record for this employee and archives the previous contract in renewal history.')
-                    ->schema([
-                        TextInput::make('contract_label')
-                            ->label('Renewal Label')
-                            ->default('Contract Renewal '.now()->format('Y'))
-                            ->required()
-                            ->maxLength(120),
-                    ])
-                    ->action(function (EmployeeContract $record, array $data): void {
-                        EmployeeContract::create([
-                            'employee_id' => $record->employee_id,
-                            'contract_label' => $data['contract_label'],
-                            'is_current' => true,
-                        ]);
+                ActionGroup::make([
+                    EditAction::make()
+                        ->modalWidth('6xl'),
+                    Action::make('startRenewal')
+                        ->label('New Renewal')
+                        ->icon('heroicon-o-arrow-path')
+                        ->color('info')
+                        ->visible(fn (EmployeeContract $record): bool => (bool) $record->is_current
+                            && Auth::check()
+                            && Gate::forUser(Auth::user())->allows('create', EmployeeContract::class))
+                        ->modalHeading(fn (EmployeeContract $record): string => 'Start Contract Renewal — '.($record->employee?->name ?? $record->employee_id))
+                        ->modalDescription('Creates a new active contract record for this employee and archives the previous contract in renewal history.')
+                        ->schema([
+                            TextInput::make('contract_label')
+                                ->label('Renewal Label')
+                                ->default('Contract Renewal '.now()->format('Y'))
+                                ->required()
+                                ->maxLength(120),
+                        ])
+                        ->action(function (EmployeeContract $record, array $data): void {
+                            EmployeeContract::create([
+                                'employee_id' => $record->employee_id,
+                                'contract_label' => $data['contract_label'],
+                                'is_current' => true,
+                            ]);
 
-                        Notification::make()
-                            ->title('Renewal Contract Created')
-                            ->body("New active contract ({$data['contract_label']}) started for {$record->employee_id}.")
-                            ->success()
-                            ->send();
-                    }),
-                DeleteAction::make(),
+                            Notification::make()
+                                ->title('Renewal Contract Created')
+                                ->body("New active contract ({$data['contract_label']}) started for {$record->employee_id}.")
+                                ->success()
+                                ->send();
+                        }),
+                    DeleteAction::make(),
+                ])
+                    ->label('More')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->button()
+                    ->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

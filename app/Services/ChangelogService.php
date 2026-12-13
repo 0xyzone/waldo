@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.35.1';
+    public const CURRENT_VERSION = '2.36.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.36.0',
+                'date' => '2026-12-13',
+                'type' => 'Minor',
+                'title' => 'Employee Contracts Card Grid Layout',
+                'summary' => 'Redesigned the Employee Contracts list into a responsive card grid with a 3-column milestone toggle box and a compact More actions menu.',
+                'sections' => [
+                    'Employee Contracts' => [
+                        'Converted EmployeeContractsTable from a wide 9-column table into a responsive 1/2/3-column card grid showing Emp. Code, Contract Status badge, Employee Name, Department, Contract label/version, Scan link, and Remarks.',
+                        'Organized Printed, Signed, and Copy Provided interactive toggles inside a clean 3-column milestone panel within each card.',
+                        'Kept Print as a primary card action and grouped Edit, New Renewal, and Delete into a compact More dropdown menu.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.35.1',
                 'date' => '2026-12-13',
