@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.36.3] - 2026-12-13
+
+### Fixed
+- **Employee Contracts Card Horizontal Overflow (`EmployeeContractsTable.php`, `contract-milestone-toggle.blade.php`)**:
+  - Stacked `Printed`, `Signed`, and `Copy Provided` as clean horizontal rows (`Stack::make` with `divide-y`) inside each card's milestone panel so dated milestones and actor attribution never overflow the right edge.
+
 ## [2.36.2] - 2026-12-13
 
 ### Fixed

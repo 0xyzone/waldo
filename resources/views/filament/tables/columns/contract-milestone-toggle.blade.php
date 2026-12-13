@@ -26,26 +26,38 @@
 @include('filament.tables.columns.contract-milestone-cell-script')
 
 @if (! $canEdit)
-    <div class="py-0.5">
+    <div @class([
+        'py-0.5',
+        'flex items-center justify-between gap-2 py-1.5' => $showLabel ?? false,
+    ])>
         @if ($showLabel ?? false)
-            <div class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                {{ $label }}
+            <div class="min-w-0">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    {{ $label }}
+                </div>
+                @if (filled($formattedDate) && filled($actorName))
+                    <div class="truncate text-[11px] text-gray-500 dark:text-gray-400">
+                        by {{ $actorName }}
+                    </div>
+                @endif
             </div>
         @endif
-        @if (filled($formattedDate))
-            <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums {{ $chipClasses }}">
-                {{ $formattedDate }}
-            </span>
-            @if (filled($actorName))
-                <div class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
-                    by {{ $actorName }}
-                </div>
+        <div @class(['shrink-0' => $showLabel ?? false])>
+            @if (filled($formattedDate))
+                <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums {{ $chipClasses }}">
+                    {{ $formattedDate }}
+                </span>
+                @if (! ($showLabel ?? false) && filled($actorName))
+                    <div class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                        by {{ $actorName }}
+                    </div>
+                @endif
+            @else
+                <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500 ring-1 ring-gray-300/60 dark:bg-white/[0.06] dark:text-gray-400 dark:ring-white/10">
+                    Pending
+                </span>
             @endif
-        @else
-            <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500 ring-1 ring-gray-300/60 dark:bg-white/[0.06] dark:text-gray-400 dark:ring-white/10">
-                Pending
-            </span>
-        @endif
+        </div>
     </div>
 @else
     <div
@@ -62,13 +74,25 @@
         x-on:click.outside="handleClickOutside($event)"
         x-on:keydown.esc.window="handleEscape($event)"
         x-on:contract-milestone-cell-open.window="if ($event.detail.key !== cellKey) { cancelInline(); }"
-        class="py-0.5"
+        @class([
+            'py-0.5',
+            'flex flex-wrap items-center justify-between gap-2 py-1.5' => $showLabel ?? false,
+        ])
     >
         @if ($showLabel ?? false)
-            <div class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                {{ $label }}
+            <div class="min-w-0 flex-1">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    {{ $label }}
+                </div>
+                <div
+                    x-cloak
+                    x-show="!saving && mode === 'idle' && savedYmd && actorName"
+                    x-text="actorName ? ('by ' + actorName) : ''"
+                    class="truncate text-[11px] text-gray-500 dark:text-gray-400"
+                ></div>
             </div>
         @endif
+        <div @class(['shrink-0 flex flex-col items-end' => $showLabel ?? false])>
         {{-- Keeps Alpine synchronized if external actions/modals alter this contract --}}
         <span
             class="hidden"
@@ -213,12 +237,14 @@
             </button>
         </div>
 
-        <div
-            x-cloak
-            x-show="!saving && mode === 'idle' && savedYmd && actorName"
-            x-text="actorName ? ('by ' + actorName) : ''"
-            class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400"
-        ></div>
+        @if (! ($showLabel ?? false))
+            <div
+                x-cloak
+                x-show="!saving && mode === 'idle' && savedYmd && actorName"
+                x-text="actorName ? ('by ' + actorName) : ''"
+                class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400"
+            ></div>
+        @endif
 
         <div
             x-cloak
@@ -226,6 +252,7 @@
             x-text="error"
             class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
         ></div>
+        </div>
 
         {{-- Anchored CleanDatePicker-Style Mini Calendar Popover --}}
         <div

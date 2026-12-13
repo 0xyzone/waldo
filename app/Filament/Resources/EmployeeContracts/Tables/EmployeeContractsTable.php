@@ -107,13 +107,12 @@ class EmployeeContractsTable
                         ])->extraAttributes(['class' => 'flex flex-wrap items-center gap-2']),
                     ])->extraAttributes(['class' => 'mt-3 space-y-1.5']),
 
-                    Split::make([
+                    Stack::make([
                         self::makeMilestoneColumn('printed', 'Printed', 'warning', true),
                         self::makeMilestoneColumn('signed', 'Signed', 'primary', true),
                         self::makeMilestoneColumn('copy_provided', 'Copy Provided', 'success', true),
                     ])
-                        ->from('sm')
-                        ->extraAttributes(['class' => 'mt-3 rounded-xl border border-gray-200/70 bg-gray-50/60 p-3 dark:border-white/[0.08] dark:bg-white/[0.03] gap-3']),
+                        ->extraAttributes(['class' => 'mt-3 w-full divide-y divide-gray-200/70 rounded-xl border border-gray-200/70 bg-gray-50/60 px-3 py-1 dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-white/[0.03]']),
 
                     Split::make([
                         TextColumn::make('attachment_path')

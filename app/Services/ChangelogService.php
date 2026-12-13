@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.36.2';
+    public const CURRENT_VERSION = '2.36.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.36.3',
+                'date' => '2026-12-13',
+                'type' => 'Patch',
+                'title' => 'Stack Employee Contract Milestones Vertically Inside Cards',
+                'summary' => 'Prevented horizontal card overflow by stacking Printed, Signed, and Copy Provided as clean horizontal rows inside the milestone panel.',
+                'sections' => [
+                    'Employee Contracts' => [
+                        'Switched the card milestone panel from a 3-column Split to a vertical Stack with subtle dividers so dated milestones and actor names never overflow card edges.',
+                        'Updated contract-milestone-toggle.blade.php ($showLabel mode) to align the milestone label and actor name on the left and the toggle/date chip on the right.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.36.2',
                 'date' => '2026-12-13',
