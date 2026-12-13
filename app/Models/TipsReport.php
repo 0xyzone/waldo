@@ -14,6 +14,39 @@ class TipsReport extends Model
 {
     use HasActionLogs;
 
+    protected static function booted(): void
+    {
+        static::deleting(function (TipsReport $report): void {
+            if ($report->isValidated()) {
+                return;
+            }
+
+            $month = strtolower((string) ($report->month ?? ''));
+            $year = (string) ($report->year ?? '');
+            $processedCodes = $report->items()
+                ->pluck('employee_code')
+                ->map(fn ($c) => strtoupper(trim((string) $c)))
+                ->filter()
+                ->unique()
+                ->values()
+                ->toArray();
+
+            if (! empty($processedCodes)) {
+                $adjustmentsQuery = TipsAdjustment::query();
+                if ($month !== '') {
+                    $adjustmentsQuery->whereRaw('LOWER(for_month) = ?', [$month]);
+                }
+                if ($year !== '') {
+                    $adjustmentsQuery->where('year', $year);
+                }
+                $adjustmentsQuery
+                    ->where('status', 'applied')
+                    ->whereIn(DB::raw('UPPER(TRIM(employee_id))'), $processedCodes)
+                    ->update(['status' => 'pending']);
+            }
+        });
+    }
+
     protected $fillable = [
         'title',
         'month',
@@ -109,7 +142,7 @@ class TipsReport extends Model
     }
 
     /**
-     * Validate and lock the report, updating applied tips adjustments to 'updated'
+     * Validate and lock the report, updating applied tips adjustments to 'completed'
      * and releasing held tips to 'Release' for active employees whose tips were held for this month.
      *
      * @return array{adjustments_count: int, released_held_count: int}
@@ -140,7 +173,7 @@ class TipsReport extends Model
                     $q->whereNull('status')->orWhere('status', '!=', 'cancelled');
                 })
                 ->whereIn(DB::raw('UPPER(TRIM(employee_id))'), $processedCodes)
-                ->update(['status' => 'updated']);
+                ->update(['status' => 'completed']);
         }
 
         // Release tips status to Release for employees whose tips were held for this month
@@ -227,7 +260,7 @@ class TipsReport extends Model
                 $adjustmentsQuery->where('year', $year);
             }
             $revertedCount = $adjustmentsQuery
-                ->where('status', 'updated')
+                ->whereIn('status', ['completed', 'applied'])
                 ->whereIn(DB::raw('UPPER(TRIM(employee_id))'), $processedCodes)
                 ->update(['status' => 'pending']);
         }

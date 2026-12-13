@@ -545,7 +545,7 @@ class ViewTipsReport extends ViewRecord implements HasTable
                     'remarks' => $data['remarks'],
                     'for_month' => $month,
                     'year' => $year,
-                    'status' => $this->record->isValidated() ? 'updated' : 'pending',
+                    'status' => $this->record->isValidated() ? 'completed' : 'applied',
                 ]);
 
                 // Recalculate matching TipsReportItem if exists
@@ -1505,7 +1505,7 @@ class ViewTipsReport extends ViewRecord implements HasTable
                 ->color('success')
                 ->requiresConfirmation()
                 ->modalHeading('Validate & Lock Tips Report')
-                ->modalDescription('Once validated, this tips report is permanently locked for auditing. Any applied tips adjustments will be updated to "Updated", and active employees whose tips were held for this month will be reverted to "Release". Editing and recalculating will be disabled. Proceed?')
+                ->modalDescription('Once validated, this tips report is permanently locked for auditing. Any applied tips adjustments will be updated to "Completed", and active employees whose tips were held for this month will be reverted to "Release". Editing and recalculating will be disabled. Proceed?')
                 ->modalSubmitActionLabel('Yes, Validate & Lock')
                 ->visible(fn () => ! $this->record->isValidated() && (TipsReportResource::canShield('ValidateReport') || (auth()->user()?->hasRole('super_admin') ?? true)))
                 ->action(function () {
@@ -1514,7 +1514,7 @@ class ViewTipsReport extends ViewRecord implements HasTable
                     $this->resetTable();
                     $body = 'This tips report has been validated and locked.';
                     if (($result['adjustments_count'] ?? 0) > 0) {
-                        $body .= " {$result['adjustments_count']} applied tips adjustment(s) updated to 'Updated'.";
+                        $body .= " {$result['adjustments_count']} applied tips adjustment(s) updated to 'Completed'.";
                     }
                     if (($result['released_held_count'] ?? 0) > 0) {
                         $body .= " {$result['released_held_count']} employee(s) with held tips released to 'Release'.";

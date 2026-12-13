@@ -22,9 +22,13 @@ class ListTipsAdjustments extends ListRecords
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'pending'))
                 ->badge(TipsAdjustment::where('status', 'pending')->count())
                 ->badgeColor('warning'),
-            'updated' => Tab::make('Updated')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'updated'))
-                ->badge(TipsAdjustment::where('status', 'updated')->count())
+            'applied' => Tab::make('Applied')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'applied'))
+                ->badge(TipsAdjustment::where('status', 'applied')->count())
+                ->badgeColor('info'),
+            'completed' => Tab::make('Completed')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'completed'))
+                ->badge(TipsAdjustment::where('status', 'completed')->count())
                 ->badgeColor('success'),
             'cancelled' => Tab::make('Cancelled')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'cancelled'))

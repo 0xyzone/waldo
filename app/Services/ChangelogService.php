@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.34.3';
+    public const CURRENT_VERSION = '2.35.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,23 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.35.0',
+                'date' => '2026-12-13',
+                'type' => 'Minor',
+                'title' => 'Tips Adjustments Lifecycle (Applied & Completed) + Leavers Card Grid',
+                'summary' => 'Added the "Applied" status during Tips Report generation, replaced "Updated" with "Completed" upon report validation, migrated legacy records, and redesigned the Leavers list into a responsive card grid with reachable actions.',
+                'sections' => [
+                    'Tips Adjustments' => [
+                        'Added "Applied" status option (blue/info) and "Completed" status option (emerald green, replacing "Updated") across Tips Adjustments table and list tabs.',
+                        'Automatically marks matching pending Tips Adjustments as "applied" when a Tips Report is generated/recalculated, transitions them to "completed" on Validate & Lock, and reverts them to "pending" when unlocked or when a draft report is deleted.',
+                        'Added Laravel migration to convert existing Tips Adjustments with status "updated" to "completed".',
+                    ],
+                    'Leavers' => [
+                        'Redesigned LeaversTable into a responsive 1/2/3-column card grid showing Employee Code, Name, Department, Designation, Leaving Date, Status, Offboarded badge, Salary/Tips/CL release flags, Remarks, and directly reachable row actions on every card.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.34.3',
                 'date' => '2026-12-13',

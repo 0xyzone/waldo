@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\Leaver;
 use App\Models\User;
 use App\Services\LeaverExportService;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -19,7 +20,8 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
-use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Contracts\HasTable;
@@ -43,63 +45,104 @@ class LeaversTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
+                'employee.department',
+                'employee.designation',
+            ]))
             ->columns([
-                TextColumn::make('#')
-                    ->rowIndex(),
-                TextColumn::make('employee_id')
-                    ->label('Employee Code')
-                    ->copyable()
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('employee.name')
-                    ->label('Name')
-                    ->copyable()
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('employee.department.name')
-                    ->label('Department')
-                    ->sortable(),
-                TextColumn::make('employee.designation.name')
-                    ->label('Designation')
-                    ->sortable(),
-                TextColumn::make('leaving_date')
-                    ->label('Leaving Date')
-                    ->date()
-                    ->sortable(),
-                SelectColumn::make('status')
-                    ->options([
-                        'pending' => 'Pending',
-                        'cleared' => 'Cleared',
-                        'cancelled' => 'Cancelled',
-                    ])
-                    ->disabled(fn (Leaver $record) => Gate::denies('update', $record)),
-                IconColumn::make('hold_salary')
-                    ->label('Salary')
-                    ->icon(fn ($record) => $record->hold_salary ? 'heroicon-o-x-circle' : 'heroicon-o-check-circle')
-                    ->tooltip(fn ($record) => $record->hold_salary ? 'Hold Salary' : 'Release Salary')
-                    ->color(fn ($record) => $record->hold_salary ? 'danger' : 'success'),
-                IconColumn::make('hold_tips')
-                    ->label('Tips')
-                    ->icon(fn ($record) => $record->hold_tips ? 'heroicon-o-x-circle' : 'heroicon-o-check-circle')
-                    ->tooltip(fn ($record) => $record->hold_tips ? 'Hold Tips' : 'Release Tips')
-                    ->visible(fn (): bool => self::isHrOrSuperAdmin())
-                    ->color(fn ($record) => $record->hold_tips ? 'danger' : 'success'),
-                IconColumn::make('publish_cl')
-                    ->label('Publish CL')
-                    ->boolean(),
-                TextColumn::make('remarks')
-                    ->limit(20)
-                    ->tooltip(fn ($state) => $state)
-                    ->sortable(),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                Stack::make([
+                    Split::make([
+                        TextColumn::make('employee_id')
+                            ->label('Employee Code')
+                            ->fontFamily('mono')
+                            ->copyable()
+                            ->searchable()
+                            ->sortable()
+                            ->color('primary')
+                            ->badge()
+                            ->grow(false),
+                        Split::make([
+                            SelectColumn::make('status')
+                                ->options([
+                                    'pending' => 'Pending',
+                                    'cleared' => 'Cleared',
+                                    'cancelled' => 'Cancelled',
+                                ])
+                                ->disabled(fn (Leaver $record) => Gate::denies('update', $record))
+                                ->grow(false),
+                            TextColumn::make('offboarded')
+                                ->badge()
+                                ->formatStateUsing(fn ($state): string => $state ? 'Offboarded' : 'Pending Offboard')
+                                ->color(fn ($state): string => $state ? 'success' : 'warning')
+                                ->grow(false),
+                        ])->extraAttributes(['class' => 'flex items-center justify-end gap-2']),
+                    ]),
+                    Stack::make([
+                        TextColumn::make('employee.name')
+                            ->weight('bold')
+                            ->size('lg')
+                            ->searchable()
+                            ->sortable()
+                            ->copyable(),
+                        Split::make([
+                            TextColumn::make('employee.department.name')
+                                ->icon('heroicon-m-building-office-2')
+                                ->iconColor('primary')
+                                ->color('gray')
+                                ->size('sm')
+                                ->sortable(),
+                            TextColumn::make('employee.designation.name')
+                                ->icon('heroicon-m-briefcase')
+                                ->iconColor('primary')
+                                ->color('gray')
+                                ->size('sm')
+                                ->sortable(),
+                        ])->extraAttributes(['class' => 'flex flex-wrap gap-x-4 gap-y-1']),
+                        TextColumn::make('leaving_date')
+                            ->icon('heroicon-m-calendar')
+                            ->iconColor('primary')
+                            ->color('gray')
+                            ->size('sm')
+                            ->date()
+                            ->formatStateUsing(fn ($state): string => $state ? 'Leaving: '.Carbon::parse($state)->format('M j, Y') : 'Leaving: —')
+                            ->sortable(),
+                    ])->extraAttributes(['class' => 'my-3 space-y-1.5']),
+                    Split::make([
+                        TextColumn::make('hold_salary')
+                            ->badge()
+                            ->formatStateUsing(fn ($state): string => $state ? 'Salary: Hold' : 'Salary: Release')
+                            ->color(fn ($state): string => $state ? 'danger' : 'success')
+                            ->grow(false),
+                        TextColumn::make('hold_tips')
+                            ->badge()
+                            ->formatStateUsing(fn ($state): string => $state ? 'Tips: Hold' : 'Tips: Release')
+                            ->color(fn ($state): string => $state ? 'danger' : 'success')
+                            ->visible(fn (): bool => self::isHrOrSuperAdmin())
+                            ->grow(false),
+                        TextColumn::make('publish_cl')
+                            ->badge()
+                            ->formatStateUsing(fn ($state): string => $state ? 'CL: Publish' : 'CL: Hold')
+                            ->color(fn ($state): string => $state ? 'success' : 'danger')
+                            ->grow(false),
+                    ])->extraAttributes(['class' => 'flex flex-wrap gap-2']),
+                    TextColumn::make('remarks')
+                        ->icon('heroicon-m-chat-bubble-left-ellipsis')
+                        ->iconColor('gray')
+                        ->color('gray')
+                        ->size('sm')
+                        ->limit(70)
+                        ->tooltip(fn ($state) => $state)
+                        ->placeholder('No remarks')
+                        ->sortable()
+                        ->extraAttributes(['class' => 'mt-2.5 pt-2.5 border-t border-gray-200/70 dark:border-white/[0.08]']),
+                ]),
             ])
+            ->contentGrid([
+                'default' => 1,
+                'sm' => 2,
+                'xl' => 3,
+            ])
+            ->paginationPageOptions([6, 12, 24, 30, 60])
             ->defaultSort('id', 'desc')
             ->recordClasses(fn (Leaver $record) => match (strtolower((string) $record->status)) {
                 'cleared' => 'bg-emerald-950 border-emerald-200 dark:border-emerald-900',

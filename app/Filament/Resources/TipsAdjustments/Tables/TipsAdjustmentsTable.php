@@ -28,7 +28,8 @@ class TipsAdjustmentsTable
                 SelectColumn::make('status')
                     ->options([
                         'pending' => 'Pending',
-                        'updated' => 'Updated',
+                        'applied' => 'Applied',
+                        'completed' => 'Completed',
                         'cancelled' => 'Cancelled',
                     ]),
                 TextColumn::make('employee.employee_code')
@@ -84,7 +85,8 @@ class TipsAdjustmentsTable
             ])
             ->defaultSort('id', 'desc')
             ->recordClasses(fn (TipsAdjustment $record) => match (strtolower((string) $record->status)) {
-                'updated' => 'bg-emerald-950 border-emerald-200 dark:border-emerald-900',
+                'applied' => 'bg-sky-50/70 dark:bg-sky-950/60 border-sky-200 dark:border-sky-900',
+                'completed' => 'bg-emerald-950 border-emerald-200 dark:border-emerald-900',
                 'cancelled' => 'bg-gray-500 border-gray-200 dark:border-gray-700',
                 default => null,
             })

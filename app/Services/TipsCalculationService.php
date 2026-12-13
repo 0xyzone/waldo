@@ -349,6 +349,31 @@ class TipsCalculationService
                 ]);
             }
 
+            // Mark matching pending tips adjustments for included employees as 'applied'
+            $appliedCodes = TipsReportItem::where('tips_report_id', $report->id)
+                ->pluck('employee_code')
+                ->map(fn ($c) => strtoupper(trim((string) $c)))
+                ->filter()
+                ->unique()
+                ->values()
+                ->toArray();
+
+            if (! empty($appliedCodes)) {
+                $appliedQuery = TipsAdjustment::query();
+                if ($month !== '') {
+                    $appliedQuery->whereRaw('LOWER(for_month) = ?', [$month]);
+                }
+                if ($year !== '') {
+                    $appliedQuery->where('year', $year);
+                }
+                $appliedQuery
+                    ->where(function ($q) {
+                        $q->whereNull('status')->orWhere('status', 'pending');
+                    })
+                    ->whereIn(DB::raw('UPPER(TRIM(employee_id))'), $appliedCodes)
+                    ->update(['status' => 'applied']);
+            }
+
             // Update status to generated
             $report->update(['status' => 'generated']);
         });

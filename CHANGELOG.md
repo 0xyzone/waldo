@@ -4,6 +4,18 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.35.0] - 2026-12-13
+
+### Added
+- **Tips Adjustments `Applied` & `Completed` Lifecycle (`TipsAdjustmentsTable.php`, `ListTipsAdjustments.php`, `TipsCalculationService.php`, `TipsReport.php`, `ViewTipsReport.php`)**:
+  - Added `Applied` (blue/info) status and replaced `Updated` with `Completed` (emerald green) across the status selector, row highlights, and list tabs.
+  - Matching `pending` adjustments automatically transition to `applied` when a Tips Report is generated, move to `completed` when `validateAndLock()` runs, and revert to `pending` when unlocked or when a draft Tips Report is deleted.
+  - Added migration `2026_12_13_103522_update_tips_adjustments_updated_status_to_completed.php` to convert all existing `status = 'updated'` records to `'completed'`.
+
+### Changed
+- **Leavers Card Grid Layout (`app/Filament/Resources/Leavers/Tables/LeaversTable.php`)**:
+  - Redesigned the Leavers list from a wide 13-column table into a responsive 1/2/3-column `contentGrid` card layout with all employee details, inline status selector, Salary/Tips/CL release badges, remarks, and directly reachable action buttons on every card.
+
 ## [2.34.3] - 2026-12-13
 
 ### Fixed
