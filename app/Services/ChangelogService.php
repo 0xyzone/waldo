@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.36.0';
+    public const CURRENT_VERSION = '2.36.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.36.1',
+                'date' => '2026-12-13',
+                'type' => 'Patch',
+                'title' => 'Fix Employee Contracts Card Grid DOM & Milestone Panel',
+                'summary' => 'Fixed the broken card grid markup on Employee Contracts by pushing the milestone script out of the card DOM and replacing the nested Grid/Stack layout with a clean Split milestone panel.',
+                'sections' => [
+                    'Employee Contracts' => [
+                        'Moved the inline milestone script include in contract-milestone-toggle.blade.php into @pushOnce(\'scripts\') so it never injects a <script> sibling inside contentGrid cards.',
+                        'Added optional $showLabel support directly inside contract-milestone-toggle.blade.php and switched EmployeeContractsTable to a clean Split::make(...)->from(\'sm\') milestone panel.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.36.0',
                 'date' => '2026-12-13',

@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.36.1] - 2026-12-13
+
+### Fixed
+- **Employee Contracts Card Grid DOM (`EmployeeContractsTable.php`, `contract-milestone-toggle.blade.php`)**:
+  - Moved `@include('filament.tables.columns.contract-milestone-cell-script')` into `@pushOnce('scripts')` so `<script>` is never injected inside a `contentGrid` card's `ViewColumn`.
+  - Added `$showLabel` support inside `contract-milestone-toggle.blade.php` and switched the milestone panel to `Split::make(...)->from('sm')`.
+
 ## [2.36.0] - 2026-12-13
 
 ### Changed

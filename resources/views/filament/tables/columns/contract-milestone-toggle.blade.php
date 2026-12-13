@@ -23,10 +23,17 @@
     };
 @endphp
 
-@include('filament.tables.columns.contract-milestone-cell-script')
+@pushOnce('scripts')
+    @include('filament.tables.columns.contract-milestone-cell-script')
+@endPushOnce
 
 @if (! $canEdit)
     <div class="py-0.5">
+        @if ($showLabel ?? false)
+            <div class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                {{ $label }}
+            </div>
+        @endif
         @if (filled($formattedDate))
             <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums {{ $chipClasses }}">
                 {{ $formattedDate }}
@@ -59,6 +66,11 @@
         x-on:contract-milestone-cell-open.window="if ($event.detail.key !== cellKey) { cancelInline(); }"
         class="py-0.5"
     >
+        @if ($showLabel ?? false)
+            <div class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                {{ $label }}
+            </div>
+        @endif
         {{-- Keeps Alpine synchronized if external actions/modals alter this contract --}}
         <span
             class="hidden"

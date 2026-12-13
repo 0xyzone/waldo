@@ -17,7 +17,6 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
-use Filament\Tables\Columns\Layout\Grid;
 use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
@@ -107,37 +106,13 @@ class EmployeeContractsTable
                         ])->extraAttributes(['class' => 'flex flex-wrap items-center gap-2']),
                     ])->extraAttributes(['class' => 'mt-3 space-y-1.5']),
 
-                    Grid::make([
-                        'default' => 1,
-                        'sm' => 3,
-                    ])->schema([
-                        Stack::make([
-                            TextColumn::make('printed_label')
-                                ->state('Printed')
-                                ->size('xs')
-                                ->weight('semibold')
-                                ->color('gray'),
-                            self::makeMilestoneColumn('printed', 'Printed', 'warning'),
-                        ])->extraAttributes(['class' => 'space-y-1 min-w-0']),
-
-                        Stack::make([
-                            TextColumn::make('signed_label')
-                                ->state('Signed')
-                                ->size('xs')
-                                ->weight('semibold')
-                                ->color('gray'),
-                            self::makeMilestoneColumn('signed', 'Signed', 'primary'),
-                        ])->extraAttributes(['class' => 'space-y-1 min-w-0']),
-
-                        Stack::make([
-                            TextColumn::make('copy_provided_label')
-                                ->state('Copy Provided')
-                                ->size('xs')
-                                ->weight('semibold')
-                                ->color('gray'),
-                            self::makeMilestoneColumn('copy_provided', 'Copy Provided', 'success'),
-                        ])->extraAttributes(['class' => 'space-y-1 min-w-0']),
-                    ])->extraAttributes(['class' => 'mt-3 rounded-xl border border-gray-200/70 bg-gray-50/60 p-3 dark:border-white/[0.08] dark:bg-white/[0.03]']),
+                    Split::make([
+                        self::makeMilestoneColumn('printed', 'Printed', 'warning', true),
+                        self::makeMilestoneColumn('signed', 'Signed', 'primary', true),
+                        self::makeMilestoneColumn('copy_provided', 'Copy Provided', 'success', true),
+                    ])
+                        ->from('sm')
+                        ->extraAttributes(['class' => 'mt-3 rounded-xl border border-gray-200/70 bg-gray-50/60 p-3 dark:border-white/[0.08] dark:bg-white/[0.03] gap-3']),
 
                     Split::make([
                         TextColumn::make('attachment_path')
@@ -375,7 +350,7 @@ class EmployeeContractsTable
             ]));
     }
 
-    private static function makeMilestoneColumn(string $prefix, string $label, string $activeColor): ViewColumn
+    private static function makeMilestoneColumn(string $prefix, string $label, string $activeColor, bool $showLabel = false): ViewColumn
     {
         $byRelation = match ($prefix) {
             'printed' => 'printedBy',
@@ -395,6 +370,7 @@ class EmployeeContractsTable
                 'byRelation' => $byRelation,
                 'dateColumn' => $dateColumn,
                 'canEdit' => self::canQuickEditMilestone(),
+                'showLabel' => $showLabel,
             ])
             ->disabledClick()
             ->sortable();
