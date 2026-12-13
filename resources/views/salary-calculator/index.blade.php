@@ -174,9 +174,9 @@
     ═══════════════════════════════════════════════════════════════ -->
     <div id="screen-app" class="relative z-10 min-h-screen flex flex-col justify-between">
 
-        <!-- Top Navigation Bar (Mobile Optimized) -->
-        <header class="no-print sticky top-0 z-40 border-b border-white/[0.08] bg-[#0b0f17]/90 backdrop-blur-md px-3 sm:px-6 lg:px-8 py-2.5">
-            <div class="max-w-[1760px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <!-- Top Navigation Bar (Mobile Optimized, Single-Row) -->
+        <header id="sc-top-header" class="no-print sticky top-0 z-40 border-b border-white/[0.08] bg-[#0b0f17]/95 backdrop-blur-md px-3 sm:px-6 lg:px-8 py-2">
+            <div class="max-w-[1760px] mx-auto flex items-center justify-between gap-2">
                 <!-- Brand Title -->
                 <div class="flex items-center gap-3">
                     <a href="/kamkaj" class="flex items-center gap-3 group transition-colors" aria-label="Waldo Kamkaj">
@@ -234,49 +234,76 @@
         <main class="flex-1 max-w-[1760px] w-full mx-auto px-3 sm:px-5 lg:px-7 py-3 sm:py-4 space-y-3.5 sm:space-y-4">
 
             <!-- Hero Banner with Live Totals (Sticky Quick Preview) -->
-            <div x-data="{ showStickyDetails: false }" class="sticky top-[56px] sm:top-[62px] z-30 relative overflow-hidden rounded-2xl p-3 sm:px-5 sm:py-3.5 border border-orange-500/30 bg-gradient-to-r from-slate-900/95 via-[#131b2e]/95 to-[#1a1528]/95 backdrop-blur-xl text-white shadow-xl shadow-black/40">
+            <div
+                x-data="{
+                    showStickyDetails: false,
+                    stickyTop: 58,
+                    syncHeaderOffset() {
+                        const h = document.getElementById('sc-top-header');
+                        if (h) this.stickyTop = h.offsetHeight;
+                    }
+                }"
+                x-init="syncHeaderOffset(); window.addEventListener('resize', () => syncHeaderOffset())"
+                :style="'top: ' + stickyTop + 'px'"
+                class="sticky z-30 relative overflow-hidden rounded-2xl p-3 sm:px-5 sm:py-3.5 border border-orange-500/30 bg-gradient-to-r from-slate-900/95 via-[#131b2e]/95 to-[#1a1528]/95 backdrop-blur-xl text-white shadow-xl shadow-black/40"
+            >
                 <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-orange-500/20 rounded-full blur-3xl pointer-events-none"></div>
                 <div class="absolute -left-10 -top-10 w-60 h-60 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
-                <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5 sm:gap-4">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-2 mb-1">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-orange-500/20 border border-orange-500/35 text-orange-300">
-                                <span>✨</span> Live Payroll Simulator
-                            </span>
+                <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-2 sm:gap-4">
+                    <div class="w-full min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/20 border border-orange-500/35 text-orange-300 mb-1">
+                                    <span>✨</span> Live Payroll Simulator
+                                </span>
+                                <h2 class="text-sm sm:text-xl font-black tracking-tight truncate">
+                                    Salary &amp; Benefits Calculator
+                                </h2>
+                            </div>
                             <button
                                 type="button"
                                 @click="showStickyDetails = !showStickyDetails"
-                                class="md:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800/90 border border-slate-700 text-slate-300"
+                                class="md:hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800/90 border border-slate-700 text-orange-300 cursor-pointer"
                             >
-                                <span x-text="showStickyDetails ? 'Hide Summary ▴' : 'Summary ▾'"></span>
+                                <span x-text="showStickyDetails ? 'Hide ▴' : 'Summary ▾'"></span>
                             </button>
                         </div>
-                        <h2 class="text-base sm:text-xl font-black tracking-tight">
-                            Salary &amp; Benefits Calculator
-                        </h2>
 
                         <!-- Compact Zero-Bloat Inline Summary Strip (Desktop always visible, Mobile toggleable) -->
-                        <div :class="showStickyDetails ? 'flex' : 'hidden md:flex'" class="flex-wrap items-center gap-1.5 mt-2 text-[11px]">
-                            <span class="px-2 py-0.5 rounded-md bg-slate-950/70 border border-white/[0.08] text-slate-300 font-mono-numbers">
+                        <div :class="showStickyDetails ? 'flex' : 'hidden md:flex'" class="flex-wrap items-center gap-1.5 mt-2 text-[10.5px] sm:text-[11px]">
+                            <span class="px-2 py-0.5 rounded-md bg-slate-950/75 border border-white/[0.08] text-slate-300 font-mono-numbers">
                                 Base: <strong class="text-white">Rs. <span x-text="formatNumber(grossSalary)"></span></strong>
                             </span>
                             <template x-if="totalOtAmount > 0">
-                                <span class="px-2 py-0.5 rounded-md bg-slate-950/70 border border-orange-500/25 text-orange-300 font-mono-numbers">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-950/75 border border-orange-500/25 text-orange-300 font-mono-numbers">
                                     OT: +Rs. <span x-text="formatNumber(totalOtAmount)"></span>
                                 </span>
                             </template>
+                            <template x-if="totalAdjustments !== 0">
+                                <span
+                                    class="px-2 py-0.5 rounded-md bg-slate-950/75 border font-mono-numbers"
+                                    :class="totalAdjustments >= 0 ? 'border-emerald-500/25 text-emerald-300' : 'border-rose-500/25 text-rose-300'"
+                                >
+                                    Adj: <span x-text="totalAdjustments >= 0 ? '+Rs. ' : '-Rs. '"></span><span x-text="formatNumber(Math.abs(totalAdjustments))"></span>
+                                </span>
+                            </template>
+                            <template x-if="includeFestival && festivalAllowanceAmount > 0">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-950/75 border border-orange-500/25 text-orange-300 font-mono-numbers">
+                                    Festival: +Rs. <span x-text="formatNumber(festivalAllowanceAmount)"></span>
+                                </span>
+                            </template>
                             <template x-if="loyaltyReleasedAmount > 0">
-                                <span class="px-2 py-0.5 rounded-md bg-slate-950/70 border border-emerald-500/25 text-emerald-300 font-mono-numbers">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-950/75 border border-emerald-500/25 text-emerald-300 font-mono-numbers">
                                     Loyalty 55%: +Rs. <span x-text="formatNumber(loyaltyReleasedAmount)"></span>
                                 </span>
                             </template>
                             <template x-if="clReleaseAmount > 0">
-                                <span class="px-2 py-0.5 rounded-md bg-slate-950/70 border border-emerald-500/25 text-emerald-300 font-mono-numbers">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-950/75 border border-emerald-500/25 text-emerald-300 font-mono-numbers">
                                     CL: +Rs. <span x-text="formatNumber(clReleaseAmount)"></span>
                                 </span>
                             </template>
-                            <span class="px-2 py-0.5 rounded-md bg-slate-950/70 border border-rose-500/25 text-rose-300 font-mono-numbers">
+                            <span class="px-2 py-0.5 rounded-md bg-slate-950/75 border border-rose-500/25 text-rose-300 font-mono-numbers">
                                 SSF 11%: -Rs. <span x-text="formatNumber(ssf11Amount)"></span>
                             </span>
                             <span class="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-200 font-mono-numbers" title="Employer 20% SSF Deposit (Not deducted from employee)">

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.34.2';
+    public const CURRENT_VERSION = '2.34.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.34.3',
+                'date' => '2026-12-13',
+                'title' => 'Mobile Sticky Header Offset & Complete Summary Pills in Salary Calculator',
+                'type' => 'micro',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'description' => 'Fixed mobile sticky banner clipping behind the top navbar by keeping `<header>` single-row and syncing `stickyTop` dynamically to `header.offsetHeight`, and added missing Adjustments & Festival Allowance pills to the sticky summary strip.',
+                'highlights' => [
+                    'Dynamic Sticky Offset (`resources/views/salary-calculator/index.blade.php`): Kept `<header>` single-row on mobile and bound `:style="\'top: \' + stickyTop + \'px\'"` from `#sc-top-header.offsetHeight` so the sticky banner and mobile `Summary ▾` button never clip.',
+                    'Complete Sticky Summary: Added `Adj` (`totalAdjustments`) and `Festival` (`festivalAllowanceAmount`) pills to the inline summary strip.',
+                ],
+            ],
             [
                 'version' => '2.34.2',
                 'date' => '2026-12-13',

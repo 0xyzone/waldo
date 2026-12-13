@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.34.3] - 2026-12-13
+
+### Fixed
+- **Mobile Sticky Header Overlap & Complete Summary Pills (`resources/views/salary-calculator/index.blade.php`)**:
+  - Kept `<header>` single-row on mobile (`#sc-top-header`) and dynamically bound the sticky banner's `top` offset to `#sc-top-header.offsetHeight` so the banner and mobile `Summary ▾` button never get clipped behind the header.
+  - Added `Adj` and `Festival` pills to the inline sticky summary strip so all active factors are visible.
+
 ## [2.34.2] - 2026-12-13
 
 ### Fixed
