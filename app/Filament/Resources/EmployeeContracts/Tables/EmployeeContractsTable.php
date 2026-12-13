@@ -36,6 +36,7 @@ class EmployeeContractsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->recordAction(null)
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
                 'employee.department:id,name',
                 'employee.designation:id,name',

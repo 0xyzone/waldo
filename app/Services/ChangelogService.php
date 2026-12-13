@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.36.1';
+    public const CURRENT_VERSION = '2.36.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.36.2',
+                'date' => '2026-12-13',
+                'type' => 'Patch',
+                'title' => 'Fix Nested Button & Milestone Script on Employee Contracts Cards',
+                'summary' => 'Disabled the outer card recordAction button wrapper so interactive milestone toggle buttons never nest inside a <button>, and restored the inline milestone script include so Alpine expressions initialize cleanly.',
+                'sections' => [
+                    'Employee Contracts' => [
+                        'Added ->recordAction(null) on EmployeeContractsTable so Filament renders <div class="fi-ta-record-content"> instead of <button class="fi-ta-record-content">, preventing HTML5 auto-closing of the card at the first milestone switch.',
+                        'Restored @include(\'filament.tables.columns.contract-milestone-cell-script\') in contract-milestone-toggle.blade.php so window.WaldoContractMilestoneCell is always defined before Alpine initializes.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.36.1',
                 'date' => '2026-12-13',

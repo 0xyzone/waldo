@@ -23,9 +23,7 @@
     };
 @endphp
 
-@pushOnce('scripts')
-    @include('filament.tables.columns.contract-milestone-cell-script')
-@endPushOnce
+@include('filament.tables.columns.contract-milestone-cell-script')
 
 @if (! $canEdit)
     <div class="py-0.5">
