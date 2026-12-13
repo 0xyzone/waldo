@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.34.1';
+    public const CURRENT_VERSION = '2.34.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.34.2',
+                'date' => '2026-12-13',
+                'title' => 'Fix Select Dropdown Arrow Alignment in Salary Calculator',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Replaced native browser select chevrons on the Month and Year dropdowns with padded `appearance-none` selects and centered custom chevron icons inside each input.',
+                'highlights' => [
+                    'Select Arrow Alignment (`resources/views/salary-calculator/index.blade.php`): Added `appearance-none pr-8` and `right-2.5` chevron icons on Month and Year selects.',
+                ],
+            ],
             [
                 'version' => '2.34.1',
                 'date' => '2026-12-13',

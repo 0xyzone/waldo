@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.34.2] - 2026-12-13
+
+### Fixed
+- **Select Dropdown Arrow Alignment (`resources/views/salary-calculator/index.blade.php`)**:
+  - Replaced native browser chevrons on the Month and Year `<select>` fields with `appearance-none pr-8` and properly inset `right-2.5` chevron icons.
+
 ## [2.34.1] - 2026-12-13
 
 ### Changed

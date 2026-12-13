@@ -407,24 +407,30 @@
                             <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
                                 <div class="space-y-1">
                                     <label class="block text-[10px] uppercase font-bold text-slate-400">Month</label>
-                                    <select x-model.number="selectedMonth"
-                                            @change="saveState()"
-                                            class="block w-full rounded-xl border-0 py-2 px-2.5 text-xs text-white bg-slate-950/70 ring-1 ring-inset ring-slate-700 focus:ring-2 focus:ring-orange-500 font-semibold cursor-pointer">
-                                        <template x-for="(mName, idx) in months" :key="idx">
-                                            <option :value="idx" :selected="selectedMonth === idx" x-text="mName" class="bg-slate-900 text-white"></option>
-                                        </template>
-                                    </select>
+                                    <div class="relative">
+                                        <select x-model.number="selectedMonth"
+                                                @change="saveState()"
+                                                class="appearance-none block w-full rounded-xl border-0 py-2 pl-2.5 pr-8 text-xs text-white bg-slate-950/70 ring-1 ring-inset ring-slate-700 focus:ring-2 focus:ring-orange-500 font-semibold cursor-pointer">
+                                            <template x-for="(mName, idx) in months" :key="idx">
+                                                <option :value="idx" :selected="selectedMonth === idx" x-text="mName" class="bg-slate-900 text-white"></option>
+                                            </template>
+                                        </select>
+                                        <i class="fa-solid fa-chevron-down pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
+                                    </div>
                                 </div>
 
                                 <div class="space-y-1">
                                     <label class="block text-[10px] uppercase font-bold text-slate-400">Year</label>
-                                    <select x-model.number="selectedYear"
-                                            @change="saveState()"
-                                            class="block w-full rounded-xl border-0 py-2 px-2.5 text-xs text-white bg-slate-950/70 ring-1 ring-inset ring-slate-700 focus:ring-2 focus:ring-orange-500 font-semibold cursor-pointer">
-                                        <template x-for="yr in yearOptions" :key="yr">
-                                            <option :value="yr" :selected="selectedYear === yr" x-text="yr" class="bg-slate-900 text-white"></option>
-                                        </template>
-                                    </select>
+                                    <div class="relative">
+                                        <select x-model.number="selectedYear"
+                                                @change="saveState()"
+                                                class="appearance-none block w-full rounded-xl border-0 py-2 pl-2.5 pr-8 text-xs text-white bg-slate-950/70 ring-1 ring-inset ring-slate-700 focus:ring-2 focus:ring-orange-500 font-semibold cursor-pointer">
+                                            <template x-for="yr in yearOptions" :key="yr">
+                                                <option :value="yr" :selected="selectedYear === yr" x-text="yr" class="bg-slate-900 text-white"></option>
+                                            </template>
+                                        </select>
+                                        <i class="fa-solid fa-chevron-down pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
+                                    </div>
                                 </div>
                             </div>
                         </div>
