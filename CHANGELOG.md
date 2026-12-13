@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.34.1] - 2026-12-13
+
+### Changed
+- **Distinct Reserves Card & Sticky Summary Strip (`resources/views/salary-calculator/index.blade.php`)**:
+  - Grouped **Employer SSF Deposit (20%)** and **Loyalty Bonus Held (45%)** into a distinct amber-bordered **Company Deposits & Held Reserves** box (`Not deducted from take-home`) inside the Net Remuneration Summary.
+  - Added compact inline summary pills (`Base`, `OT`, `Loyalty 55%`, `CL`, `SSF 11%`, `Co. SSF 20%`, `Held 45%`) directly inside the sticky quick-preview banner (always visible on desktop, toggleable via `Summary ▾` on mobile).
+
 ## [2.34.0] - 2026-12-13
 
 ### Added

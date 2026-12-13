@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.34.0';
+    public const CURRENT_VERSION = '2.34.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.34.1',
+                'date' => '2026-12-13',
+                'title' => 'Distinct Reserves Card & Compact Sticky Summary Strip in Salary Calculator',
+                'type' => 'micro',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'description' => 'Visually separated Employer SSF Deposit (20%) and Loyalty Bonus Held (45%) into a dedicated `Company Deposits & Held Reserves` card, and added compact inline summary pills inside the sticky banner.',
+                'highlights' => [
+                    'Reserves Distinction (`resources/views/salary-calculator/index.blade.php`): Grouped Employer SSF (20%) and Loyalty Held (45% + 24-mo total) into an amber-bordered `Company Deposits & Held Reserves` card clearly marked as not deducted from take-home.',
+                    'Compact Sticky Summary: Added zero-bloat inline summary micro-pills (`Base`, `OT`, `Loyalty 55%`, `CL`, `SSF 11%`, `Co. SSF 20%`, `Held 45%`) inside the sticky header with a mobile `Summary ▾` toggle.',
+                ],
+            ],
             [
                 'version' => '2.34.0',
                 'date' => '2026-12-13',

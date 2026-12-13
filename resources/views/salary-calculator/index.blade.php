@@ -234,21 +234,60 @@
         <main class="flex-1 max-w-[1760px] w-full mx-auto px-3 sm:px-5 lg:px-7 py-3 sm:py-4 space-y-3.5 sm:space-y-4">
 
             <!-- Hero Banner with Live Totals (Sticky Quick Preview) -->
-            <div class="sticky top-[56px] sm:top-[62px] z-30 relative overflow-hidden rounded-2xl p-3.5 sm:p-5 border border-orange-500/30 bg-gradient-to-r from-slate-900/95 via-[#131b2e]/95 to-[#1a1528]/95 backdrop-blur-xl text-white shadow-xl shadow-black/40">
+            <div x-data="{ showStickyDetails: false }" class="sticky top-[56px] sm:top-[62px] z-30 relative overflow-hidden rounded-2xl p-3 sm:px-5 sm:py-3.5 border border-orange-500/30 bg-gradient-to-r from-slate-900/95 via-[#131b2e]/95 to-[#1a1528]/95 backdrop-blur-xl text-white shadow-xl shadow-black/40">
                 <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-orange-500/20 rounded-full blur-3xl pointer-events-none"></div>
                 <div class="absolute -left-10 -top-10 w-60 h-60 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
-                <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4">
-                    <div>
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-orange-500/20 border border-orange-500/35 text-orange-300 mb-1">
-                            <span>✨</span> Live Dynamic Payroll Simulation Engine
+                <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5 sm:gap-4">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-orange-500/20 border border-orange-500/35 text-orange-300">
+                                <span>✨</span> Live Payroll Simulator
+                            </span>
+                            <button
+                                type="button"
+                                @click="showStickyDetails = !showStickyDetails"
+                                class="md:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800/90 border border-slate-700 text-slate-300"
+                            >
+                                <span x-text="showStickyDetails ? 'Hide Summary ▴' : 'Summary ▾'"></span>
+                            </button>
                         </div>
-                        <h2 class="text-lg sm:text-2xl font-black tracking-tight">
-                            Salary & Benefits Calculator
+                        <h2 class="text-base sm:text-xl font-black tracking-tight">
+                            Salary &amp; Benefits Calculator
                         </h2>
-                        <p class="text-slate-400 text-xs mt-0.5 max-w-xl hidden sm:block">
-                            Instant breakdown of basic pay (60%), allowances (40%), SSF contributions (11% / 20%), overtime, prorated days, and festival allowance.
-                        </p>
+
+                        <!-- Compact Zero-Bloat Inline Summary Strip (Desktop always visible, Mobile toggleable) -->
+                        <div :class="showStickyDetails ? 'flex' : 'hidden md:flex'" class="flex-wrap items-center gap-1.5 mt-2 text-[11px]">
+                            <span class="px-2 py-0.5 rounded-md bg-slate-950/70 border border-white/[0.08] text-slate-300 font-mono-numbers">
+                                Base: <strong class="text-white">Rs. <span x-text="formatNumber(grossSalary)"></span></strong>
+                            </span>
+                            <template x-if="totalOtAmount > 0">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-950/70 border border-orange-500/25 text-orange-300 font-mono-numbers">
+                                    OT: +Rs. <span x-text="formatNumber(totalOtAmount)"></span>
+                                </span>
+                            </template>
+                            <template x-if="loyaltyReleasedAmount > 0">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-950/70 border border-emerald-500/25 text-emerald-300 font-mono-numbers">
+                                    Loyalty 55%: +Rs. <span x-text="formatNumber(loyaltyReleasedAmount)"></span>
+                                </span>
+                            </template>
+                            <template x-if="clReleaseAmount > 0">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-950/70 border border-emerald-500/25 text-emerald-300 font-mono-numbers">
+                                    CL: +Rs. <span x-text="formatNumber(clReleaseAmount)"></span>
+                                </span>
+                            </template>
+                            <span class="px-2 py-0.5 rounded-md bg-slate-950/70 border border-rose-500/25 text-rose-300 font-mono-numbers">
+                                SSF 11%: -Rs. <span x-text="formatNumber(ssf11Amount)"></span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-200 font-mono-numbers" title="Employer 20% SSF Deposit (Not deducted from employee)">
+                                Co. SSF 20%: Rs. <span x-text="formatNumber(ssf20Amount)"></span>
+                            </span>
+                            <template x-if="loyaltyHeldAmount > 0">
+                                <span class="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-200 font-mono-numbers" title="45% Held for 24-month completion">
+                                    Held 45%: Rs. <span x-text="formatNumber(loyaltyHeldAmount)"></span>
+                                </span>
+                            </template>
+                        </div>
                     </div>
 
                     <!-- Live KPI Cards (2 Columns on mobile) -->
@@ -1061,29 +1100,41 @@
                                 </span>
                             </div>
 
-                            <!-- Employer SSF Contribution (informational) -->
-                            <div class="flex items-center justify-between py-0.5 text-slate-400 text-[11px]">
-                                <span class="flex items-center gap-2">
-                                    <i class="fa-solid fa-building-columns text-[10px] text-orange-400"></i>
-                                    Employer SSF Deposit (20% of Basic)
-                                </span>
-                                <span class="font-mono font-semibold text-slate-300">
-                                    Rs. <span x-text="formatNumber(ssf20Amount)">0.00</span>
-                                </span>
-                            </div>
-
-                            <!-- Loyalty Bonus Held Reserve (informational 45%) -->
-                            <template x-if="loyaltyHeldAmount > 0">
-                                <div class="flex items-center justify-between py-0.5 text-slate-400 text-[11px]">
-                                    <span class="flex items-center gap-2">
-                                        <i class="fa-solid fa-vault text-[10px] text-amber-400"></i>
-                                        Loyalty Bonus Held (45% · 24-Mo Total: Rs. <span x-text="formatNumber(loyaltyTwoYearHeldTotal)"></span>)
+                            <!-- Company Deposits & Held Reserves (Visually Separated) -->
+                            <div class="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 space-y-2">
+                                <div class="flex items-center justify-between border-b border-amber-500/15 pb-1.5">
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-shield-halved"></i>
+                                        Company Deposits &amp; Held Reserves
                                     </span>
-                                    <span class="font-mono font-semibold text-amber-300">
-                                        Rs. <span x-text="formatNumber(loyaltyHeldAmount)">0.00</span>
+                                    <span class="text-[10px] text-slate-400">Not deducted from take-home</span>
+                                </div>
+
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="flex items-center gap-2 text-slate-200">
+                                        <i class="fa-solid fa-building-columns text-[11px] text-amber-400"></i>
+                                        Employer SSF Deposit (20% of Basic)
+                                    </span>
+                                    <span class="font-mono font-bold text-white">
+                                        Rs. <span x-text="formatNumber(ssf20Amount)">0.00</span>
                                     </span>
                                 </div>
-                            </template>
+
+                                <template x-if="loyaltyHeldAmount > 0">
+                                    <div class="flex items-center justify-between text-xs pt-1 border-t border-amber-500/10">
+                                        <span class="flex flex-wrap items-center gap-2 text-slate-200">
+                                            <i class="fa-solid fa-vault text-[11px] text-amber-400"></i>
+                                            <span>Loyalty Bonus Held (45%)</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/25 font-mono text-[10px] text-amber-300">
+                                                24-Mo Total: Rs. <span x-text="formatNumber(loyaltyTwoYearHeldTotal)"></span>
+                                            </span>
+                                        </span>
+                                        <span class="font-mono font-bold text-amber-300">
+                                            Rs. <span x-text="formatNumber(loyaltyHeldAmount)">0.00</span>
+                                        </span>
+                                    </div>
+                                </template>
+                            </div>
                         </div>
                     </div>
 
