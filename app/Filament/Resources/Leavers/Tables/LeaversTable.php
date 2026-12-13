@@ -61,26 +61,18 @@ class LeaversTable
                             ->color('primary')
                             ->badge()
                             ->grow(false),
-                        Split::make([
-                            SelectColumn::make('status')
-                                ->options([
-                                    'pending' => 'Pending',
-                                    'cleared' => 'Cleared',
-                                    'cancelled' => 'Cancelled',
-                                ])
-                                ->disabled(fn (Leaver $record) => Gate::denies('update', $record))
-                                ->grow(false),
-                            TextColumn::make('offboarded')
-                                ->badge()
-                                ->formatStateUsing(fn ($state): string => $state ? 'Offboarded' : 'Pending Offboard')
-                                ->color(fn ($state): string => $state ? 'success' : 'warning')
-                                ->grow(false),
-                        ])->extraAttributes(['class' => 'flex items-center justify-end gap-2']),
-                    ]),
+                        TextColumn::make('offboarded')
+                            ->badge()
+                            ->formatStateUsing(fn ($state): string => $state ? 'Offboarded' : 'Pending Offboard')
+                            ->color(fn ($state): string => $state ? 'success' : 'warning')
+                            ->alignEnd()
+                            ->grow(false),
+                    ])->extraAttributes(['class' => 'flex items-center justify-between gap-2']),
                     Stack::make([
                         TextColumn::make('employee.name')
                             ->weight('bold')
                             ->size('lg')
+                            ->wrap()
                             ->searchable()
                             ->sortable()
                             ->copyable(),
@@ -90,22 +82,35 @@ class LeaversTable
                                 ->iconColor('primary')
                                 ->color('gray')
                                 ->size('sm')
+                                ->wrap()
                                 ->sortable(),
                             TextColumn::make('employee.designation.name')
                                 ->icon('heroicon-m-briefcase')
                                 ->iconColor('primary')
                                 ->color('gray')
                                 ->size('sm')
+                                ->wrap()
                                 ->sortable(),
-                        ])->extraAttributes(['class' => 'flex flex-wrap gap-x-4 gap-y-1']),
-                        TextColumn::make('leaving_date')
-                            ->icon('heroicon-m-calendar')
-                            ->iconColor('primary')
-                            ->color('gray')
-                            ->size('sm')
-                            ->date()
-                            ->formatStateUsing(fn ($state): string => $state ? 'Leaving: '.Carbon::parse($state)->format('M j, Y') : 'Leaving: —')
-                            ->sortable(),
+                        ])->extraAttributes(['class' => 'flex flex-wrap items-center gap-x-4 gap-y-1']),
+                        Split::make([
+                            TextColumn::make('leaving_date')
+                                ->icon('heroicon-m-calendar')
+                                ->iconColor('primary')
+                                ->color('gray')
+                                ->size('sm')
+                                ->date()
+                                ->formatStateUsing(fn ($state): string => $state ? 'Leaving: '.Carbon::parse($state)->format('M j, Y') : 'Leaving: —')
+                                ->sortable(),
+                            SelectColumn::make('status')
+                                ->options([
+                                    'pending' => 'Pending',
+                                    'cleared' => 'Cleared',
+                                    'cancelled' => 'Cancelled',
+                                ])
+                                ->disabled(fn (Leaver $record) => Gate::denies('update', $record))
+                                ->extraAttributes(['class' => 'w-32 max-w-full'])
+                                ->grow(false),
+                        ])->extraAttributes(['class' => 'flex flex-wrap items-center justify-between gap-2 pt-1']),
                     ])->extraAttributes(['class' => 'my-3 space-y-1.5']),
                     Split::make([
                         TextColumn::make('hold_salary')
@@ -124,18 +129,19 @@ class LeaversTable
                             ->formatStateUsing(fn ($state): string => $state ? 'CL: Publish' : 'CL: Hold')
                             ->color(fn ($state): string => $state ? 'success' : 'danger')
                             ->grow(false),
-                    ])->extraAttributes(['class' => 'flex flex-wrap gap-2']),
+                    ])->extraAttributes(['class' => 'flex flex-wrap gap-1.5']),
                     TextColumn::make('remarks')
                         ->icon('heroicon-m-chat-bubble-left-ellipsis')
                         ->iconColor('gray')
                         ->color('gray')
                         ->size('sm')
                         ->limit(70)
+                        ->wrap()
                         ->tooltip(fn ($state) => $state)
                         ->placeholder('No remarks')
                         ->sortable()
                         ->extraAttributes(['class' => 'mt-2.5 pt-2.5 border-t border-gray-200/70 dark:border-white/[0.08]']),
-                ]),
+                ])->extraAttributes(['class' => 'min-w-0 overflow-hidden']),
             ])
             ->contentGrid([
                 'default' => 1,

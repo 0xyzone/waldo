@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.35.0';
+    public const CURRENT_VERSION = '2.35.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.35.1',
+                'date' => '2026-12-13',
+                'type' => 'Patch',
+                'title' => 'Fix Leavers Card Content Overflow',
+                'summary' => 'Prevented the status dropdown and long text from overflowing Leavers cards by isolating the top badges, sizing the inline status selector, and enabling wrapping.',
+                'sections' => [
+                    'Leavers' => [
+                        'Moved the inline Status selector beside Leaving Date with a constrained width (w-32 max-w-full) so the top row only holds Employee Code and the Offboarded badge.',
+                        'Added wrap(), min-w-0, and overflow-hidden guards on card stacks and splits so long names, departments, designations, and remarks stay cleanly inside each card.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.35.0',
                 'date' => '2026-12-13',
