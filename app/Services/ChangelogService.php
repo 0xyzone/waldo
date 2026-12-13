@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.33.1';
+    public const CURRENT_VERSION = '2.34.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,19 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.34.0',
+                'date' => '2026-12-13',
+                'title' => 'CL Balance Release Calculation in Salary Calculator',
+                'type' => 'minor',
+                'badge' => 'Feature',
+                'badge_color' => 'info',
+                'description' => 'Added a CL Balance Release section to the Salary Calculator that calculates `(Gross Salary / Days in Selected Month) × CL Balance` and automatically adds it to Net Take-Home, Company CTC, and the Printable Slip.',
+                'highlights' => [
+                    'CL Balance Release (`resources/views/salary-calculator/index.blade.php`): Added `CL Balance (Days)` input with `+0.5`, `+1`, `+2`, `+5`, and `Clear` helpers, using the selected month’s days automatically.',
+                    'Automatic Totals & Print Slip: Automatically includes `clReleaseAmount` in `netPayable`, `totalCTC`, `grossEarningsForPrint`, the live breakdown, and the print statement.',
+                ],
+            ],
             [
                 'version' => '2.33.1',
                 'date' => '2026-12-12',

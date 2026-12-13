@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.34.0] - 2026-12-13
+
+### Added
+- **CL Balance Release in Salary Calculator (`resources/views/salary-calculator/index.blade.php`)**:
+  - Added a `CL Balance Release` card with `CL Balance (Days)` input, quick `+0.5`, `+1`, `+2`, `+5` steppers, and a Clear button.
+  - Calculates `(Gross Salary / Days in Selected Month) × CL Balance` and automatically adds it to **Net Take-Home**, **Total Company Outlay (CTC)**, **Print Gross Earnings**, the live breakdown, and the printable slip.
+
 ## [2.33.1] - 2026-12-12
 
 ### Changed

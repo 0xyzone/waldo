@@ -840,6 +840,82 @@
                         </div>
                     </div>
 
+                    <!-- Section 6: CL (Casual Leave) Balance Release -->
+                    <div class="glass-panel interactive-card rounded-2xl p-3.5 sm:p-5 space-y-3">
+                        <div class="flex items-center justify-between pb-2 border-b border-white/[0.08]">
+                            <div class="flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center font-bold text-xs">
+                                    <i class="fa-solid fa-calendar-check"></i>
+                                </span>
+                                <div>
+                                    <h3 class="font-bold text-white text-sm">CL Balance Release</h3>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                @click="resetClBalance()"
+                                x-show="clBalance > 0"
+                                class="btn-reset-mini"
+                                title="Clear CL Balance"
+                            >
+                                <i class="fa-solid fa-rotate-left"></i> Clear
+                            </button>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                                    CL Balance (Days)
+                                </label>
+                                <span class="text-[11px] text-slate-400">
+                                    Per Day: <span class="font-mono text-slate-200">Rs. <span x-text="formatNumber(perDay)"></span></span>
+                                    (<span x-text="daysInSelectedMonth"></span> days)
+                                </span>
+                            </div>
+
+                            <div class="relative">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.5"
+                                    x-model.number="clBalance"
+                                    @input="saveState()"
+                                    placeholder="0"
+                                    class="w-full px-3.5 py-2.5 pr-9 rounded-xl bg-slate-950/80 border border-slate-700/80 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 text-white font-mono-numbers text-sm outline-none transition-all"
+                                >
+                                <button
+                                    type="button"
+                                    @click="clBalance = 0; saveState()"
+                                    x-show="clBalance > 0"
+                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white text-xs cursor-pointer"
+                                    title="Clear"
+                                >
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                <template x-for="step in [0.5, 1, 2, 5]" :key="step">
+                                    <button
+                                        type="button"
+                                        @click="clBalance = round(Math.max(0, Number(clBalance || 0)) + step); saveState()"
+                                        class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-all cursor-pointer"
+                                        x-text="'+' + step"
+                                    ></button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl bg-slate-950/70 border border-emerald-500/25 p-2.5 flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-semibold text-slate-400">
+                                CL Release (<span x-text="clBalance || 0"></span> × Rs. <span x-text="formatNumber(perDay)"></span>)
+                            </span>
+                            <span class="font-mono-numbers text-sm font-bold text-emerald-400">
+                                + Rs. <span x-text="formatNumber(clReleaseAmount)">0.00</span>
+                            </span>
+                        </div>
+                    </div>
+
                     <!-- Prominent Overall Reset Card for Mobile & Desktop -->
                     <div class="p-3 rounded-2xl border border-white/[0.08] bg-slate-900/60 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-2 text-xs text-slate-400">
@@ -957,6 +1033,19 @@
                                     </span>
                                     <span class="font-mono font-semibold text-emerald-400">
                                         + Rs. <span x-text="formatNumber(loyaltyReleasedAmount)">0.00</span>
+                                    </span>
+                                </div>
+                            </template>
+
+                            <!-- CL Balance Release -->
+                            <template x-if="clReleaseAmount > 0">
+                                <div class="flex items-center justify-between py-1 border-b border-white/[0.05]">
+                                    <span class="text-slate-300 flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                        CL Release (<span x-text="clBalance"></span> days × Rs. <span x-text="formatNumber(perDay)"></span>)
+                                    </span>
+                                    <span class="font-mono font-semibold text-emerald-400">
+                                        + Rs. <span x-text="formatNumber(clReleaseAmount)">0.00</span>
                                     </span>
                                 </div>
                             </template>
@@ -1364,6 +1453,10 @@
                                 <td>Loyalty Bonus Release (55% of Monthly)</td>
                                 <td style="text-align: right; font-family: monospace;" x-text="formatNumber(loyaltyReleasedAmount)"></td>
                             </tr>
+                            <tr x-show="clReleaseAmount > 0">
+                                <td>CL Balance Release (<span x-text="clBalance || 0"></span> days)</td>
+                                <td style="text-align: right; font-family: monospace;" x-text="formatNumber(clReleaseAmount)"></td>
+                            </tr>
                             <tr style="background: #f3f4f6; font-weight: bold;">
                                 <td>TOTAL GROSS EARNINGS</td>
                                 <td style="text-align: right; font-family: monospace;" x-text="formatNumber(grossEarningsForPrint)"></td>
@@ -1489,6 +1582,7 @@
                 loyaltyInputMode: 'monthly',
                 loyaltyMonthlyAmount: 0,
                 loyaltyBiannualBudget: 0,
+                clBalance: 0,
             };
 
             let initial = defaultState;
@@ -1518,6 +1612,7 @@
                 loyaltyInputMode: initial.loyaltyInputMode,
                 loyaltyMonthlyAmount: initial.loyaltyMonthlyAmount,
                 loyaltyBiannualBudget: initial.loyaltyBiannualBudget,
+                clBalance: initial.clBalance,
 
                 // UI State
                 copied: false,
@@ -1557,6 +1652,7 @@
                             loyaltyInputMode: this.loyaltyInputMode,
                             loyaltyMonthlyAmount: this.loyaltyMonthlyAmount,
                             loyaltyBiannualBudget: this.loyaltyBiannualBudget,
+                            clBalance: this.clBalance,
                         };
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
                     } catch (_) {}
@@ -1612,6 +1708,11 @@
                 resetLoyaltyBonus() {
                     this.loyaltyMonthlyAmount = 0;
                     this.loyaltyBiannualBudget = 0;
+                    this.saveState();
+                },
+
+                resetClBalance() {
+                    this.clBalance = 0;
                     this.saveState();
                 },
 
@@ -1751,6 +1852,13 @@
                     return this.round(this.loyaltyHeldAmount * 24);
                 },
 
+                get clReleaseAmount() {
+                    const days = this.daysInSelectedMonth;
+                    const bal = Math.max(0, Number(this.clBalance || 0));
+                    if (!days || !bal) return 0;
+                    return this.round((Number(this.grossSalary || 0) / days) * bal);
+                },
+
                 // ─────────────────────────────────────────────────────────────
                 // PRINT CALCULATIONS
                 // ─────────────────────────────────────────────────────────────
@@ -1759,6 +1867,7 @@
                     if (this.totalAdjustments > 0) total += this.totalAdjustments;
                     if (this.includeFestival) total += this.festivalAllowanceAmount;
                     if (this.loyaltyReleasedAmount > 0) total += this.loyaltyReleasedAmount;
+                    if (this.clReleaseAmount > 0) total += this.clReleaseAmount;
                     return this.round(total);
                 },
 
@@ -1780,6 +1889,7 @@
                         total += this.festivalAllowanceAmount;
                     }
                     total += this.loyaltyReleasedAmount;
+                    total += this.clReleaseAmount;
                     return this.round(Math.max(0, total));
                 },
 
@@ -1792,6 +1902,7 @@
                         ctc += this.festivalAllowanceAmount;
                     }
                     ctc += this.loyaltyReleasedAmount;
+                    ctc += this.clReleaseAmount;
                     return this.round(Math.max(0, ctc));
                 },
 
