@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.38.1';
+    public const CURRENT_VERSION = '2.38.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.38.2',
+                'date' => '2026-12-14',
+                'type' => 'Patch',
+                'title' => 'Pure-CSS Full-Height Celebrations List in Birthdays Widget',
+                'summary' => 'Replaced JS ResizeObserver height calculation with pure CSS flex-1 + lg:absolute lg:inset-0 so the celebrations list always fills 100% of the remaining card height down to the bottom fade.',
+                'sections' => [
+                    'Dashboard Widgets' => [
+                        'Removed syncListHeight() JS and max-h-56 cap in birthday-list-widget.blade.php in favor of relative flex-1 min-h-[260px] with lg:absolute lg:inset-0 overflow-y-auto.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.38.1',
                 'date' => '2026-12-14',

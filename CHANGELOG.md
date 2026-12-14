@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.38.2] - 2026-12-14
+
+### Fixed
+- **Birthdays & Cards Full-Height List (`resources/views/filament/widgets/birthday-list-widget.blade.php`)**:
+  - Replaced `syncListHeight()` JS + `max-h-56` with pure CSS `relative flex-1 min-h-[260px]` + `lg:absolute lg:inset-0 overflow-y-auto` so the list always fills 100% of the card down to the bottom vanishing fade without stretching the grid row.
+
 ## [2.38.1] - 2026-12-14
 
 ### Fixed

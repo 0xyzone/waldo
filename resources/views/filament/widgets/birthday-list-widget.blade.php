@@ -145,49 +145,8 @@
                     ensureExporter();
                 } 
             }); 
-            window.addEventListener('resize', () => { updateScale(); syncListHeight(); });
+            window.addEventListener('resize', () => updateScale());
             ensureExporter();
-            const syncListHeight = () => {
-                this.$nextTick(() => {
-                    const card = this.$refs.birthdayCard;
-                    const list = this.$refs.birthdayList;
-                    if (!card || !list) return;
-                    if (window.innerWidth < 1024) {
-                        list.style.maxHeight = '16rem';
-                        list.style.height = 'auto';
-                        return;
-                    }
-                    const myItem = card.closest('.fi-wi-widget');
-                    const myCol = myItem?.closest('.fi-grid-col') || myItem;
-                    const grid = myCol?.parentElement;
-                    if (!myCol || !grid) return;
-                    const siblings = Array.from(grid.children).filter(el => el !== myCol && Math.abs(el.offsetTop - myCol.offsetTop) < 8);
-                    if (!siblings.length) {
-                        list.style.maxHeight = '18rem';
-                        list.style.height = 'auto';
-                        return;
-                    }
-                    // Temporarily cap list so our own height never inflates the sibling's grid track
-                    list.style.maxHeight = '14rem';
-                    list.style.height = 'auto';
-                    const targetHeight = Math.max(...siblings.map(el => el.offsetHeight));
-                    const usedAboveList = list.getBoundingClientRect().top - card.getBoundingClientRect().top;
-                    const padBottom = 2;
-                    const available = Math.max(200, Math.floor(targetHeight - usedAboveList - padBottom));
-                    list.style.maxHeight = available + 'px';
-                    list.style.height = available + 'px';
-                });
-            };
-            syncListHeight();
-            if (typeof ResizeObserver !== 'undefined') {
-                const myItem = this.$refs.birthdayCard?.closest('.fi-wi-widget');
-                const myCol = myItem?.closest('.fi-grid-col') || myItem;
-                const grid = myCol?.parentElement;
-                if (grid) {
-                    const ro = new ResizeObserver(() => syncListHeight());
-                    Array.from(grid.children).forEach(el => { if (el !== myCol) ro.observe(el); });
-                }
-            }
         "
         x-ref="birthdayCard"
         class="relative w-full h-full rounded-3xl bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.08] px-5 pt-5 pb-0 sm:px-7 sm:pt-7 sm:pb-0 shadow-[0_4px_24px_rgba(15,23,42,0.04)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.38)] transition-all duration-300 flex flex-col justify-between overflow-hidden"
@@ -287,8 +246,8 @@
                         $todayRef = now();
                         $isCurrentMonthYear = ((int) $month === $todayRef->month && (int) $year === $todayRef->year);
                     @endphp
-                    <div class="relative flex-1 min-h-0">
-                        <div x-ref="birthdayList" class="grid gap-2 max-h-56 content-start overflow-y-auto pr-1 pb-10 transition-[max-height,height] duration-200">
+                    <div class="relative flex-1 min-h-[260px]">
+                        <div x-ref="birthdayList" class="grid gap-2 max-h-72 lg:max-h-none lg:absolute lg:inset-0 content-start overflow-y-auto pr-1 pb-10">
                             @foreach ($this->birthdays as $employee)
                                 @php
                                     $dob = $employee->dob_ad;
