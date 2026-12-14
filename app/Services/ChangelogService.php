@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.38.0';
+    public const CURRENT_VERSION = '2.38.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.38.1',
+                'date' => '2026-12-14',
+                'type' => 'Patch',
+                'title' => 'Fix Birthdays Widget Sibling Grid Column Lookup',
+                'summary' => 'Fixed syncListHeight() to resolve the outer .fi-grid-col wrapper instead of .fi-wi-widget so the celebrations list expands all the way down to match Date Converter.',
+                'sections' => [
+                    'Dashboard Widgets' => [
+                        'Updated syncListHeight() and ResizeObserver in birthday-list-widget.blade.php to traverse via closest(\'.fi-grid-col\') so sibling widgets in the Filament dashboard grid are properly detected.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.38.0',
                 'date' => '2026-12-14',

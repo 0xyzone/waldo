@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.38.1] - 2026-12-14
+
+### Fixed
+- **Birthdays & Cards Sibling Grid Lookup (`resources/views/filament/widgets/birthday-list-widget.blade.php`)**:
+  - Traversed `closest('.fi-grid-col')` in `syncListHeight()` and `ResizeObserver` so sibling widgets in Filament's grid are detected and `#birthdayList` expands to fill the full card down to the bottom fade.
+
 ## [2.38.0] - 2026-12-14
 
 ### Changed

@@ -158,9 +158,10 @@
                         return;
                     }
                     const myItem = card.closest('.fi-wi-widget');
-                    const grid = myItem?.parentElement;
-                    if (!myItem || !grid) return;
-                    const siblings = Array.from(grid.children).filter(el => el !== myItem && Math.abs(el.offsetTop - myItem.offsetTop) < 8);
+                    const myCol = myItem?.closest('.fi-grid-col') || myItem;
+                    const grid = myCol?.parentElement;
+                    if (!myCol || !grid) return;
+                    const siblings = Array.from(grid.children).filter(el => el !== myCol && Math.abs(el.offsetTop - myCol.offsetTop) < 8);
                     if (!siblings.length) {
                         list.style.maxHeight = '18rem';
                         list.style.height = 'auto';
@@ -180,10 +181,11 @@
             syncListHeight();
             if (typeof ResizeObserver !== 'undefined') {
                 const myItem = this.$refs.birthdayCard?.closest('.fi-wi-widget');
-                const grid = myItem?.parentElement;
+                const myCol = myItem?.closest('.fi-grid-col') || myItem;
+                const grid = myCol?.parentElement;
                 if (grid) {
                     const ro = new ResizeObserver(() => syncListHeight());
-                    Array.from(grid.children).forEach(el => { if (el !== myItem) ro.observe(el); });
+                    Array.from(grid.children).forEach(el => { if (el !== myCol) ro.observe(el); });
                 }
             }
         "
