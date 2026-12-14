@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.38.0] - 2026-12-14
+
+### Changed
+- **Birthdays & Cards Widget UI Redesign (`resources/views/filament/widgets/birthday-list-widget.blade.php`)**:
+  - Matched `Date Converter` styling with ambient glow, frosted icon badge, and compact `PDF`, `Card`, and `Expand` action pills in the header.
+  - Consolidated Month and Year into a single unified filter bar and upgraded celebration rows with mini calendar date tiles (`MMM DD`), full-width untrunacted text, `Today!` and `In Xd` highlights, and the bottom vanishing fade.
+
 ## [2.37.4] - 2026-12-14
 
 ### Changed

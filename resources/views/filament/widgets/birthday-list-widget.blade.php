@@ -188,124 +188,160 @@
             }
         "
         x-ref="birthdayCard"
-        class="relative w-full h-full rounded-3xl bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.07] px-6 pt-6 pb-0 sm:px-8 sm:pt-8 sm:pb-0 shadow-[0_2px_12px_rgba(15,23,42,0.03)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-all duration-300 flex flex-col justify-between overflow-hidden"
+        class="relative w-full h-full rounded-3xl bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.08] px-5 pt-5 pb-0 sm:px-7 sm:pt-7 sm:pb-0 shadow-[0_4px_24px_rgba(15,23,42,0.04)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.38)] transition-all duration-300 flex flex-col justify-between overflow-hidden"
     >
-        <div class="space-y-6 flex-1 flex flex-col min-h-0">
+        <!-- Ambient Background Glow (matching Date Converter) -->
+        <div class="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-transparent blur-3xl"></div>
+
+        <form target="_blank" action="{{ url('/reports/birthdays') }}" method="GET" class="relative space-y-4 flex-1 flex flex-col min-h-0">
             <!-- Header Section -->
-            <div class="flex items-center gap-4 pb-5 border-b border-slate-100 dark:border-white/[0.06]">
-                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-orange-500 to-red-600 text-white shadow-md shadow-orange-500/20">
-                    <x-filament::icon icon="heroicon-s-cake" class="h-6 w-6 text-white" />
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/[0.06]">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-orange-500/20 via-amber-500/15 to-orange-500/10 dark:from-orange-500/25 dark:via-amber-500/20 dark:to-orange-500/15 border border-orange-500/25 text-orange-600 dark:text-orange-400 shadow-sm shadow-orange-500/10">
+                        <x-filament::icon icon="heroicon-s-cake" class="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                                Birthdays & Cards
+                            </h2>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20 shrink-0">
+                                {{ $this->birthdays->count() }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5 truncate">
+                            Monthly celebrations & high-res wishing cards
+                        </p>
+                    </div>
                 </div>
-                <div>
-                    <h2 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
-                        Birthdays & Cards
-                    </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                        Track upcoming celebrations and generate 2708x1492 high-res wishing cards.
-                    </p>
+
+                <!-- Header Action Pills -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button
+                        type="submit"
+                        title="Print Monthly Birthday PDF"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-sm shadow-orange-500/25 transition-all cursor-pointer active:scale-95"
+                    >
+                        <x-filament::icon icon="heroicon-m-printer" class="h-3.5 w-3.5" />
+                        <span>PDF</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="isCardModalOpen = true"
+                        title="Generate Wishing Card"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100/90 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/30 hover:text-orange-600 dark:hover:text-orange-400 border border-slate-200/80 dark:border-white/[0.08] transition-all cursor-pointer shadow-sm active:scale-95"
+                    >
+                        <x-filament::icon icon="heroicon-m-sparkles" class="h-3.5 w-3.5 text-orange-500" />
+                        <span>Card</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="isModalOpen = true"
+                        title="Expand Full List"
+                        class="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 bg-slate-100/90 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/30 hover:text-orange-600 dark:hover:text-orange-400 border border-slate-200/80 dark:border-white/[0.08] transition-all cursor-pointer active:scale-95"
+                    >
+                        <x-filament::icon icon="heroicon-m-arrows-pointing-out" class="h-4 w-4" />
+                    </button>
                 </div>
             </div>
 
-            <!-- Form Section -->
-            <form target="_blank" action="{{ url('/reports/birthdays') }}" method="GET" class="flex flex-col sm:flex-row items-end gap-3">
-                <!-- Month Selector -->
-                <div class="space-y-1.5 flex-1 w-full">
-                    <label for="month" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Month
-                    </label>
-                    <div class="relative w-full">
-                        <x-filament::icon icon="heroicon-m-calendar" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-orange-500" />
-                        <select name="month" id="month" wire:model.live="month" class="w-full rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-slate-900/60 pl-10 pr-8 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all cursor-pointer">
-                            <option value="1">January</option>
-                            <option value="2">February</option>
-                            <option value="3">March</option>
-                            <option value="4">April</option>
-                            <option value="5">May</option>
-                            <option value="6">June</option>
-                            <option value="7">July</option>
-                            <option value="8">August</option>
-                            <option value="9">September</option>
-                            <option value="10">October</option>
-                            <option value="11">November</option>
-                            <option value="12">December</option>
-                        </select>
-                    </div>
+            <!-- Compact Unified Filter Bar -->
+            <div class="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200/70 dark:border-white/[0.06] shadow-inner">
+                <div class="relative flex-1 min-w-0">
+                    <x-filament::icon icon="heroicon-m-calendar" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-orange-500" />
+                    <select name="month" id="month" wire:model.live="month" class="w-full appearance-none rounded-xl bg-white dark:bg-slate-800 pl-9 pr-8 py-2 text-xs font-bold text-slate-900 dark:text-white shadow-xs ring-1 ring-slate-900/5 dark:ring-white/10 focus:outline-none focus:ring-2 focus:ring-orange-500/40 transition-all cursor-pointer">
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                    <x-filament::icon icon="heroicon-m-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 </div>
 
-                <!-- Year Selector -->
-                <div class="space-y-1.5 w-full sm:w-28">
-                    <label for="year" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Year
-                    </label>
-                    <input type="number" name="year" id="year" wire:model.live="year" min="1900" max="2100" placeholder="{{ date('Y') }}" class="w-full rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-slate-900/60 px-3 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all text-center" />
-                </div>
-
-                <!-- Actions -->
-                <div class="w-full sm:w-auto flex items-center gap-2">
-                    <button 
-                        type="submit" 
-                        class="w-full sm:w-auto font-bold tracking-wide text-white bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 shadow-md shadow-orange-500/20 transition-all active:scale-95 rounded-xl px-4 py-2.5 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-                    >
-                        <x-filament::icon icon="heroicon-m-printer" class="h-4 w-4" />
-                        <span>Print PDF</span>
-                    </button>
-
-                    <button 
-                        type="button" 
-                        @click="isCardModalOpen = true"
-                        class="w-full sm:w-auto font-bold tracking-wide text-slate-800 dark:text-slate-100 bg-slate-100/90 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/30 hover:text-orange-600 dark:hover:text-orange-400 border border-slate-200/80 dark:border-white/[0.08] transition-all active:scale-95 rounded-xl px-4 py-2.5 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-                    >
-                        <x-filament::icon icon="heroicon-s-sparkles" class="h-4 w-4 text-orange-500" />
-                        <span>Card</span>
-                    </button>
-                </div>
-            </form>
+                <input type="number" name="year" id="year" wire:model.live="year" min="1900" max="2100" placeholder="{{ date('Y') }}" class="w-24 shrink-0 rounded-xl bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white shadow-xs ring-1 ring-slate-900/5 dark:ring-white/10 focus:outline-none focus:ring-2 focus:ring-orange-500/40 transition-all text-center tabular-nums" />
+            </div>
 
             <!-- Upcoming Birthdays List -->
-            <div class="pt-4 border-t border-slate-100 dark:border-white/[0.06] space-y-3 flex-1 flex flex-col min-h-0">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        {{ $this->month_name }} Celebrations
-                    </h3>
-                    <div class="flex items-center gap-2">
-                        <span class="inline-flex items-center rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 px-2.5 py-0.5 text-xs font-bold border border-orange-500/20">
-                            {{ $this->birthdays->count() }}
-                        </span>
-                        <button 
-                            type="button" 
-                            @click="isModalOpen = true"
-                            class="p-1 rounded-lg text-slate-400 hover:text-orange-500 transition-colors focus:outline-none cursor-pointer"
-                            title="Expand List"
-                        >
-                            <x-filament::icon icon="heroicon-m-arrows-pointing-out" class="h-4 w-4" />
-                        </button>
-                    </div>
-                </div>
-
+            <div class="flex-1 flex flex-col min-h-0">
                 @if ($this->birthdays->isEmpty())
-                    <div class="text-xs text-slate-400 dark:text-slate-500 py-3 italic text-center">
-                        No birthdays found celebrating this month.
+                    <div class="flex-1 flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200/80 dark:border-white/[0.08] py-8 px-4 text-center mb-6">
+                        <x-filament::icon icon="heroicon-o-cake" class="h-7 w-7 text-slate-300 dark:text-slate-600 mb-2" />
+                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            No birthdays found for {{ $this->month_name }} {{ $year }}.
+                        </div>
                     </div>
                 @else
+                    @php
+                        $todayRef = now();
+                        $isCurrentMonthYear = ((int) $month === $todayRef->month && (int) $year === $todayRef->year);
+                    @endphp
                     <div class="relative flex-1 min-h-0">
-                        <div x-ref="birthdayList" class="grid gap-2 max-h-56 content-start overflow-y-auto pr-1 pb-8 transition-[max-height,height] duration-200">
+                        <div x-ref="birthdayList" class="grid gap-2 max-h-56 content-start overflow-y-auto pr-1 pb-10 transition-[max-height,height] duration-200">
                             @foreach ($this->birthdays as $employee)
-                                <div class="flex items-center justify-between p-2.5 bg-slate-50/60 dark:bg-slate-900/40 border border-slate-200/60 dark:border-white/[0.04] rounded-xl transition-all hover:border-orange-500/30">
-                                    <div class="flex items-center gap-2.5">
-                                        <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold text-xs">
-                                            {{ $loop->iteration }}
+                                @php
+                                    $dob = $employee->dob_ad;
+                                    $isToday = $dob && $dob->month === $todayRef->month && $dob->day === $todayRef->day;
+                                    $isUpcoming = $isCurrentMonthYear && $dob && $dob->day > $todayRef->day;
+                                    $daysAway = ($isUpcoming && $dob) ? ($dob->day - $todayRef->day) : null;
+                                @endphp
+                                <div @class([
+                                    'flex items-center justify-between gap-3 p-2.5 rounded-2xl border transition-all duration-150 min-w-0',
+                                    'bg-gradient-to-r from-orange-500/15 via-amber-500/10 to-transparent border-orange-500/40 shadow-sm shadow-orange-500/10' => $isToday,
+                                    'bg-slate-50/80 dark:bg-slate-900/55 border-slate-200/70 dark:border-white/[0.06] hover:border-orange-500/35' => ! $isToday && $isUpcoming,
+                                    'bg-slate-50/50 dark:bg-slate-900/35 border-slate-200/50 dark:border-white/[0.04] hover:border-slate-300/80 dark:hover:border-white/10' => ! $isToday && ! $isUpcoming,
+                                ])>
+                                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                                        <div @class([
+                                            'flex flex-col items-center justify-center h-9 w-9 shrink-0 rounded-xl border text-center leading-none',
+                                            'bg-gradient-to-br from-orange-500 to-amber-500 border-orange-400/50 text-white shadow-sm shadow-orange-500/25' => $isToday,
+                                            'bg-orange-500/10 border-orange-500/20 text-orange-600 dark:text-orange-400' => ! $isToday && $isUpcoming,
+                                            'bg-slate-100/90 dark:bg-white/[0.05] border-slate-200/70 dark:border-white/[0.06] text-slate-600 dark:text-slate-300' => ! $isToday && ! $isUpcoming,
+                                        ])>
+                                            <span class="text-[8px] font-bold uppercase tracking-wider opacity-80">
+                                                {{ $dob ? $dob->format('M') : '—' }}
+                                            </span>
+                                            <span class="text-xs font-extrabold tabular-nums mt-0.5">
+                                                {{ $dob ? $dob->format('d') : $loop->iteration }}
+                                            </span>
                                         </div>
-                                        <div class="truncate max-w-[170px]">
-                                            <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                                {{ $employee->name }}
+
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex items-center gap-1.5 min-w-0">
+                                                <span class="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-slate-100 truncate">
+                                                    {{ $employee->name }}
+                                                </span>
+                                                @if ($isToday)
+                                                    <span class="inline-flex items-center gap-1 rounded-full bg-orange-500 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white shrink-0">
+                                                        Today!
+                                                    </span>
+                                                @endif
                                             </div>
-                                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                                {{ $employee->designation?->name }} • {{ $employee->department?->name }}
+                                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                                {{ $employee->designation?->name ?? 'Staff' }}@if ($employee->department?->name) · {{ $employee->department->name }}@endif
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="text-[11px] font-mono font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-lg shrink-0">
-                                        {{ $employee->dob_ad ? $employee->dob_ad->format('M d') : '' }}
+
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        @if ($daysAway !== null)
+                                            <span class="rounded-lg bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-500/20">
+                                                In {{ $daysAway }}d
+                                            </span>
+                                        @else
+                                            <span class="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500 tabular-nums">
+                                                #{{ $loop->iteration }}
+                                            </span>
+                                        @endif
                                     </div>
                                 </div>
                             @endforeach
@@ -314,7 +350,7 @@
                     </div>
                 @endif
             </div>
-        </div>
+        </form>
 
         <!-- 1. Full List Modal -->
         <template x-teleport="body">

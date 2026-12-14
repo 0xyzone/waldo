@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.37.4';
+    public const CURRENT_VERSION = '2.38.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.38.0',
+                'date' => '2026-12-14',
+                'type' => 'Minor',
+                'title' => 'Birthdays & Cards Widget UI Redesign',
+                'summary' => 'Redesigned the Birthdays & Cards dashboard widget to match Date Converter with ambient glow, header PDF/Card/Expand pills, a compact filter bar, full-width calendar-badged rows, Today/Upcoming highlights, and a bottom vanishing fade.',
+                'sections' => [
+                    'Dashboard Widgets' => [
+                        'Matched Date Converter styling with ambient orange glow, frosted glass icon badge, and compact PDF / Card / Expand header pills.',
+                        'Replaced the multi-line form header with a unified Month & Year segmented filter bar.',
+                        'Upgraded list rows to full-width cards with mini calendar date tiles, Today! and In Xd highlights, and a smooth bottom fade.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.37.4',
                 'date' => '2026-12-14',
