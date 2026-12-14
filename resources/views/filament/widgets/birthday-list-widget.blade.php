@@ -154,6 +154,7 @@
                     if (!card || !list) return;
                     if (window.innerWidth < 1024) {
                         list.style.maxHeight = '16rem';
+                        list.style.height = 'auto';
                         return;
                     }
                     const myItem = card.closest('.fi-wi-widget');
@@ -162,12 +163,15 @@
                     const siblings = Array.from(grid.children).filter(el => el !== myItem && Math.abs(el.offsetTop - myItem.offsetTop) < 8);
                     if (!siblings.length) {
                         list.style.maxHeight = '18rem';
+                        list.style.height = 'auto';
                         return;
                     }
                     const targetHeight = Math.max(...siblings.map(el => el.offsetHeight));
-                    const nonListHeight = card.offsetHeight - list.offsetHeight;
-                    const available = Math.max(180, targetHeight - nonListHeight);
+                    const usedAboveList = list.getBoundingClientRect().top - card.getBoundingClientRect().top;
+                    const padBottom = parseFloat(getComputedStyle(card).paddingBottom) || 24;
+                    const available = Math.max(200, Math.floor(targetHeight - usedAboveList - padBottom));
                     list.style.maxHeight = available + 'px';
+                    list.style.height = available + 'px';
                 });
             };
             syncListHeight();
@@ -280,7 +284,7 @@
                         No birthdays found celebrating this month.
                     </div>
                 @else
-                    <div x-ref="birthdayList" class="grid gap-2 max-h-56 overflow-y-auto pr-1 transition-[max-height] duration-200">
+                    <div x-ref="birthdayList" class="grid gap-2 content-start overflow-y-auto pr-1 transition-[max-height,height] duration-200">
                         @foreach ($this->birthdays as $employee)
                             <div class="flex items-center justify-between p-2.5 bg-slate-50/60 dark:bg-slate-900/40 border border-slate-200/60 dark:border-white/[0.04] rounded-xl transition-all hover:border-orange-500/30">
                                 <div class="flex items-center gap-2.5">

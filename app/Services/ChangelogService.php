@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.37.1';
+    public const CURRENT_VERSION = '2.37.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.37.2',
+                'date' => '2026-12-14',
+                'type' => 'Patch',
+                'title' => 'Stretch Birthdays Celebrations List to Fill Sibling Widget Height',
+                'summary' => 'Fixed the Birthdays & Cards list height calculation so the scrollable celebrations list stretches all the way to the card bottom to match adjacent widgets.',
+                'sections' => [
+                    'Dashboard Widgets' => [
+                        'Calculated exact available list height from targetHeight minus header/controls offset and bottom padding, removing the fixed max-h-56 cap on #birthdayList.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.37.1',
                 'date' => '2026-12-14',
