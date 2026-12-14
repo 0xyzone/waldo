@@ -1,4 +1,4 @@
-<x-filament-widgets::widget>
+<x-filament-widgets::widget class="fi-wi-clean h-full">
     <!-- Load Google Fonts for luxury birthday wishing card typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -145,12 +145,45 @@
                     ensureExporter();
                 } 
             }); 
-            window.addEventListener('resize', () => updateScale());
+            window.addEventListener('resize', () => { updateScale(); syncListHeight(); });
             ensureExporter();
+            const syncListHeight = () => {
+                this.$nextTick(() => {
+                    const card = this.$refs.birthdayCard;
+                    const list = this.$refs.birthdayList;
+                    if (!card || !list) return;
+                    if (window.innerWidth < 1024) {
+                        list.style.maxHeight = '16rem';
+                        return;
+                    }
+                    const myItem = card.closest('.fi-wi-widget');
+                    const grid = myItem?.parentElement;
+                    if (!myItem || !grid) return;
+                    const siblings = Array.from(grid.children).filter(el => el !== myItem && Math.abs(el.offsetTop - myItem.offsetTop) < 8);
+                    if (!siblings.length) {
+                        list.style.maxHeight = '18rem';
+                        return;
+                    }
+                    const targetHeight = Math.max(...siblings.map(el => el.offsetHeight));
+                    const nonListHeight = card.offsetHeight - list.offsetHeight;
+                    const available = Math.max(180, targetHeight - nonListHeight);
+                    list.style.maxHeight = available + 'px';
+                });
+            };
+            syncListHeight();
+            if (typeof ResizeObserver !== 'undefined') {
+                const myItem = this.$refs.birthdayCard?.closest('.fi-wi-widget');
+                const grid = myItem?.parentElement;
+                if (grid) {
+                    const ro = new ResizeObserver(() => syncListHeight());
+                    Array.from(grid.children).forEach(el => { if (el !== myItem) ro.observe(el); });
+                }
+            }
         "
-        class="relative w-full rounded-3xl bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.07] p-6 sm:p-8 shadow-[0_2px_12px_rgba(15,23,42,0.03)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-all duration-300 flex flex-col justify-between"
+        x-ref="birthdayCard"
+        class="relative w-full h-full rounded-3xl bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.07] p-6 sm:p-8 shadow-[0_2px_12px_rgba(15,23,42,0.03)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-all duration-300 flex flex-col justify-between"
     >
-        <div class="space-y-6">
+        <div class="space-y-6 flex-1 flex flex-col min-h-0">
             <!-- Header Section -->
             <div class="flex items-center gap-4 pb-5 border-b border-slate-100 dark:border-white/[0.06]">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-orange-500 to-red-600 text-white shadow-md shadow-orange-500/20">
@@ -222,7 +255,7 @@
             </form>
 
             <!-- Upcoming Birthdays List -->
-            <div class="pt-4 border-t border-slate-100 dark:border-white/[0.06] space-y-3">
+            <div class="pt-4 border-t border-slate-100 dark:border-white/[0.06] space-y-3 flex-1 flex flex-col min-h-0">
                 <div class="flex items-center justify-between">
                     <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         {{ $this->month_name }} Celebrations
@@ -247,7 +280,7 @@
                         No birthdays found celebrating this month.
                     </div>
                 @else
-                    <div class="grid gap-2 max-h-56 overflow-y-auto pr-1">
+                    <div x-ref="birthdayList" class="grid gap-2 max-h-56 overflow-y-auto pr-1 transition-[max-height] duration-200">
                         @foreach ($this->birthdays as $employee)
                             <div class="flex items-center justify-between p-2.5 bg-slate-50/60 dark:bg-slate-900/40 border border-slate-200/60 dark:border-white/[0.04] rounded-xl transition-all hover:border-orange-500/30">
                                 <div class="flex items-center gap-2.5">

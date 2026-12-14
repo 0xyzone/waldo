@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.37.0';
+    public const CURRENT_VERSION = '2.37.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.37.1',
+                'date' => '2026-12-14',
+                'type' => 'Patch',
+                'title' => 'Auto-Match Birthdays Widget Height to Sibling Widgets',
+                'summary' => 'Made the Birthdays & Cards widget dynamically expand or retract its celebrations list height to match adjacent dashboard widgets like Date Converter.',
+                'sections' => [
+                    'Dashboard Widgets' => [
+                        'Added h-full flex layout and a ResizeObserver height sync on birthday-list-widget.blade.php so the celebrations list automatically fills or retracts to match sibling widgets on desktop.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.37.0',
                 'date' => '2026-12-14',
