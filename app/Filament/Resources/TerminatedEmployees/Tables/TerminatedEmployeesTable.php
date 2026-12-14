@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TerminatedEmployees\Tables;
 
 use App\Filament\Actions\CreateRecordLetterAction;
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\TerminatedEmployee;
@@ -13,7 +14,6 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;

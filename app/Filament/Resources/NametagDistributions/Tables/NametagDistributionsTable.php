@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\NametagDistributions\Tables;
 
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\NametagDistribution;
@@ -12,7 +13,6 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Toggle;
 use Filament\Tables\Columns\SelectColumn;

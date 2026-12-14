@@ -139,6 +139,12 @@ class AppServiceProvider extends ServiceProvider
             fn () => view('overtime.partials.hotkey-helper-script'),
         );
 
+        // Inject live WebSocket deployment maintenance wall into Filament panels
+        FilamentView::registerRenderHook(
+            'panels::body.end',
+            fn () => view('components.deploy-maintenance-wall'),
+        );
+
         // Inject custom CSS to style employees table rows based on status
         FilamentView::registerRenderHook(
             'panels::body.end',

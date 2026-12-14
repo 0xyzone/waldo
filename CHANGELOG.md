@@ -4,6 +4,20 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.37.0] - 2026-12-14
+
+### Added
+- **Nepali (BS) Calendar Picker & Age Calculator (`DateConverterWidget`, `nepali-date-picker.blade.php`, `ad-date-picker.blade.php`, `NepaliDate.php`, `NepaliCalendar.php`)**:
+  - Added `getBsCalendarMap()` to `NepaliCalendar`/`NepaliDate` and built `<x-nepali-date-picker>` (`BS 2000–2089`) with exact weekday alignment, quick year/month selector, and theme-matched UI.
+  - Upgraded `DateConverterWidget` `BS → AD` tab to use `<x-nepali-date-picker>` and added a compact **Age Calculator** section below the converter supporting both **AD** and **BS** birth dates (years, months, days, total days, next birthday countdown, and equivalent AD/BS date).
+- **Live WebSocket Deployment Maintenance Wall (`DeployMaintenanceUpdated`, `DeployMaintenanceCommand`, `deploy-maintenance-wall.blade.php`, `scripts/deploy.sh`)**:
+  - Added `php artisan deploy:maintenance <on|off>` broadcasting `DeployMaintenanceUpdated` (`ShouldBroadcastNow` on `system.maintenance`) with a persistent `storage/framework/deploy-maintenance.json` flag and `/deploy-maintenance-status` fallback.
+  - Updated `./scripts/deploy.sh` to activate the maintenance wall immediately before `git pull` / `build` and deactivate it right after `php artisan optimize` (auto-reloading connected browsers).
+
+### Changed
+- **Global `CleanDatePicker` Rollout (`CleanDatePicker.php`, 34 Filament resources/tables/actions)**:
+  - Added `format()`, `native()`, `displayFormat()`, `closeOnDateSelection()`, and `weekStartsOnSunday()` compatibility methods on `CleanDatePicker` and switched all Filament `DatePicker` usages across forms, modals, and table filters to `CleanDatePicker` (keeping `dob_bs` `TextInput` fields unchanged).
+
 ## [2.36.3] - 2026-12-13
 
 ### Fixed

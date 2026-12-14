@@ -3,13 +3,13 @@
 namespace App\Filament\Resources\Candidates\Tables;
 
 use Alsaloul\ImageGallery\Tables\Columns\ImageGalleryColumn;
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Models\Candidate;
 use App\Models\Department;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;

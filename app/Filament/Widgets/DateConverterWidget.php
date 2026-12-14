@@ -36,6 +36,8 @@ class DateConverterWidget extends Widget
     public ?string $adDateFormatted = null;
 
     // BS to AD properties
+    public ?string $bsDate = null;
+
     public ?string $bsYear = null;
 
     public ?string $bsMonth = null;
@@ -47,6 +49,16 @@ class DateConverterWidget extends Widget
     public ?string $convertedAdWeekday = null;
 
     public ?string $convertedAdWeekdayNp = null;
+
+    // Age Calculator properties
+    public string $ageMode = 'ad'; // 'ad' or 'bs'
+
+    public ?string $ageDobAd = null;
+
+    public ?string $ageDobBs = null;
+
+    /** @var array{years: int, months: int, days: int, total_days: int, next_birthday_days: int, equivalent_date: ?string, error: ?string}|null */
+    public ?array $ageResult = null;
 
     // Available BS years and days options
     public array $bsYears = [];
@@ -74,18 +86,58 @@ class DateConverterWidget extends Widget
             $this->bsYear = (string) $convertedToday['year'];
             $this->bsMonth = (string) $convertedToday['month'];
             $this->bsDay = (string) $convertedToday['day'];
+            $this->bsDate = sprintf('%04d.%02d.%02d', $convertedToday['year'], $convertedToday['month'], $convertedToday['day']);
         } else {
             $this->bsYear = '2083';
             $this->bsMonth = '4';
             $this->bsDay = '5';
+            $this->bsDate = '2083.04.05';
         }
 
         $this->convertBsToAd();
+
+        // Initialize Age Calculator with a sensible default (25 years ago)
+        $defaultDob = $today->copy()->subYears(25);
+        $this->ageDobAd = $defaultDob->format('Y-m-d');
+        $defaultDobBs = $converter->convertAdToBs($defaultDob->year, $defaultDob->month, $defaultDob->day);
+        $this->ageDobBs = ! empty($defaultDobBs)
+            ? sprintf('%04d.%02d.%02d', $defaultDobBs['year'], $defaultDobBs['month'], $defaultDobBs['day'])
+            : '2058.08.28';
+        $this->calculateAge();
     }
 
     public function updatedAdDate(): void
     {
         $this->convertAdToBs();
+    }
+
+    public function updatedBsDate(): void
+    {
+        if (filled($this->bsDate)) {
+            $parts = preg_split('/[.\-\/]/', trim($this->bsDate));
+            if (is_array($parts) && count($parts) === 3) {
+                $this->bsYear = (string) (int) $parts[0];
+                $this->bsMonth = (string) (int) $parts[1];
+                $this->bsDay = (string) (int) $parts[2];
+            }
+        }
+        $this->convertBsToAd();
+    }
+
+    public function setAgeMode(string $mode): void
+    {
+        $this->ageMode = $mode === 'bs' ? 'bs' : 'ad';
+        $this->calculateAge();
+    }
+
+    public function updatedAgeDobAd(): void
+    {
+        $this->calculateAge();
+    }
+
+    public function updatedAgeDobBs(): void
+    {
+        $this->calculateAge();
     }
 
     public function updatedBsYear(): void
@@ -117,6 +169,7 @@ class DateConverterWidget extends Widget
                     $this->bsYear = (string) (int) $parts[0];
                     $this->bsMonth = (string) (int) $parts[1];
                     $this->bsDay = (string) (int) $parts[2];
+                    $this->bsDate = sprintf('%04d.%02d.%02d', (int) $parts[0], (int) $parts[1], (int) $parts[2]);
                     $this->convertBsToAd();
                 }
             }
@@ -142,6 +195,7 @@ class DateConverterWidget extends Widget
             $this->bsYear = (string) $convertedToday['year'];
             $this->bsMonth = (string) $convertedToday['month'];
             $this->bsDay = (string) $convertedToday['day'];
+            $this->bsDate = sprintf('%04d.%02d.%02d', $convertedToday['year'], $convertedToday['month'], $convertedToday['day']);
         }
         $this->convertBsToAd();
     }
@@ -243,6 +297,87 @@ class DateConverterWidget extends Widget
             $this->convertedAdDate = 'Invalid Date';
             $this->convertedAdWeekday = null;
             $this->convertedAdWeekdayNp = null;
+        }
+    }
+
+    public function calculateAge(): void
+    {
+        $today = Carbon::today();
+        $converter = new NepaliDate;
+
+        try {
+            $dobCarbon = null;
+            $equivalentDate = null;
+
+            if ($this->ageMode === 'bs') {
+                if (blank($this->ageDobBs)) {
+                    $this->ageResult = null;
+
+                    return;
+                }
+
+                $parts = preg_split('/[.\-\/]/', trim($this->ageDobBs));
+                if (! is_array($parts) || count($parts) !== 3) {
+                    $this->ageResult = ['years' => 0, 'months' => 0, 'days' => 0, 'total_days' => 0, 'next_birthday_days' => 0, 'equivalent_date' => null, 'error' => 'Invalid BS date'];
+
+                    return;
+                }
+
+                $y = (int) $parts[0];
+                $m = (int) $parts[1];
+                $d = (int) $parts[2];
+                $converted = $converter->convertBsToAd($y, $m, $d);
+
+                if (empty($converted)) {
+                    $this->ageResult = ['years' => 0, 'months' => 0, 'days' => 0, 'total_days' => 0, 'next_birthday_days' => 0, 'equivalent_date' => null, 'error' => 'BS date out of supported range (2000–2089)'];
+
+                    return;
+                }
+
+                $dobCarbon = Carbon::createFromDate($converted['year'], $converted['month'], $converted['day'])->startOfDay();
+                $equivalentDate = 'AD: '.$dobCarbon->format('M j, Y');
+            } else {
+                if (blank($this->ageDobAd)) {
+                    $this->ageResult = null;
+
+                    return;
+                }
+
+                $dobCarbon = Carbon::parse($this->ageDobAd)->startOfDay();
+                if ($dobCarbon->year >= 1944 && $dobCarbon->year <= 2033) {
+                    $bsArr = $converter->convertAdToBs($dobCarbon->year, $dobCarbon->month, $dobCarbon->day);
+                    if (! empty($bsArr)) {
+                        $equivalentDate = sprintf('BS: %04d.%02d.%02d', $bsArr['year'], $bsArr['month'], $bsArr['day']);
+                    }
+                }
+            }
+
+            if ($dobCarbon->greaterThan($today)) {
+                $this->ageResult = ['years' => 0, 'months' => 0, 'days' => 0, 'total_days' => 0, 'next_birthday_days' => 0, 'equivalent_date' => $equivalentDate, 'error' => 'Birth date cannot be in the future'];
+
+                return;
+            }
+
+            $diff = $dobCarbon->diff($today);
+            $totalDays = (int) $dobCarbon->diffInDays($today);
+
+            $nextBirthday = $dobCarbon->copy()->year($today->year);
+            if ($nextBirthday->lessThan($today)) {
+                $nextBirthday->addYear();
+            }
+            $nextBirthdayDays = (int) $today->diffInDays($nextBirthday);
+
+            $this->ageResult = [
+                'years' => (int) $diff->y,
+                'months' => (int) $diff->m,
+                'days' => (int) $diff->d,
+                'total_days' => $totalDays,
+                'next_birthday_days' => $nextBirthdayDays,
+                'equivalent_date' => $equivalentDate,
+                'error' => null,
+            ];
+        } catch (\Throwable) {
+            $this->ageResult = ['years' => 0, 'months' => 0, 'days' => 0, 'total_days' => 0, 'next_birthday_days' => 0, 'equivalent_date' => null, 'error' => 'Invalid date'];
         }
     }
 }

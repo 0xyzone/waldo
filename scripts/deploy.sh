@@ -75,6 +75,14 @@ if ! ssh -o BatchMode=yes -o ConnectTimeout=8 "$SSH_HOST" true 2>/dev/null; then
     exit 2
 fi
 
+info "Activating live WebSocket maintenance wall on ${SSH_HOST}..."
+ssh -o BatchMode=yes -o ConnectTimeout=10 "$SSH_HOST" bash -s <<'EOF' || true
+shopt -s expand_aliases
+[ -f ~/.bashrc ] && source ~/.bashrc
+waldo
+php artisan deploy:maintenance on --message="Deploying a new update to Waldo. Please wait..." || true
+EOF
+
 info "Connecting to ${SSH_HOST} (alias: waldo, branch: ${BRANCH})..."
 
 REMOTE_META=$(ssh -o BatchMode=yes -o ConnectTimeout=15 "$SSH_HOST" bash -s -- "$BRANCH" <<'EOF'
@@ -210,6 +218,9 @@ php artisan optimize:clear
 
 echo "-> php artisan optimize"
 php artisan optimize
+
+echo "-> php artisan deploy:maintenance off"
+php artisan deploy:maintenance off || true
 EOF
 
 ok "Deployment complete! (${NEW_HEAD:0:7})"

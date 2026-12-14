@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PotentialTransfers\Tables;
 
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Filament\Resources\PotentialTransfers\PotentialTransferResource;
 use App\Filament\Resources\PotentialTransfers\Schemas\PotentialTransferForm;
 use App\Models\Department;
@@ -13,7 +14,6 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;

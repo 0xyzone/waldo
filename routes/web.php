@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\DeployMaintenanceCommand;
 use App\Http\Controllers\AccountDeactivatedController;
 use App\Http\Controllers\ApiDocsController;
 use App\Http\Controllers\CandidatePrintController;
@@ -192,3 +193,17 @@ Route::prefix('/filament-impersonate')->middleware('auth')->group(function () {
     Route::post('/switch', [ImpersonationSwitchController::class, 'switch'])
         ->name('impersonation.switch');
 });
+
+Route::get('/deploy-maintenance-status', function () {
+    $flagPath = DeployMaintenanceCommand::flagPath();
+    if (! file_exists($flagPath)) {
+        return response()->json(['active' => false]);
+    }
+
+    $decoded = json_decode((string) @file_get_contents($flagPath), true);
+
+    return response()->json([
+        'active' => is_array($decoded) && ! empty($decoded['active']),
+        'message' => $decoded['message'] ?? null,
+    ]);
+})->name('deploy.maintenance.status');

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Adjustments\Tables;
 
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Models\Adjustment;
 use App\Models\Department;
 use App\Models\Designation;
@@ -11,7 +12,6 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;

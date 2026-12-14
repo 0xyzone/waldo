@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\TipsAdjustments\Tables;
 
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\TipsAdjustment;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;

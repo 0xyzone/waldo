@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\EmployeePromotions\Tables;
 
 use App\Filament\Actions\CreateRecordLetterAction;
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Filament\Resources\EmployeePromotions\EmployeePromotionResource;
 use App\Jobs\SyncBulkPromotionsToSheetJob;
 use App\Jobs\SyncPromotionToSheetJob;
@@ -16,7 +17,6 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;

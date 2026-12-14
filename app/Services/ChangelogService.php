@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.36.3';
+    public const CURRENT_VERSION = '2.37.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,24 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.37.0',
+                'date' => '2026-12-14',
+                'type' => 'Minor',
+                'title' => 'Age Calculator, Nepali BS Calendar Picker, Global CleanDatePicker & Live Deploy Maintenance Wall',
+                'summary' => 'Added an AD/BS Age Calculator and custom Nepali BS calendar date picker to DateConverterWidget, rolled out CleanDatePicker globally across all Filament DatePicker fields, and added an instant Reverb WebSocket maintenance wall during production deployments.',
+                'sections' => [
+                    'Date Converter & Pickers' => [
+                        'Added NepaliDate::getBsCalendarMap() and a reusable theme-styled <x-nepali-date-picker> (BS 2000–2089) + <x-ad-date-picker> with quick month/year selection.',
+                        'Replaced the BS Year/Month/Day dropdowns in DateConverterWidget with <x-nepali-date-picker> and added a compact AD/BS Age Calculator section (exact years, months, days, total days, next birthday countdown, and cross-calendar DOB).',
+                        'Replaced all 34 Filament DatePicker usages globally with CleanDatePicker (preserving custom date formats like join_date_formatted while keeping dob_bs TextInputs intact).',
+                    ],
+                    'Deployment & WebSocket Maintenance' => [
+                        'Added DeployMaintenanceUpdated (ShouldBroadcastNow on public channel system.maintenance) and php artisan deploy:maintenance <on|off>.',
+                        'Injected <x-deploy-maintenance-wall /> into Filament panels via AppServiceProvider to instantly block UI usage during ./scripts/deploy.sh and auto-reload once optimization finishes.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.36.3',
                 'date' => '2026-12-13',

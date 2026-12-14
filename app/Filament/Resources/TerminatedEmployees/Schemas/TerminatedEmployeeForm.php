@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\TerminatedEmployees\Schemas;
 
 use App\Filament\Components\ActionLogSection;
-use Filament\Forms\Components\DatePicker;
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\EmployeeSuspensions\Tables;
 
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
@@ -10,7 +11,6 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;

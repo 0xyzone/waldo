@@ -482,4 +482,14 @@ class NepaliDate
 
         return $output;
     }
+
+    /**
+     * Return BS year => [m1..m12] days map for client-side BS calendar pickers.
+     *
+     * @return array<int, array<int, int>>
+     */
+    public function getBsCalendarMap(): array
+    {
+        return $this->calendar->getBsCalendarMap();
+    }
 }

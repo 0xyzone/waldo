@@ -364,67 +364,15 @@
                     </div>
                 @else
                     <div class="space-y-1.5">
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Select Nepali Date (BS)
-                        </label>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <!-- BS Year -->
-                            <div class="relative">
-                                <select 
-                                    id="bsYear" 
-                                    wire:model.live="bsYear" 
-                                    class="w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/80 dark:bg-slate-900/60 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all cursor-pointer appearance-none"
-                                >
-                                    @foreach ($bsYears as $year)
-                                        <option value="{{ $year }}" class="dark:bg-slate-900">{{ $year }} BS</option>
-                                    @endforeach
-                                </select>
-                                <div class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-                                    <x-filament::icon icon="heroicon-m-chevron-down" class="h-3.5 w-3.5" />
-                                </div>
-                            </div>
-
-                            <!-- BS Month -->
-                            <div class="relative">
-                                <select 
-                                    id="bsMonth" 
-                                    wire:model.live="bsMonth" 
-                                    class="w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/80 dark:bg-slate-900/60 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all cursor-pointer appearance-none"
-                                >
-                                    <option value="1" class="dark:bg-slate-900">01 - Baishakh (बैशाख)</option>
-                                    <option value="2" class="dark:bg-slate-900">02 - Jestha (जेठ)</option>
-                                    <option value="3" class="dark:bg-slate-900">03 - Ashadh (असार)</option>
-                                    <option value="4" class="dark:bg-slate-900">04 - Shrawan (साउन)</option>
-                                    <option value="5" class="dark:bg-slate-900">05 - Bhadra (भदौ)</option>
-                                    <option value="6" class="dark:bg-slate-900">06 - Ashwin (असोज)</option>
-                                    <option value="7" class="dark:bg-slate-900">07 - Kartik (कात्तिक)</option>
-                                    <option value="8" class="dark:bg-slate-900">08 - Mangsir (मंसिर)</option>
-                                    <option value="9" class="dark:bg-slate-900">09 - Paush (पुष)</option>
-                                    <option value="10" class="dark:bg-slate-900">10 - Magh (माघ)</option>
-                                    <option value="11" class="dark:bg-slate-900">11 - Falgun (फागुन)</option>
-                                    <option value="12" class="dark:bg-slate-900">12 - Chaitra (चैत)</option>
-                                </select>
-                                <div class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-                                    <x-filament::icon icon="heroicon-m-chevron-down" class="h-3.5 w-3.5" />
-                                </div>
-                            </div>
-
-                            <!-- BS Day -->
-                            <div class="relative">
-                                <select 
-                                    id="bsDay" 
-                                    wire:model.live="bsDay" 
-                                    class="w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/80 dark:bg-slate-900/60 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all cursor-pointer appearance-none"
-                                >
-                                    @foreach ($bsDays as $day)
-                                        <option value="{{ $day }}" class="dark:bg-slate-900">Day {{ sprintf('%02d', $day) }}</option>
-                                    @endforeach
-                                </select>
-                                <div class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-                                    <x-filament::icon icon="heroicon-m-chevron-down" class="h-3.5 w-3.5" />
-                                </div>
-                            </div>
+                        <div class="flex items-center justify-between">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                Select Nepali Date (BS)
+                            </label>
+                            <span class="text-[11px] font-bold text-orange-600 dark:text-orange-400 font-mono tracking-wide">
+                                {{ $bsDate }}
+                            </span>
                         </div>
+                        <x-nepali-date-picker wire-model="bsDate" placeholder="Select Nepali date (BS)..." />
                     </div>
                 @endif
             </div>
@@ -546,6 +494,91 @@
                     @endif
                 </div>
             @endif
+        </div>
+
+        <!-- Compact Age Calculator Section (AD & BS) -->
+        <div class="mt-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-slate-900/50">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 ring-1 ring-orange-500/20 dark:text-orange-400">
+                        <x-filament::icon icon="heroicon-m-cake" class="h-4 w-4" />
+                    </span>
+                    <div>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-white">
+                            Age Calculator
+                        </h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                            Calculate exact age from AD or BS birth date
+                        </p>
+                    </div>
+                </div>
+
+                <div class="inline-flex rounded-xl border border-slate-200/80 bg-white p-0.5 dark:border-white/[0.08] dark:bg-slate-800/80">
+                    <button
+                        type="button"
+                        wire:click="setAgeMode('ad')"
+                        class="rounded-lg px-2.5 py-1 text-[11px] font-bold transition {{ $ageMode === 'ad' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white' }}"
+                    >AD</button>
+                    <button
+                        type="button"
+                        wire:click="setAgeMode('bs')"
+                        class="rounded-lg px-2.5 py-1 text-[11px] font-bold transition {{ $ageMode === 'bs' ? 'bg-orange-500 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white' }}"
+                    >BS</button>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                @if ($ageMode === 'ad')
+                    <div wire:key="age-picker-ad">
+                        <x-ad-date-picker wire-model="ageDobAd" placeholder="Select Birth Date (AD)..." />
+                    </div>
+                @else
+                    <div wire:key="age-picker-bs">
+                        <x-nepali-date-picker wire-model="ageDobBs" placeholder="Select Birth Date (BS)..." />
+                    </div>
+                @endif
+
+                @if ($ageResult)
+                    @if (! empty($ageResult['error']))
+                        <div class="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                            {{ $ageResult['error'] }}
+                        </div>
+                    @else
+                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 dark:border-white/[0.06] dark:bg-[#0f172a]">
+                            <div class="flex items-baseline gap-1.5">
+                                <span class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                                    {{ $ageResult['years'] }}
+                                </span>
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">yrs</span>
+                                <span class="text-slate-300 dark:text-slate-600">·</span>
+                                <span class="text-base font-bold text-slate-800 dark:text-slate-100">
+                                    {{ $ageResult['months'] }}
+                                </span>
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">mos</span>
+                                <span class="text-slate-300 dark:text-slate-600">·</span>
+                                <span class="text-base font-bold text-slate-800 dark:text-slate-100">
+                                    {{ $ageResult['days'] }}
+                                </span>
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">days</span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                                <span class="rounded-lg bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-white/10 dark:text-slate-300">
+                                    {{ number_format($ageResult['total_days']) }} days
+                                </span>
+                                <span class="rounded-lg bg-orange-500/10 px-2 py-0.5 text-orange-600 dark:bg-orange-500/20 dark:text-orange-300">
+                                    {{ $ageResult['next_birthday_days'] === 0 ? 'Birthday today!' : 'Next bday: '.$ageResult['next_birthday_days'].'d' }}
+                                </span>
+                                @if (! empty($ageResult['equivalent_date']))
+                                    <span class="rounded-lg bg-emerald-500/10 px-2 py-0.5 font-mono text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                        {{ $ageResult['equivalent_date'] }}
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+                @endif
+            </div>
         </div>
     </div>
 </x-filament-widgets::widget>

@@ -30,6 +30,8 @@ class CleanDatePicker extends Field
 
     protected bool|Closure|null $isClearable = null;
 
+    protected string|Closure|null $format = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -47,11 +49,43 @@ class CleanDatePicker extends Field
         return [
             ...parent::getDefaultStateCasts(),
             app(DateTimeStateCast::class, [
-                'format' => 'Y-m-d',
+                'format' => $this->getFormat(),
                 'internalFormat' => 'Y-m-d',
                 'timezone' => FilamentTimezone::get(),
             ]),
         ];
+    }
+
+    public function format(string|Closure|null $format): static
+    {
+        $this->format = $format;
+
+        return $this;
+    }
+
+    public function getFormat(): string
+    {
+        return (string) ($this->evaluate($this->format) ?? 'Y-m-d');
+    }
+
+    public function native(bool|Closure $condition = true): static
+    {
+        return $this;
+    }
+
+    public function displayFormat(string|Closure|null $format): static
+    {
+        return $this;
+    }
+
+    public function closeOnDateSelection(bool|Closure $condition = true): static
+    {
+        return $this;
+    }
+
+    public function weekStartsOnSunday(): static
+    {
+        return $this;
     }
 
     public function minDate(CarbonInterface|string|Closure|null $date): static

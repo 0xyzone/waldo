@@ -410,4 +410,20 @@ class NepaliCalendar
             return $output;
         }
     }
+
+    /**
+     * Return BS year => [m1..m12] days map.
+     *
+     * @return array<int, array<int, int>>
+     */
+    public function getBsCalendarMap(): array
+    {
+        $map = [];
+        foreach ($this->bs as $row) {
+            $year = (int) $row[0];
+            $map[$year] = array_slice($row, 1, 12);
+        }
+
+        return $map;
+    }
 }
