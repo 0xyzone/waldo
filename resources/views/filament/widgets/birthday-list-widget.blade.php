@@ -166,6 +166,9 @@
                         list.style.height = 'auto';
                         return;
                     }
+                    // Temporarily cap list so our own height never inflates the sibling's grid track
+                    list.style.maxHeight = '14rem';
+                    list.style.height = 'auto';
                     const targetHeight = Math.max(...siblings.map(el => el.offsetHeight));
                     const usedAboveList = list.getBoundingClientRect().top - card.getBoundingClientRect().top;
                     const padBottom = parseFloat(getComputedStyle(card).paddingBottom) || 24;
@@ -284,7 +287,7 @@
                         No birthdays found celebrating this month.
                     </div>
                 @else
-                    <div x-ref="birthdayList" class="grid gap-2 content-start overflow-y-auto pr-1 transition-[max-height,height] duration-200">
+                    <div x-ref="birthdayList" class="grid gap-2 max-h-56 content-start overflow-y-auto pr-1 transition-[max-height,height] duration-200">
                         @foreach ($this->birthdays as $employee)
                             <div class="flex items-center justify-between p-2.5 bg-slate-50/60 dark:bg-slate-900/40 border border-slate-200/60 dark:border-white/[0.04] rounded-xl transition-all hover:border-orange-500/30">
                                 <div class="flex items-center gap-2.5">

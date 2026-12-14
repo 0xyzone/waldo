@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.37.3] - 2026-12-14
+
+### Fixed
+- **Birthdays & Cards Height Sync Feedback Loop (`resources/views/filament/widgets/birthday-list-widget.blade.php`)**:
+  - Kept `max-h-56` initial cap and temporarily capped `#birthdayList` to `14rem` before reading sibling `offsetHeight` so the list never inflates the CSS Grid row past `Date Converter`.
+
 ## [2.37.2] - 2026-12-14
 
 ### Fixed

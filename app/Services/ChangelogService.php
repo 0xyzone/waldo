@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.37.2';
+    public const CURRENT_VERSION = '2.37.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.37.3',
+                'date' => '2026-12-14',
+                'type' => 'Patch',
+                'title' => 'Prevent Birthday List Height Sync Feedback Loop',
+                'summary' => 'Restored initial max-h-56 cap and temporarily capped #birthdayList during measurement so the Birthdays widget never stretches the grid row past its sibling widget.',
+                'sections' => [
+                    'Dashboard Widgets' => [
+                        'Temporarily resets #birthdayList to 14rem before measuring sibling offsetHeight in syncListHeight() so it always matches the surrounding widget height cleanly.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.37.2',
                 'date' => '2026-12-14',
