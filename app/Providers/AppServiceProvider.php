@@ -19,6 +19,7 @@ use Filament\Auth\Notifications\VerifyEmail;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
 use Filament\Support\Enums\Width;
 use Filament\Support\Facades\FilamentView;
 use Filament\Tables\Table;
@@ -131,6 +132,10 @@ class AppServiceProvider extends ServiceProvider
 
         DateTimePicker::configureUsing(function (DateTimePicker $dateTimePicker): void {
             $dateTimePicker->firstDayOfWeek(7);
+        });
+
+        Select::configureUsing(function (Select $select): void {
+            $select->native(false);
         });
 
         // Inject OT Block Hotkey helper utilities into <head> so Alpine never encounters undefined globals

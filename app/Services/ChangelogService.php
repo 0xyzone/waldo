@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.38.2';
+    public const CURRENT_VERSION = '2.39.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.39.0',
+                'date' => '2026-12-14',
+                'type' => 'Minor',
+                'title' => 'Global Frosted & Gliding Custom Select Dropdown UI',
+                'summary' => 'Added a reusable frosted-glass <x-theme-select> with a gliding hover-highlight pill and styled all Filament Select dropdowns globally with frosted glass, theme glow, and smooth hover-glide transitions.',
+                'sections' => [
+                    'Select Dropdowns' => [
+                        'Created <x-theme-select> (resources/views/components/theme-select.blade.php) featuring frosted glass backdrop, orange-amber ring glow, keyboard navigation, and a smoothly gliding hover highlight pill.',
+                        'Configured Select::configureUsing(fn (Select $select) => $select->native(false)) globally in AppServiceProvider and styled .fi-select-input-dropdown / .fi-select-input-option in theme.css.',
+                        'Upgraded the Birthdays & Cards Month selector to <x-theme-select>, eliminating the duplicate native chevron.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.38.2',
                 'date' => '2026-12-14',

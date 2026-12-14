@@ -210,23 +210,27 @@
 
             <!-- Compact Unified Filter Bar -->
             <div class="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200/70 dark:border-white/[0.06] shadow-inner">
-                <div class="relative flex-1 min-w-0">
-                    <x-filament::icon icon="heroicon-m-calendar" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-orange-500" />
-                    <select name="month" id="month" wire:model.live="month" class="w-full appearance-none rounded-xl bg-white dark:bg-slate-800 pl-9 pr-8 py-2 text-xs font-bold text-slate-900 dark:text-white shadow-xs ring-1 ring-slate-900/5 dark:ring-white/10 focus:outline-none focus:ring-2 focus:ring-orange-500/40 transition-all cursor-pointer">
-                        <option value="1">January</option>
-                        <option value="2">February</option>
-                        <option value="3">March</option>
-                        <option value="4">April</option>
-                        <option value="5">May</option>
-                        <option value="6">June</option>
-                        <option value="7">July</option>
-                        <option value="8">August</option>
-                        <option value="9">September</option>
-                        <option value="10">October</option>
-                        <option value="11">November</option>
-                        <option value="12">December</option>
-                    </select>
-                    <x-filament::icon icon="heroicon-m-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <div class="flex-1 min-w-0">
+                    <x-theme-select
+                        name="month"
+                        id="month"
+                        wire-model="month"
+                        icon="heroicon-m-calendar"
+                        :options="[
+                            1 => 'January',
+                            2 => 'February',
+                            3 => 'March',
+                            4 => 'April',
+                            5 => 'May',
+                            6 => 'June',
+                            7 => 'July',
+                            8 => 'August',
+                            9 => 'September',
+                            10 => 'October',
+                            11 => 'November',
+                            12 => 'December',
+                        ]"
+                    />
                 </div>
 
                 <input type="number" name="year" id="year" wire:model.live="year" min="1900" max="2100" placeholder="{{ date('Y') }}" class="w-24 shrink-0 rounded-xl bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white shadow-xs ring-1 ring-slate-900/5 dark:ring-white/10 focus:outline-none focus:ring-2 focus:ring-orange-500/40 transition-all text-center tabular-nums" />
