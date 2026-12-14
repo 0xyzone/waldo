@@ -171,7 +171,7 @@
                     list.style.height = 'auto';
                     const targetHeight = Math.max(...siblings.map(el => el.offsetHeight));
                     const usedAboveList = list.getBoundingClientRect().top - card.getBoundingClientRect().top;
-                    const padBottom = parseFloat(getComputedStyle(card).paddingBottom) || 24;
+                    const padBottom = 2;
                     const available = Math.max(200, Math.floor(targetHeight - usedAboveList - padBottom));
                     list.style.maxHeight = available + 'px';
                     list.style.height = available + 'px';
@@ -188,7 +188,7 @@
             }
         "
         x-ref="birthdayCard"
-        class="relative w-full h-full rounded-3xl bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.07] p-6 sm:p-8 shadow-[0_2px_12px_rgba(15,23,42,0.03)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-all duration-300 flex flex-col justify-between"
+        class="relative w-full h-full rounded-3xl bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.07] px-6 pt-6 pb-0 sm:px-8 sm:pt-8 sm:pb-0 shadow-[0_2px_12px_rgba(15,23,42,0.03)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-all duration-300 flex flex-col justify-between overflow-hidden"
     >
         <div class="space-y-6 flex-1 flex flex-col min-h-0">
             <!-- Header Section -->
@@ -287,27 +287,30 @@
                         No birthdays found celebrating this month.
                     </div>
                 @else
-                    <div x-ref="birthdayList" class="grid gap-2 max-h-56 content-start overflow-y-auto pr-1 transition-[max-height,height] duration-200">
-                        @foreach ($this->birthdays as $employee)
-                            <div class="flex items-center justify-between p-2.5 bg-slate-50/60 dark:bg-slate-900/40 border border-slate-200/60 dark:border-white/[0.04] rounded-xl transition-all hover:border-orange-500/30">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold text-xs">
-                                        {{ $loop->iteration }}
+                    <div class="relative flex-1 min-h-0">
+                        <div x-ref="birthdayList" class="grid gap-2 max-h-56 content-start overflow-y-auto pr-1 pb-8 transition-[max-height,height] duration-200">
+                            @foreach ($this->birthdays as $employee)
+                                <div class="flex items-center justify-between p-2.5 bg-slate-50/60 dark:bg-slate-900/40 border border-slate-200/60 dark:border-white/[0.04] rounded-xl transition-all hover:border-orange-500/30">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold text-xs">
+                                            {{ $loop->iteration }}
+                                        </div>
+                                        <div class="truncate max-w-[170px]">
+                                            <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                                                {{ $employee->name }}
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                                {{ $employee->designation?->name }} • {{ $employee->department?->name }}
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="truncate max-w-[170px]">
-                                        <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                            {{ $employee->name }}
-                                        </div>
-                                        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                            {{ $employee->designation?->name }} • {{ $employee->department?->name }}
-                                        </div>
+                                    <div class="text-[11px] font-mono font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-lg shrink-0">
+                                        {{ $employee->dob_ad ? $employee->dob_ad->format('M d') : '' }}
                                     </div>
                                 </div>
-                                <div class="text-[11px] font-mono font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-lg shrink-0">
-                                    {{ $employee->dob_ad ? $employee->dob_ad->format('M d') : '' }}
-                                </div>
-                            </div>
-                        @endforeach
+                            @endforeach
+                        </div>
+                        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white via-white/85 to-transparent dark:from-[#121826] dark:via-[#121826]/85 dark:to-transparent"></div>
                     </div>
                 @endif
             </div>

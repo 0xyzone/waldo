@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.37.4] - 2026-12-14
+
+### Changed
+- **Birthdays & Cards Bottom Fade (`resources/views/filament/widgets/birthday-list-widget.blade.php`)**:
+  - Extended `#birthdayList` to the bottom edge of the widget card and added a `pointer-events-none` vanishing gradient fade overlay (`pb-8` inside list).
+
 ## [2.37.3] - 2026-12-14
 
 ### Fixed

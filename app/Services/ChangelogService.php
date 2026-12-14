@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.37.3';
+    public const CURRENT_VERSION = '2.37.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.37.4',
+                'date' => '2026-12-14',
+                'type' => 'Patch',
+                'title' => 'Edge-to-Edge Birthday List with Bottom Fade Effect',
+                'summary' => 'Extended the Birthdays & Cards celebrations list to the bottom edge of the widget and added a smooth vanishing fade gradient overlay.',
+                'sections' => [
+                    'Dashboard Widgets' => [
+                        'Extended #birthdayList to the bottom edge of birthday-list-widget.blade.php and added a pointer-events-none bottom gradient fade in light and dark modes.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.37.3',
                 'date' => '2026-12-14',
