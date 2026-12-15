@@ -13,6 +13,16 @@
     $statePath = $getStatePath();
     $livewireKey = $getLivewireKey();
     $todayYmd = now()->timezone(\Filament\Support\Facades\FilamentTimezone::get())->format('Y-m-d');
+    $isPrefixInline = $isPrefixInline();
+    $isSuffixInline = $isSuffixInline();
+    $prefixActions = $getPrefixActions();
+    $prefixIcon = $getPrefixIcon();
+    $prefixIconColor = $getPrefixIconColor();
+    $prefixLabel = $getPrefixLabel();
+    $suffixActions = $getSuffixActions();
+    $suffixIcon = $getSuffixIcon();
+    $suffixIconColor = $getSuffixIconColor();
+    $suffixLabel = $getSuffixLabel();
 @endphp
 
 <x-dynamic-component
@@ -22,6 +32,16 @@
 >
     <x-filament::input.wrapper
         :disabled="$isDisabled"
+        :inline-prefix="$isPrefixInline"
+        :inline-suffix="$isSuffixInline"
+        :prefix="$prefixLabel"
+        :prefix-actions="$prefixActions"
+        :prefix-icon="$prefixIcon"
+        :prefix-icon-color="$prefixIconColor"
+        :suffix="$suffixLabel"
+        :suffix-actions="$suffixActions"
+        :suffix-icon="$suffixIcon"
+        :suffix-icon-color="$suffixIconColor"
         :valid="! $errors->has($statePath)"
         :attributes="\Filament\Support\prepare_inherited_attributes($extraAttributeBag)->class(['overflow-visible'])"
     >

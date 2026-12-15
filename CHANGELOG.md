@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.39.1] - 2026-12-15
+
+### Fixed
+- **`CleanDatePicker::suffixAction()` Support (`CleanDatePicker.php`, `clean-date-picker.blade.php`)**:
+  - Added `Filament\Forms\Components\Concerns\HasAffixes` to `CleanDatePicker` and wired prefix/suffix labels, icons, and actions into `<x-filament::input.wrapper>` so fields like `join_date_formatted` on `EmployeeForm` work without `BadMethodCallException`.
+
 ## [2.39.0] - 2026-12-14
 
 ### Added

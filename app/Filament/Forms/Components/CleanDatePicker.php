@@ -5,6 +5,7 @@ namespace App\Filament\Forms\Components;
 use Carbon\CarbonInterface;
 use Closure;
 use Filament\Forms\Components\Concerns\CanBeReadOnly;
+use Filament\Forms\Components\Concerns\HasAffixes;
 use Filament\Forms\Components\Concerns\HasPlaceholder;
 use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\StateCasts\Contracts\StateCast;
@@ -16,6 +17,7 @@ use Illuminate\Support\Carbon;
 class CleanDatePicker extends Field
 {
     use CanBeReadOnly;
+    use HasAffixes;
     use HasExtraAlpineAttributes;
     use HasPlaceholder;
 

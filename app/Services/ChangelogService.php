@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.39.0';
+    public const CURRENT_VERSION = '2.39.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.39.1',
+                'date' => '2026-12-15',
+                'type' => 'Patch',
+                'title' => 'Add HasAffixes Support to CleanDatePicker',
+                'summary' => 'Added Filament HasAffixes trait and input wrapper affix props to CleanDatePicker so suffixAction() and prefixAction() work seamlessly on EmployeeForm and all other forms.',
+                'sections' => [
+                    'Date Pickers' => [
+                        'Added Filament\\Forms\\Components\\Concerns\\HasAffixes to CleanDatePicker and wired prefix/suffix labels, icons, and actions into clean-date-picker.blade.php.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.39.0',
                 'date' => '2026-12-14',
