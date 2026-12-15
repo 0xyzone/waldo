@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.39.2] - 2026-12-15
+
+### Changed
+- **EOM / GOM Wish Card Unassigned Badge (`resources/views/tips/eom-gom/hrms-card.blade.php`)**:
+  - Replaced `Pending` with `N/A` on unassigned Employee of the Month and Grooming of the Month slots.
+
 ## [2.39.1] - 2026-12-15
 
 ### Fixed

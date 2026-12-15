@@ -488,7 +488,7 @@
                                         </div>
                                         <div class="col-badge">
                                             <span style="background: rgba(241, 245, 249, 0.8); border: 1.5px solid #cbd5e1; color: #64748b; font-size: 22px; font-weight: 800; padding: 12px 24px; border-radius: 14px; text-transform: uppercase;">
-                                                Pending
+                                                N/A
                                             </span>
                                         </div>
                                     </div>
@@ -593,7 +593,7 @@
                                         </div>
                                         <div class="col-badge">
                                             <span style="background: rgba(241, 245, 249, 0.8); border: 1.5px solid #cbd5e1; color: #64748b; font-size: 22px; font-weight: 800; padding: 12px 24px; border-radius: 14px; text-transform: uppercase;">
-                                                Pending
+                                                N/A
                                             </span>
                                         </div>
                                     </div>

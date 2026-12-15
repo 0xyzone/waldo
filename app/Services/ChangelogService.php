@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.39.1';
+    public const CURRENT_VERSION = '2.39.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.39.2',
+                'date' => '2026-12-15',
+                'type' => 'Patch',
+                'title' => 'Show N/A for Unassigned EOM/GOM Wish Card Slots',
+                'summary' => 'Updated unassigned Employee & Grooming of the Month wish card slots to display N/A instead of Pending.',
+                'sections' => [
+                    'EOM / GOM Wish Card' => [
+                        'Replaced the "Pending" award badge on unassigned EOM and GOM slots in hrms-card.blade.php with "N/A".',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.39.1',
                 'date' => '2026-12-15',
