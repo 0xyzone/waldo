@@ -150,6 +150,12 @@ class AppServiceProvider extends ServiceProvider
             fn () => view('components.deploy-maintenance-wall'),
         );
 
+        // Inject persistent Kamkaj shutdown notice banner at the top of every panel page
+        FilamentView::registerRenderHook(
+            'panels::content.start',
+            fn () => view('components.kamkaj-shutdown-notice'),
+        );
+
         // Inject custom CSS to style employees table rows based on status
         FilamentView::registerRenderHook(
             'panels::body.end',

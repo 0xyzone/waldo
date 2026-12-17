@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.39.3] - 2026-12-17
+
+### Added
+- **Kamkaj Shutdown Notice Banner (`kamkaj-shutdown-notice.blade.php`, `AppServiceProvider.php`)**:
+  - Added a persistent, friendly notice banner at the top of every Kamkaj panel page (`panels::content.start`) advising users that Kamkaj will be shutting down from January 2027 and to transition to spreadsheets or alternative tools.
+
 ## [2.39.2] - 2026-12-15
 
 ### Changed
