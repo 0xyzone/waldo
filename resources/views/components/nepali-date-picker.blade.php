@@ -375,14 +375,18 @@
                     >
                         <x-filament::icon icon="heroicon-m-minus" class="h-3.5 w-3.5" />
                     </button>
-                    <select
-                        x-model.number="viewYear"
-                        class="h-7 rounded-lg border border-gray-200 bg-white px-2 text-xs font-bold text-gray-900 focus:border-orange-500 focus:outline-none dark:border-white/10 dark:bg-gray-800 dark:text-white"
-                    >
-                        <template x-for="yr in yearOptions" :key="yr">
-                            <option :value="yr" x-text="yr" :selected="yr === viewYear"></option>
-                        </template>
-                    </select>
+                    <input
+                        type="text"
+                        inputmode="numeric"
+                        maxlength="4"
+                        x-bind:value="viewYear"
+                        x-on:input="const v = $event.target.value.replace(/\D/g, '').slice(0, 4); $event.target.value = v; if (v.length === 4) { const n = Number(v); if (n >= minYear && n <= maxYear) viewYear = n; }"
+                        x-on:blur="const n = Number($event.target.value); if (n >= minYear && n <= maxYear) { viewYear = n; } else { $event.target.value = viewYear; }"
+                        x-on:keydown.enter.prevent="viewMode = 'days'"
+                        placeholder="YYYY"
+                        aria-label="BS Year"
+                        class="h-7 w-16 rounded-lg border border-gray-200 bg-white px-2 text-center text-xs font-bold tabular-nums text-gray-900 focus:border-orange-500 focus:outline-none dark:border-white/10 dark:bg-gray-800 dark:text-white"
+                    />
                     <button
                         type="button"
                         x-on:click="if (viewYear < maxYear) viewYear++"

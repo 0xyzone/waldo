@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.40.3] - 2026-12-20
+
+### Changed
+- **Typeable Year Input (`clean-date-picker.blade.php`, `ad-date-picker.blade.php`, `nepali-date-picker.blade.php`)**:
+  - Replaced the Year `<select>` dropdown in the month/year view with a 4-digit numeric `<input type="text">` so users can type any year directly (with blur range validation and Enter to jump to days).
+
 ## [2.40.2] - 2026-12-20
 
 ### Fixed

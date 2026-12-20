@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.40.2';
+    public const CURRENT_VERSION = '2.40.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.40.3',
+                'date' => '2026-12-20',
+                'type' => 'Patch',
+                'title' => 'Typeable Year Input in Date Pickers',
+                'summary' => 'Replaced the year select dropdown in CleanDatePicker, AD Date Picker, and Nepali BS Date Picker with a clean 4-digit numeric text input.',
+                'sections' => [
+                    'Date Pickers' => [
+                        'Replaced the Year <select> in clean-date-picker.blade.php, ad-date-picker.blade.php, and nepali-date-picker.blade.php with a centered 4-digit numeric text input (supporting direct typing, blur validation, and Enter to return to days).',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.40.2',
                 'date' => '2026-12-20',
