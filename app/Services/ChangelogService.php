@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.39.3';
+    public const CURRENT_VERSION = '2.39.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.39.4',
+                'date' => '2026-12-20',
+                'type' => 'Patch',
+                'title' => 'Update Kamkaj Notice Banner (Shutdown Cancelled)',
+                'summary' => 'Updated the Kamkaj panel notice banner to announce that the planned January 2027 shutdown has been cancelled and made the banner dismissible.',
+                'sections' => [
+                    'Kamkaj Panel' => [
+                        'Updated components/kamkaj-shutdown-notice.blade.php with an emerald Update banner letting users know Kamkaj is staying and can be used as usual, with a localStorage-persisted dismiss button.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.39.3',
                 'date' => '2026-12-17',

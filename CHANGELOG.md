@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.39.4] - 2026-12-20
+
+### Changed
+- **Kamkaj Notice Banner (`resources/views/components/kamkaj-shutdown-notice.blade.php`)**:
+  - Updated the notice to an emerald `Update` banner announcing that the planned January 2027 shutdown has been cancelled and users can continue using all features as usual, with a `localStorage`-persisted dismiss button.
+
 ## [2.39.3] - 2026-12-17
 
 ### Added
