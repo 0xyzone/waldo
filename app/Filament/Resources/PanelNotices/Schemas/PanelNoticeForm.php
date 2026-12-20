@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Filament\Resources\PanelNotices\Schemas;
+
+use App\Filament\Forms\Components\ActionLogSection;
+use App\Models\PanelNotice;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Spatie\Permission\Models\Role;
+
+class PanelNoticeForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Notice Content')
+                    ->schema([
+                        Grid::make(2)->schema([
+                            TextInput::make('title')
+                                ->label('Heading')
+                                ->required()
+                                ->maxLength(255)
+                                ->placeholder('e.g. Good news! Kamkaj is staying')
+                                ->columnSpanFull(),
+                            Textarea::make('message')
+                                ->label('Message')
+                                ->required()
+                                ->rows(3)
+                                ->placeholder('Write a clear, friendly message for panel users...')
+                                ->columnSpanFull(),
+                            TextInput::make('badge_label')
+                                ->label('Badge Text')
+                                ->default('Notice')
+                                ->required()
+                                ->maxLength(40),
+                            Select::make('style')
+                                ->label('Banner Style')
+                                ->options(PanelNotice::styleOptions())
+                                ->default(PanelNotice::STYLE_INFO)
+                                ->required()
+                                ->native(false),
+                        ]),
+                    ]),
+
+                Section::make('Visibility & Schedule')
+                    ->schema([
+                        Grid::make(2)->schema([
+                            Toggle::make('is_active')
+                                ->label('Active')
+                                ->default(true)
+                                ->helperText('Only active notices are shown to users.'),
+                            Toggle::make('is_dismissible')
+                                ->label('Allow Users to Dismiss')
+                                ->default(true)
+                                ->helperText('Users can close dismissible notices in their browser.'),
+                            DateTimePicker::make('starts_at')
+                                ->label('Starts At')
+                                ->nullable()
+                                ->native(false)
+                                ->helperText('Optional start date & time.'),
+                            DateTimePicker::make('ends_at')
+                                ->label('Ends At')
+                                ->nullable()
+                                ->native(false)
+                                ->helperText('Optional expiry date & time.'),
+                            Select::make('target_roles')
+                                ->label('Target Roles')
+                                ->multiple()
+                                ->options(fn (): array => Role::query()->orderBy('name')->pluck('name', 'name')->toArray())
+                                ->searchable()
+                                ->preload()
+                                ->helperText('Leave empty to show to all panel users.'),
+                            TextInput::make('sort_order')
+                                ->label('Display Order')
+                                ->numeric()
+                                ->default(0)
+                                ->helperText('Lower numbers appear first.'),
+                        ]),
+                    ]),
+
+                ActionLogSection::make(),
+            ]);
+    }
+}

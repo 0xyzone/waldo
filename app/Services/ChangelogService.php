@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.39.4';
+    public const CURRENT_VERSION = '2.40.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.40.0',
+                'date' => '2026-12-20',
+                'type' => 'Minor',
+                'title' => 'Panel Notices Manager (super_admin Only) with Live WebSocket Delivery',
+                'summary' => 'Added a super_admin-only Panel Notices resource to create, schedule, target, and broadcast live panel banners over Reverb WebSockets.',
+                'sections' => [
+                    'Panel Notices' => [
+                        'Created PanelNotice model and panel_notices migration (seeded with the initial "Good news! Kamkaj is staying" Update notice).',
+                        'Built super_admin-only PanelNoticeResource under System Settings with Title, Message, Badge, Style (Info/Update/Warning/Urgent), Active & Dismissible toggles, Starts/Ends schedule, Target Roles, and Sort Order.',
+                        'Replaced the static banner with components/panel-notices-banner.blade.php, broadcasting PanelNoticeUpdated (ShouldBroadcastNow on panel.notices) so new or updated notices appear live for connected users.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.39.4',
                 'date' => '2026-12-20',

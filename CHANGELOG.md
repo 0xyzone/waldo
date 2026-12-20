@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.40.0] - 2026-12-20
+
+### Added
+- **Panel Notices Manager (`PanelNotice`, `PanelNoticeResource`, `PanelNoticeUpdated`, `panel-notices-banner.blade.php`)**:
+  - Added `panel_notices` table (seeded with the `"Good news! Kamkaj is staying"` notice) and `PanelNotice` model.
+  - Built `super_admin`-only `PanelNoticeResource` under `System Settings` supporting Heading, Message, Badge Text, Banner Style (`info`, `success`, `warning`, `danger`), Active/Dismissible toggles, `starts_at`/`ends_at` schedule, `target_roles` audience targeting, and sort order.
+  - Replaced the static notice banner with `<x-panel-notices-banner />` (`panels::content.start`) and `/panel-notices/active`, listening to `PanelNoticeUpdated` (`ShouldBroadcastNow` on `panel.notices`) for real-time updates without page reload.
+
 ## [2.39.4] - 2026-12-20
 
 ### Changed
