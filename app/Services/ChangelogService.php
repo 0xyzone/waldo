@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.40.0';
+    public const CURRENT_VERSION = '2.40.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.40.1',
+                'date' => '2026-12-20',
+                'type' => 'Patch',
+                'title' => 'Fix ActionLogSection Import in PanelNoticeForm',
+                'summary' => 'Fixed the ActionLogSection namespace import in PanelNoticeForm so creating and editing Panel Notices loads without error.',
+                'sections' => [
+                    'Panel Notices' => [
+                        'Updated PanelNoticeForm.php to import App\\Filament\\Components\\ActionLogSection.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.40.0',
                 'date' => '2026-12-20',

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\PanelNotices\Schemas;
 
-use App\Filament\Forms\Components\ActionLogSection;
+use App\Filament\Components\ActionLogSection;
 use App\Models\PanelNotice;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
