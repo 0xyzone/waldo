@@ -108,10 +108,12 @@
                 get yearOptions() {
                     const current = Number(this.todayYmd.slice(0, 4));
                     const base = this.viewYear ?? current;
-                    const start = Math.min(current - 4, base - 4);
-                    const end = Math.max(current + 4, base + 4);
+                    const minAllowed = this.minDate ? Number(this.minDate.slice(0, 4)) : 1944;
+                    const maxAllowed = this.maxDate ? Number(this.maxDate.slice(0, 4)) : Math.max(current + 10, base + 5);
+                    const start = Math.min(minAllowed, base);
+                    const end = Math.max(maxAllowed, base);
                     const list = [];
-                    for (let y = start; y <= end; y++) list.push(y);
+                    for (let y = end; y >= start; y--) list.push(y);
                     return list;
                 },
                 get calendarCells() {
@@ -365,7 +367,7 @@
                                 class="h-7 rounded-lg border border-gray-200 bg-white px-2 text-xs font-bold text-gray-900 focus:border-orange-500 focus:outline-none dark:border-white/10 dark:bg-gray-800 dark:text-white"
                             >
                                 <template x-for="yr in yearOptions" :key="yr">
-                                    <option x-bind:value="yr" x-text="yr"></option>
+                                    <option x-bind:value="yr" x-text="yr" x-bind:selected="yr === viewYear"></option>
                                 </template>
                             </select>
                             <button

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.40.1';
+    public const CURRENT_VERSION = '2.40.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.40.2',
+                'date' => '2026-12-20',
+                'type' => 'Patch',
+                'title' => 'Expand CleanDatePicker Year Dropdown Range',
+                'summary' => 'Expanded the CleanDatePicker year dropdown to show the full 1944–2036 range immediately and properly bind the selected year.',
+                'sections' => [
+                    'Date Pickers' => [
+                        'Updated yearOptions in clean-date-picker.blade.php to list 1944 through current+10 (respecting minDate/maxDate) in descending order, and added x-bind:selected="yr === viewYear" so the active year displays accurately.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.40.1',
                 'date' => '2026-12-20',
