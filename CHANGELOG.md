@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.42.1] - 2026-12-21
+
+### Fixed
+- **OT Summary Print & Export Permission Check (`OvertimeReportPrintController`, `OvertimeSummary`)**:
+  - Replaced static `OvertimeSummary::canShield(...)` calls in `OvertimeReportPrintController` with `app(OvertimeSummary::class)->canShield(...)` (since `HasPageShield::canShield()` is an instance method) and updated `OvertimeSummary` header actions to use `$this->canShield(...)`.
+- **Changelog Page (`resources/views/filament/pages/changelog.blade.php`)**:
+  - Added safe fallbacks for `badge_color`, `badge`, and `description` and added rendering support for `sections`-structured releases to fix `Undefined array key "badge_color"`.
+
 ## [2.42.0] - 2026-12-21
 
 ### Added

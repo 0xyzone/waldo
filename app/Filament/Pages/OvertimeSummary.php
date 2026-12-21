@@ -51,25 +51,25 @@ class OvertimeSummary extends Page
                 ->label('Print Block-wise OT')
                 ->icon('heroicon-o-printer')
                 ->color('info')
-                ->visible(fn (): bool => static::canShield('print'))
+                ->visible(fn (): bool => $this->canShield('print'))
                 ->url(fn (): string => route('overtime.summary.print-blockwise', ['month' => $this->month, 'year' => $this->year]), shouldOpenInNewTab: true),
             Action::make('printFinance')
                 ->label('Print Finance Summary')
                 ->icon('heroicon-o-document-text')
                 ->color('primary')
-                ->visible(fn (): bool => static::canShield('print'))
+                ->visible(fn (): bool => $this->canShield('print'))
                 ->url(fn (): string => route('overtime.summary.print-finance', ['month' => $this->month, 'year' => $this->year]), shouldOpenInNewTab: true),
             Action::make('exportSummaryExcel')
                 ->label('Download Summary Excel')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success')
-                ->visible(fn (): bool => static::canShield('export'))
+                ->visible(fn (): bool => $this->canShield('export'))
                 ->url(fn (): string => route('overtime.summary.export-summary-excel', ['month' => $this->month, 'year' => $this->year])),
             Action::make('exportDailyExcel')
                 ->label('Download Daily Sheet Excel')
                 ->icon('heroicon-o-table-cells')
                 ->color('gray')
-                ->visible(fn (): bool => static::canShield('export'))
+                ->visible(fn (): bool => $this->canShield('export'))
                 ->url(fn (): string => route('overtime.summary.export-daily-excel', ['month' => $this->month, 'year' => $this->year])),
         ];
     }

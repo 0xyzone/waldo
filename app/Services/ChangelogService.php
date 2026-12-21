@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.42.0';
+    public const CURRENT_VERSION = '2.42.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.42.1',
+                'date' => '2026-12-21',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'title' => 'Fix OT Summary Print Permission Check & Changelog Page',
+                'summary' => 'Fixed non-static OvertimeSummary::canShield() calls in OvertimeReportPrintController and made changelog.blade.php safely render both legacy and section-based release entries.',
+                'sections' => [
+                    'Bug Fixes' => [
+                        'Updated OvertimeReportPrintController to call app(OvertimeSummary::class)->canShield(...) instead of static OvertimeSummary::canShield(...), and updated OvertimeSummary header actions to use $this->canShield(...).',
+                        'Updated resources/views/filament/pages/changelog.blade.php to safely fall back when badge_color, badge, or description are omitted and to render sections arrays cleanly.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.42.0',
                 'date' => '2026-12-21',

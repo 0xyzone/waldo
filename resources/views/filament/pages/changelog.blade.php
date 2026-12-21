@@ -47,18 +47,27 @@
                     <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900/90 p-5 md:p-6 shadow-xs hover:shadow-md transition-all duration-200">
                         <!-- Header Row -->
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-4 border-b border-slate-100 dark:border-slate-800/60">
+                            @php
+                                $badgeLabel = $release['badge'] ?? ($release['type'] ?? 'Update');
+                                $badgeColor = $release['badge_color'] ?? match (strtolower((string) ($release['type'] ?? ''))) {
+                                    'major', 'minor' => 'primary',
+                                    'patch' => 'warning',
+                                    default => 'info',
+                                };
+                                $descriptionText = $release['description'] ?? ($release['summary'] ?? null);
+                            @endphp
                             <div class="flex flex-wrap items-center gap-2.5">
                                 <span class="px-3 py-1 rounded-lg font-mono text-sm font-bold {{ $loop->first ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200' }}">
                                     v{{ $release['version'] }}
                                 </span>
 
                                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold
-                                    @if($release['badge_color'] === 'primary') bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border border-orange-200/60 dark:border-orange-800/40
-                                    @elseif($release['badge_color'] === 'warning') bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200/60 dark:border-orange-800/40
-                                    @elseif($release['badge_color'] === 'success') bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40
+                                    @if($badgeColor === 'primary') bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border border-orange-200/60 dark:border-orange-800/40
+                                    @elseif($badgeColor === 'warning') bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200/60 dark:border-orange-800/40
+                                    @elseif($badgeColor === 'success') bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40
                                     @else bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700
                                     @endif">
-                                    {{ $release['badge'] }}
+                                    {{ $badgeLabel }}
                                 </span>
 
                                 @if ($loop->first)
@@ -80,9 +89,9 @@
                             <h3 class="text-base md:text-lg font-bold text-slate-900 dark:text-white">
                                 {{ $release['title'] }}
                             </h3>
-                            @if (!empty($release['description']))
+                            @if (!empty($descriptionText))
                                 <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/40 border-l-4 border-amber-500 px-4 py-2.5 rounded-r-xl">
-                                    {{ $release['description'] }}
+                                    {{ $descriptionText }}
                                 </p>
                             @elseif (!empty($release['highlights']) && is_string($release['highlights']))
                                 <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/40 border-l-4 border-amber-500 px-4 py-2.5 rounded-r-xl">
@@ -153,6 +162,24 @@
                                         @endforeach
                                     </ul>
                                 </div>
+                            @endif
+                            @if (!empty($release['sections']) && is_array($release['sections']))
+                                @foreach ($release['sections'] as $sectionTitle => $items)
+                                    <div class="space-y-2">
+                                        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-orange-500"></span>
+                                            {{ $sectionTitle }}
+                                        </span>
+                                        <ul class="space-y-1.5 pl-1">
+                                            @foreach ($items as $item)
+                                                <li class="flex items-start gap-2.5 text-xs md:text-sm text-slate-700 dark:text-slate-300">
+                                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500 mt-2 shrink-0"></span>
+                                                    <span>{!! preg_replace('/`([^`]+)`/', '<code class="px-1.5 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/60 dark:border-slate-700/60">$1</code>', e($item)) !!}</span>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endforeach
                             @endif
                         </div>
                     </div>

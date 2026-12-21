@@ -42,7 +42,7 @@ class OvertimeReportPrintController extends Controller
 
     public function printSummaryBlockwise(Request $request): Response
     {
-        abort_unless(OvertimeSummary::canShield('print'), 403);
+        abort_unless(app(OvertimeSummary::class)->canShield('print'), 403);
 
         [$month, $year] = $this->resolvePeriod($request);
 
@@ -51,7 +51,7 @@ class OvertimeReportPrintController extends Controller
 
     public function printSummaryFinance(Request $request): Response
     {
-        abort_unless(OvertimeSummary::canShield('print'), 403);
+        abort_unless(app(OvertimeSummary::class)->canShield('print'), 403);
 
         [$month, $year] = $this->resolvePeriod($request);
 
@@ -60,7 +60,7 @@ class OvertimeReportPrintController extends Controller
 
     public function exportSummaryExcel(Request $request): StreamedResponse
     {
-        abort_unless(OvertimeSummary::canShield('export'), 403);
+        abort_unless(app(OvertimeSummary::class)->canShield('export'), 403);
 
         [$month, $year] = $this->resolvePeriod($request);
 
@@ -69,7 +69,7 @@ class OvertimeReportPrintController extends Controller
 
     public function exportSummaryDailyExcel(Request $request): StreamedResponse
     {
-        abort_unless(OvertimeSummary::canShield('export'), 403);
+        abort_unless(app(OvertimeSummary::class)->canShield('export'), 403);
 
         [$month, $year] = $this->resolvePeriod($request);
 
