@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.41.1';
+    public const CURRENT_VERSION = '2.42.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,25 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.42.0',
+                'date' => '2026-12-21',
+                'type' => 'Minor',
+                'title' => 'OT Monthly Cutoff Date & Automatic Carry-Over',
+                'summary' => 'Added an optional Cutoff Date on OT Monthly Reports so entries up to the cutoff stay in that month and remaining days automatically carry over to the next month without altering existing data.',
+                'sections' => [
+                    'Overtime Reports & Period Locking' => [
+                        'Added nullable cutoff_date column to overtime_reports (defaults to null so all existing reports remain full calendar months).',
+                        'Added OvertimeReport::resolvePeriodRange(), getPeriodRange(), getPeriodDates(), and findReportForDate() so each report automatically starts the day after the previous month\'s cutoff_date and ends on its own cutoff_date (or end of month).',
+                        'Updated OvertimeReport::isPeriodLockedForDate() so dates after a month\'s cutoff_date belong to the next month\'s lock state rather than the current month.',
+                    ],
+                    'OT Sheet, Summary & Exports' => [
+                        'Added CleanDatePicker cutoff_date field (with month/year validation and HR-lock protection), Cutoff badge, and period range subtitle to OvertimeReportResource.',
+                        'Updated ViewOvertimeReport and its Blade sheet to render dynamic date columns (with carried-over month tags), inline saves, and cell modals using Y-m-d dates.',
+                        'Updated OvertimeReportService and OvertimeReportPrintController so OT Monthly Summary, Block-wise/Finance printouts, and Daily/Summary Excel exports follow the cutoff period.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.41.1',
                 'date' => '2026-12-21',

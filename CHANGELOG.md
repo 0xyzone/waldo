@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.42.0] - 2026-12-21
+
+### Added
+- **OT Monthly Cutoff Date & Carry-Over (`OvertimeReport`, `OvertimeReportResource`, `ViewOvertimeReport`, `OvertimeReportService`, `OvertimeReportPrintController`)**:
+  - Added nullable `cutoff_date` to `overtime_reports` (`2026_12_21_105902_add_cutoff_date_to_overtime_reports_table.php`), keeping all existing reports untouched as full calendar months when `cutoff_date` is `null`.
+  - Added `OvertimeReport::resolvePeriodRange()`, `getPeriodRange()`, `getPeriodDates()`, and `findReportForDate()` so a month with a cutoff ends on `cutoff_date`, and the next month automatically starts the day after the previous month's `cutoff_date` (carrying over remaining days without altering existing `overtime_entries`).
+  - Updated `OvertimeReport::isPeriodLockedForDate()`, `OvertimeReportResource::getPeriodStats()`, `ViewOvertimeReport` (sheet grid, inline save, and cell modal using `Y-m-d` dates), `OvertimeReportService::buildPeriodSummaryData()`, and `OvertimeReportPrintController` (daily Excel & summary/print endpoints) to follow the cutoff period range.
+
 ## [2.41.1] - 2026-12-21
 
 ### Added

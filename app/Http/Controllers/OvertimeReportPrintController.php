@@ -206,15 +206,24 @@ class OvertimeReportPrintController extends Controller
 
     private function streamDailyExcelForPeriod(int $month, int $year): StreamedResponse
     {
-        $daysInMonth = Carbon::create($year, $month, 1)->daysInMonth;
+        $report = OvertimeReport::where('month', $month)->where('year', $year)->first();
+        [$periodStart, $periodEnd] = OvertimeReport::resolvePeriodRange($month, $year, $report);
+
+        $periodDates = [];
+        $cursor = $periodStart->copy();
+        while ($cursor->lte($periodEnd)) {
+            $periodDates[] = $cursor->copy();
+            $cursor->addDay();
+        }
+        $daysInPeriod = count($periodDates);
+
         $periodSlug = Carbon::create($year, $month, 1)->format('Y_m_F');
         $filename = "OT_Report_{$periodSlug}.xlsx";
 
         $excludedCodes = auth()->user()?->getEffectiveOtExcludedEmployeeCodes() ?? [];
 
         $entriesQuery = OvertimeEntry::with('block')
-            ->whereMonth('ot_date', $month)
-            ->whereYear('ot_date', $year);
+            ->whereBetween('ot_date', [$periodStart->toDateString(), $periodEnd->toDateString()]);
 
         if (! empty($excludedCodes)) {
             $entriesQuery->whereNotIn('employee_id', $excludedCodes);
@@ -222,7 +231,6 @@ class OvertimeReportPrintController extends Controller
 
         $entries = $entriesQuery->get();
 
-        $report = OvertimeReport::where('month', $month)->where('year', $year)->first();
         $adjustments = $report
             ? OvertimeAdjustment::with('block')
                 ->where('overtime_report_id', $report->id)
@@ -231,16 +239,15 @@ class OvertimeReportPrintController extends Controller
                 ->groupBy('employee_id')
             : collect();
 
-        $specialDays = OtSpecialDate::whereMonth('date', $month)
-            ->whereYear('date', $year)
+        $specialDates = OtSpecialDate::whereBetween('date', [$periodStart->toDateString(), $periodEnd->toDateString()])
             ->pluck('date')
-            ->map(fn ($d) => Carbon::parse($d)->day)
+            ->map(fn ($d) => Carbon::parse($d)->toDateString())
             ->toArray();
 
         $entriesMap = [];
         foreach ($entries as $entry) {
-            $day = $entry->ot_date->day;
-            $entriesMap[$entry->employee_id][$day][] = $entry;
+            $dateStr = $entry->ot_date->toDateString();
+            $entriesMap[$entry->employee_id][$dateStr][] = $entry;
         }
 
         $employees = Employee::with(['department', 'designation'])
@@ -251,9 +258,10 @@ class OvertimeReportPrintController extends Controller
             ->get();
 
         $headers = ['Employee Code', 'Name', 'Department', 'Designation'];
-        for ($d = 1; $d <= $daysInMonth; $d++) {
-            $label = str_pad((string) $d, 2, '0', STR_PAD_LEFT);
-            if (in_array($d, $specialDays, true)) {
+        foreach ($periodDates as $dateObj) {
+            $dateStr = $dateObj->toDateString();
+            $label = $dateObj->month !== $month ? $dateObj->format('d M') : $dateObj->format('d');
+            if (in_array($dateStr, $specialDates, true)) {
                 $label .= ' (x2)';
             }
             $headers[] = $label;
@@ -278,8 +286,8 @@ class OvertimeReportPrintController extends Controller
             $special = 0.0;
             $blockTotals = [];
 
-            for ($d = 1; $d <= $daysInMonth; $d++) {
-                $dayItems = $entriesMap[$emp->employee_code][$d] ?? [];
+            foreach ($periodDates as $dateObj) {
+                $dayItems = $entriesMap[$emp->employee_code][$dateObj->toDateString()] ?? [];
                 if (empty($dayItems)) {
                     $row[] = '';
 
@@ -334,10 +342,10 @@ class OvertimeReportPrintController extends Controller
             3 => 20.0,
             4 => 22.0,
         ];
-        for ($col = 5; $col <= 4 + $daysInMonth; $col++) {
+        for ($col = 5; $col <= 4 + $daysInPeriod; $col++) {
             $columnWidths[$col] = 11.0;
         }
-        $summaryStart = 4 + $daysInMonth;
+        $summaryStart = 4 + $daysInPeriod;
         $columnWidths[$summaryStart + 1] = 13.0;
         $columnWidths[$summaryStart + 2] = 16.0;
         $columnWidths[$summaryStart + 3] = 13.0;

@@ -51,7 +51,7 @@ class ViewOvertimeReport extends ViewRecord
 
     public ?string $editingEmployeeName = null;
 
-    public ?int $editingDay = null;
+    public ?string $editingDate = null;
 
     public ?int $newBlockId = null;
 
@@ -164,10 +164,10 @@ class ViewOvertimeReport extends ViewRecord
     protected function getMonthDateRange(): array
     {
         if ($this->cachedMonthDateRange === null) {
-            $start = Carbon::create($this->record->year, $this->record->month, 1)->startOfMonth();
+            [$start, $end] = $this->getOvertimeReport()->getPeriodRange();
             $this->cachedMonthDateRange = [
                 $start->toDateString(),
-                $start->endOfMonth()->toDateString(),
+                $end->toDateString(),
             ];
         }
 
@@ -352,7 +352,7 @@ class ViewOvertimeReport extends ViewRecord
     }
 
     #[Renderless]
-    public function saveInlineCell(string $employeeCode, int $day, string $value, ?int $blockId = null): bool
+    public function saveInlineCell(string $employeeCode, string $date, string $value, ?int $blockId = null): bool
     {
         $targetBlockId = $blockId ?: $this->activeBlockId;
         if (($this->getOvertimeReport()->fresh()?->isLocked() ?? false)
@@ -367,8 +367,12 @@ class ViewOvertimeReport extends ViewRecord
             return false;
         }
 
+        [$periodStart, $periodEnd] = $this->getMonthDateRange();
+        if ($date < $periodStart || $date > $periodEnd) {
+            return false;
+        }
+
         $hours = min(24.0, (float) $trimmed);
-        $date = Carbon::create($this->record->year, $this->record->month, $day)->toDateString();
 
         $joinError = $this->getEmployeeJoiningErrorForDate($employeeCode, $date);
         if ($joinError !== null) {
@@ -662,18 +666,29 @@ class ViewOvertimeReport extends ViewRecord
         ];
     }
 
-    public function getDaysInMonth(): int
+    /**
+     * @return list<Carbon>
+     */
+    public function getPeriodDates(): array
     {
-        return Carbon::create($this->record->year, $this->record->month, 1)->daysInMonth;
+        return $this->getOvertimeReport()->getPeriodDates();
     }
 
+    public function getDaysInMonth(): int
+    {
+        return count($this->getPeriodDates());
+    }
+
+    /**
+     * @return list<string>
+     */
     public function getSpecialDays(): array
     {
         if ($this->cachedSpecialDays === null) {
             [$monthStart, $monthEnd] = $this->getMonthDateRange();
             $this->cachedSpecialDays = OtSpecialDate::whereBetween('date', [$monthStart, $monthEnd])
                 ->pluck('date')
-                ->map(fn ($d): int => Carbon::parse($d)->day)
+                ->map(fn ($d): string => Carbon::parse($d)->toDateString())
                 ->values()
                 ->all();
         }
@@ -845,7 +860,7 @@ class ViewOvertimeReport extends ViewRecord
 
         $map = [];
         foreach ($entriesQuery->get() as $entry) {
-            $day = (int) substr((string) $entry->ot_date, 8, 2);
+            $dateStr = substr((string) $entry->ot_date, 0, 10);
             $blockId = (int) $entry->ot_block_id;
             $emp = (string) $entry->employee_id;
 
@@ -865,7 +880,7 @@ class ViewOvertimeReport extends ViewRecord
             }
 
             $blockName = $blockNamesById[$blockId] ?? '?';
-            $map[$emp]['days'][$day][$blockName] = ($map[$emp]['days'][$day][$blockName] ?? 0.0) + $hours;
+            $map[$emp]['days'][$dateStr][$blockName] = ($map[$emp]['days'][$dateStr][$blockName] ?? 0.0) + $hours;
         }
 
         return $map;
@@ -915,11 +930,11 @@ class ViewOvertimeReport extends ViewRecord
      */
     public function getEditingCellEntries(): array
     {
-        if (! $this->editingEmployeeCode || ! $this->editingDay) {
+        if (! $this->editingEmployeeCode || ! $this->editingDate) {
             return [];
         }
 
-        $date = Carbon::create($this->record->year, $this->record->month, $this->editingDay)->toDateString();
+        $date = $this->editingDate;
         $visibleBlockIds = $this->getVisibleBlockIdsForReport();
         $blockNamesById = $this->getBlockNamesById();
 
@@ -983,7 +998,7 @@ class ViewOvertimeReport extends ViewRecord
         ])->all();
     }
 
-    public function openCell(string $employeeCode, string $employeeName, int $day): void
+    public function openCell(string $employeeCode, string $employeeName, string $date): void
     {
         if ($this->isEmployeeExcluded($employeeCode)) {
             return;
@@ -991,7 +1006,7 @@ class ViewOvertimeReport extends ViewRecord
 
         $this->editingEmployeeCode = $employeeCode;
         $this->editingEmployeeName = $employeeName;
-        $this->editingDay = $day;
+        $this->editingDate = $date;
         $this->newBlockId = $this->getAccessibleBlockIds()[0] ?? null;
         $this->newHours = '';
     }
@@ -1000,7 +1015,7 @@ class ViewOvertimeReport extends ViewRecord
     {
         $this->editingEmployeeCode = null;
         $this->editingEmployeeName = null;
-        $this->editingDay = null;
+        $this->editingDate = null;
         $this->newHours = '';
     }
 
@@ -1010,7 +1025,7 @@ class ViewOvertimeReport extends ViewRecord
             return;
         }
 
-        if (! $this->canEnterOtValues() || ! $this->editingEmployeeCode || ! $this->editingDay || ! $this->canAccessBlock($this->newBlockId) || $this->isEmployeeExcluded($this->editingEmployeeCode)) {
+        if (! $this->canEnterOtValues() || ! $this->editingEmployeeCode || ! $this->editingDate || ! $this->canAccessBlock($this->newBlockId) || $this->isEmployeeExcluded($this->editingEmployeeCode)) {
             return;
         }
 
@@ -1019,7 +1034,7 @@ class ViewOvertimeReport extends ViewRecord
             return;
         }
 
-        $date = Carbon::create($this->record->year, $this->record->month, $this->editingDay)->toDateString();
+        $date = $this->editingDate;
 
         $joinError = $this->getEmployeeJoiningErrorForDate($this->editingEmployeeCode, $date);
         if ($joinError !== null) {

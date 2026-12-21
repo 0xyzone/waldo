@@ -1134,6 +1134,10 @@
 - **ID Card Print (`IdCardPrintProcessingService.php`, `IdCardPrintReport.php`, `IdCardPrintReportsTable.php`, `ViewIdCardPrintReport.php`, `view-id-card-print-report.blade.php`)**: New imported and manually added ID Card Print items default to `'pending'` (`Pending`). Added `Send for Print` row action for pending items, `Pending` KPI card and filter pill, `pending_count` batch column, live `employee.employee_status` badge column + `Employee Status` filter, and a `Resolve Records` header action in `ViewIdCardPrintReport` (`v2.41.1`) that removes `Pending` items whose employee status is `Resigned`, `Resigning This Month`, `Terminated`, or `Inactive` and updates `total_records`.
 - **Employee Contracts Export (`EmployeeContractsExportService.php`, `EmployeeContractsTable.php`)**: Added `Download Excel` modal action using OpenSpout (`.xlsx` / `.csv`) with scope (`filtered`, `current`, `all`), `Department`, `Contract Status`, `Employee Status`, `Milestone Date Range` filters, column picker, styling toggle, and optional `Summary` sheet.
 
+### 124. OT Monthly Cutoff Date & Automatic Carry-Over (v2.42.0)
+- **Schema & Model (`2026_12_21_105902_add_cutoff_date_to_overtime_reports_table.php`, `OvertimeReport.php`)**: Added nullable `cutoff_date` (`null` by default so existing full-month reports remain unchanged). `OvertimeReport::resolvePeriodRange($month, $year)` starts on the day after the previous month's `cutoff_date` (or 1st of month if none) and ends on the current report's `cutoff_date` (or end of month if none). `findReportForDate()` and `isPeriodLockedForDate()` route post-cutoff dates to the next month's report.
+- **UI, Summary & Exports (`OvertimeReportResource.php`, `ViewOvertimeReport.php`, `view-overtime-report.blade.php`, `OvertimeReportService.php`, `OvertimeReportPrintController.php`)**: Added `CleanDatePicker::make('cutoff_date')` (locked after HR validation), Cutoff badge, date-keyed OT sheet columns (`Y-m-d` with carry-over month tag), and cutoff-aware summary/print/Excel queries.
+
 
 
 

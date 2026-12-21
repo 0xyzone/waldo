@@ -25,9 +25,11 @@ class OvertimeReportService
      */
     public static function buildPeriodSummaryData(int $month, int $year, array $excludedEmployeeCodes = []): array
     {
+        $report = OvertimeReport::where('month', $month)->where('year', $year)->first();
+        [$periodStart, $periodEnd] = OvertimeReport::resolvePeriodRange($month, $year, $report);
+
         $entriesQuery = OvertimeEntry::with('block:id,name')
-            ->whereMonth('ot_date', $month)
-            ->whereYear('ot_date', $year);
+            ->whereBetween('ot_date', [$periodStart->toDateString(), $periodEnd->toDateString()]);
 
         if (! empty($excludedEmployeeCodes)) {
             $entriesQuery->whereNotIn('employee_id', $excludedEmployeeCodes);
@@ -35,7 +37,6 @@ class OvertimeReportService
 
         $entries = $entriesQuery->get();
 
-        $report = OvertimeReport::where('month', $month)->where('year', $year)->first();
         $adjustments = $report
             ? OvertimeAdjustment::with('block:id,name')
                 ->where('overtime_report_id', $report->id)

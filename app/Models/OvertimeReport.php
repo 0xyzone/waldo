@@ -14,6 +14,7 @@ class OvertimeReport extends Model
     protected $fillable = [
         'month',
         'year',
+        'cutoff_date',
         'notes',
     ];
 
@@ -22,6 +23,7 @@ class OvertimeReport extends Model
         return [
             'month' => 'integer',
             'year' => 'integer',
+            'cutoff_date' => 'date',
             'hr_validated_at' => 'datetime',
             'finance_validated_at' => 'datetime',
         ];
@@ -40,6 +42,104 @@ class OvertimeReport extends Model
     public function getPeriodLabelAttribute(): string
     {
         return Carbon::create($this->year, $this->month, 1)->format('F Y');
+    }
+
+    /**
+     * Resolve [startDate, endDate] for a given OT report month/year.
+     * Starts the day after the previous month's cutoff_date (or 1st of month if none),
+     * and ends at this report's cutoff_date (or endOfMonth if none).
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function resolvePeriodRange(int $month, int $year, ?self $currentReport = null): array
+    {
+        $monthStart = Carbon::create($year, $month, 1)->startOfDay();
+        $prevMonth = $monthStart->copy()->subMonth();
+
+        $prevReport = static::query()
+            ->where('month', $prevMonth->month)
+            ->where('year', $prevMonth->year)
+            ->first(['id', 'month', 'year', 'cutoff_date']);
+
+        $start = $prevReport?->cutoff_date
+            ? $prevReport->cutoff_date->copy()->startOfDay()->addDay()
+            : $monthStart;
+
+        $report = $currentReport ?? static::query()
+            ->where('month', $month)
+            ->where('year', $year)
+            ->first(['id', 'month', 'year', 'cutoff_date']);
+
+        $end = $report?->cutoff_date
+            ? $report->cutoff_date->copy()->startOfDay()
+            : $monthStart->copy()->endOfMonth()->startOfDay();
+
+        if ($end->lt($start)) {
+            $end = $start->copy();
+        }
+
+        return [$start, $end];
+    }
+
+    /**
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public function getPeriodRange(): array
+    {
+        return static::resolvePeriodRange((int) $this->month, (int) $this->year, $this);
+    }
+
+    /**
+     * @return list<Carbon>
+     */
+    public function getPeriodDates(): array
+    {
+        [$start, $end] = $this->getPeriodRange();
+        $dates = [];
+        $cursor = $start->copy();
+
+        while ($cursor->lte($end)) {
+            $dates[] = $cursor->copy();
+            $cursor->addDay();
+        }
+
+        return $dates;
+    }
+
+    public function getPeriodRangeLabelAttribute(): string
+    {
+        [$start, $end] = $this->getPeriodRange();
+
+        if ($start->year !== $end->year) {
+            return $start->format('d M Y').' – '.$end->format('d M Y');
+        }
+
+        if ($start->month !== $end->month) {
+            return $start->format('d M').' – '.$end->format('d M Y');
+        }
+
+        return $start->format('d').' – '.$end->format('d M Y');
+    }
+
+    public static function findReportForDate(CarbonInterface|string $date): ?self
+    {
+        $parsed = ($date instanceof CarbonInterface ? $date->copy() : Carbon::parse($date))->startOfDay();
+
+        $currentMonthReport = static::query()
+            ->where('month', $parsed->month)
+            ->where('year', $parsed->year)
+            ->first();
+
+        if ($currentMonthReport?->cutoff_date && $parsed->gt($currentMonthReport->cutoff_date->copy()->startOfDay())) {
+            $next = $parsed->copy()->startOfMonth()->addMonth();
+
+            return static::query()
+                ->where('month', $next->month)
+                ->where('year', $next->year)
+                ->first();
+        }
+
+        return $currentMonthReport;
     }
 
     public function isHrValidated(): bool
@@ -67,16 +167,12 @@ class OvertimeReport extends Model
         }
 
         try {
-            $parsed = $date instanceof CarbonInterface ? $date : Carbon::parse($date);
+            $report = static::findReportForDate($date);
         } catch (\Throwable) {
             return false;
         }
 
-        return static::query()
-            ->where('month', $parsed->month)
-            ->where('year', $parsed->year)
-            ->whereNotNull('hr_validated_at')
-            ->exists();
+        return $report?->isHrValidated() ?? false;
     }
 
     public function canUserValidateHr(?User $user): bool

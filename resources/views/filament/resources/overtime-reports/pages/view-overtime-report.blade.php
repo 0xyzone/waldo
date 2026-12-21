@@ -1,33 +1,41 @@
 <x-filament-panels::page>
     @php
-        $daysInMonth = $this->getDaysInMonth();
+        $periodDates = $this->getPeriodDates();
+        $daysInMonth = count($periodDates);
         $specialDays = $this->getSpecialDays();
         $specialDaysSet = array_flip($specialDays);
-        $monthStart = \Carbon\CarbonImmutable::create($this->record->year, $this->record->month, 1);
-        $monthStartDay = $monthStart->startOfDay();
-        $monthEndDay = $monthStart->endOfMonth()->startOfDay();
         $isSuperAdmin = $this->isSuperAdminUser();
         $daysMeta = [];
-        for ($d = 1; $d <= $daysInMonth; $d++) {
-            $dateObj = $monthStart->day($d);
-            $isSpecial = isset($specialDaysSet[$d]);
+        foreach ($periodDates as $idx => $periodDate) {
+            $colIndex = $idx + 1;
+            $dateObj = \Carbon\CarbonImmutable::instance($periodDate)->startOfDay();
+            $dateStr = $dateObj->toDateString();
+            $isSpecial = isset($specialDaysSet[$dateStr]);
             $isSaturday = $dateObj->isSaturday();
-            $daysMeta[$d] = [
-                'dateObj' => $dateObj->startOfDay(),
-                'padded' => str_pad((string) $d, 2, '0', STR_PAD_LEFT),
+            $isCarryOver = $dateObj->month !== (int) $this->record->month || $dateObj->year !== (int) $this->record->year;
+            $daysMeta[$colIndex] = [
+                'dateObj' => $dateObj,
+                'dateStr' => $dateStr,
+                'padded' => $dateObj->format('d'),
+                'monthShort' => $isCarryOver ? $dateObj->format('M') : null,
                 'weekday' => $dateObj->format('D'),
                 'isSpecial' => $isSpecial,
                 'isSaturday' => $isSaturday,
+                'isCarryOver' => $isCarryOver,
                 'thClass' => $isSpecial
                     ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200'
                     : ($isSaturday
                         ? 'bg-purple-100/80 text-purple-900 dark:bg-purple-900/40 dark:text-purple-200'
-                        : 'bg-gray-50 dark:bg-gray-800'),
+                        : ($isCarryOver
+                            ? 'bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-200'
+                            : 'bg-gray-50 dark:bg-gray-800')),
                 'tdClass' => $isSpecial
                     ? 'bg-amber-50/50 dark:bg-amber-900/10'
                     : ($isSaturday
                         ? 'bg-purple-50/50 dark:bg-purple-900/10'
-                        : ''),
+                        : ($isCarryOver
+                            ? 'bg-sky-50/30 dark:bg-sky-950/10'
+                            : '')),
             ];
         }
         $empData = $this->getEmployeesData();
@@ -61,6 +69,19 @@
         class="rounded-xl border px-4 py-2.5 shadow-xs {{ $isLocked ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-950/20' : 'border-gray-200/90 bg-white/95 dark:border-white/10 dark:bg-gray-900/95' }}">
         <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1 rounded-md bg-primary-50 px-2 py-0.5 font-semibold text-primary-800 ring-1 ring-primary-200 dark:bg-primary-950/40 dark:text-primary-200 dark:ring-primary-500/30">
+                        {{ $report->period_range_label }}
+                    </span>
+                    @if ($report->cutoff_date)
+                        <span class="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-500/30">
+                            Cutoff: {{ $report->cutoff_date->format('d M, Y') }}
+                        </span>
+                    @endif
+                </div>
+
+                <span class="hidden h-4 w-px bg-gray-200 dark:bg-white/10 lg:block"></span>
+
                 <div class="flex flex-wrap items-center gap-2">
                     @if ($isHrValidated)
                         <span class="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800 ring-1 ring-emerald-300/80 dark:bg-emerald-900/50 dark:text-emerald-200 dark:ring-emerald-500/30">
@@ -293,7 +314,7 @@
                         }
                     }
                 },
-                saveCell(el, empCode, day) {
+                saveCell(el, empCode, dateStr) {
                     const val = (el.value || '').trim();
                     if (val === '') return;
                     const blockId = Number(this.activeBlockId);
@@ -309,7 +330,7 @@
                     const hours = Math.min(24.0, parsed);
                     el.value = '';
                     this.applyOptimisticCellUpdate(el, blockId, hours);
-                    this.$wire.saveInlineCell(empCode, day, val, blockId)
+                    this.$wire.saveInlineCell(empCode, dateStr, val, blockId)
                         .then((ok) => {
                             if (ok === false) {
                                 this.$wire.$refresh();
@@ -341,7 +362,7 @@
                     if (displayEl) {
                         const tr = displayEl.closest('tr[data-emp-code]');
                         if (tr) {
-                            this.$wire.openCell(tr.dataset.empCode, tr.dataset.empName || '', Number(displayEl.dataset.day));
+                            this.$wire.openCell(tr.dataset.empCode, tr.dataset.empName || '', displayEl.dataset.date);
                         }
                         return;
                     }
@@ -371,7 +392,7 @@
                     if (!input) return;
                     const tr = input.closest('tr[data-emp-code]');
                     if (tr) {
-                        this.saveCell(input, tr.dataset.empCode, Number(input.dataset.col));
+                        this.saveCell(input, tr.dataset.empCode, input.dataset.date);
                     }
                 },
                 formatHotkey(val) {
@@ -797,6 +818,9 @@
                                 $dayMeta = $daysMeta[$d];
                             @endphp
                             <th data-ot-day-col="{{ $d }}" class="min-w-[52px] border-r border-gray-200 px-1 py-1.5 text-center font-semibold dark:border-white/10 {{ $dayMeta['thClass'] }}">
+                                @if ($dayMeta['monthShort'])
+                                    <span class="block text-[8.5px] font-bold uppercase tracking-wider opacity-80">{{ $dayMeta['monthShort'] }}</span>
+                                @endif
                                 <span class="block leading-tight">{{ $dayMeta['padded'] }}</span>
                                 <span class="block text-[9.5px] font-normal opacity-75">{{ $dayMeta['weekday'] }}</span>
                                 @if ($dayMeta['isSpecial'])
@@ -866,7 +890,8 @@
                             <td class="border-r border-gray-200 bg-slate-50/70 px-2.5 py-1.5 text-slate-700 dark:border-white/10 dark:bg-slate-800/50 dark:text-slate-300">{{ $emp->department?->name ?? '—' }}</td>
                             @for ($d = 1; $d <= $daysInMonth; $d++)
                                 @php
-                                    $cellBlocks = $empDays[$d] ?? null;
+                                    $dateStr = $daysMeta[$d]['dateStr'];
+                                    $cellBlocks = $empDays[$dateStr] ?? null;
                                     $cellDisplay = '';
                                     if ($cellBlocks !== null) {
                                         $parts = [];
@@ -900,7 +925,7 @@
                                 @endphp
                                 <td class="border-r border-gray-200 p-0 text-center {{ $canEnterOt ? 'align-top' : 'align-middle' }} dark:border-white/10 {{ $tdBg }}">
                                     <div data-ot-cell-display
-                                        data-day="{{ $d }}"
+                                        data-date="{{ $dateStr }}"
                                         data-special="{{ $daysMeta[$d]['isSpecial'] ? '1' : '0' }}"
                                         data-block-sums='@json($cellBlocks ?? [])'
                                         title="{{ $displayTitle }}"
@@ -933,6 +958,7 @@
                                                 data-ot-cell
                                                 data-row="{{ $rowIndex }}"
                                                 data-col="{{ $d }}"
+                                                data-date="{{ $dateStr }}"
                                                 @if ($isPreJoinCell && $isSuperAdmin)
                                                     title="Pre-joining date ({{ $joinTooltipReason }}) • super_admin bypass enabled"
                                                 @endif
@@ -995,11 +1021,11 @@
         </div>
     </div>
 
-    @if ($editingEmployeeCode && $editingDay)
+    @if ($editingEmployeeCode && $editingDate)
         @php
             $cellEntries = $this->getEditingCellEntries();
-            $isSpecialDay = isset($specialDaysSet[$editingDay]);
-            $cellDateCarbon = \Carbon\Carbon::create($this->record->year, $this->record->month, $editingDay);
+            $isSpecialDay = isset($specialDaysSet[$editingDate]);
+            $cellDateCarbon = \Carbon\Carbon::parse($editingDate);
             $dateLabel = $cellDateCarbon->format('D, d M Y');
             $cellEmployee = $this->findEmployeeForOt($editingEmployeeCode);
             $cellPreJoinReason = $cellEmployee?->getOtPreJoiningReason($cellDateCarbon);

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\OvertimeReports;
 
 use Agroezinger\FilamentShieldEnhanced\Traits\HasResourceShield;
+use App\Filament\Forms\Components\CleanDatePicker;
 use App\Filament\Resources\OvertimeReports\Pages\CreateOvertimeReport;
 use App\Filament\Resources\OvertimeReports\Pages\EditOvertimeReport;
 use App\Filament\Resources\OvertimeReports\Pages\ListOvertimeReports;
@@ -12,11 +13,14 @@ use App\Models\OvertimeReport;
 use App\Models\User;
 use BackedEnum;
 use Carbon\Carbon;
+use Closure;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -60,12 +64,40 @@ class OvertimeReportResource extends Resource
                     ->label('Month')
                     ->options(collect(range(1, 12))->mapWithKeys(fn (int $m) => [$m => Carbon::create()->month($m)->format('F')]))
                     ->default(now()->month)
+                    ->live()
                     ->required(),
                 Select::make('year')
                     ->label('Year')
                     ->options(collect(range(now()->year - 2, now()->year + 1))->mapWithKeys(fn (int $y) => [$y => (string) $y]))
                     ->default(now()->year)
+                    ->live()
                     ->required(),
+                CleanDatePicker::make('cutoff_date')
+                    ->label('Cutoff Date (Optional)')
+                    ->helperText('Leave empty for the full calendar month. If set, entries up to this date stay in this report and remaining days carry over to the next month.')
+                    ->clearable()
+                    ->disabled(fn (?OvertimeReport $record): bool => $record?->isHrValidated() ?? false)
+                    ->minDate(fn (Get $get): ?string => filled($get('month')) && filled($get('year'))
+                        ? Carbon::create((int) $get('year'), (int) $get('month'), 1)->startOfMonth()->toDateString()
+                        : null)
+                    ->maxDate(fn (Get $get): ?string => filled($get('month')) && filled($get('year'))
+                        ? Carbon::create((int) $get('year'), (int) $get('month'), 1)->endOfMonth()->toDateString()
+                        : null)
+                    ->rules([
+                        fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                            if (blank($value) || blank($get('month')) || blank($get('year'))) {
+                                return;
+                            }
+
+                            $month = (int) $get('month');
+                            $year = (int) $get('year');
+                            $parsed = Carbon::parse((string) $value);
+
+                            if ($parsed->month !== $month || $parsed->year !== $year) {
+                                $fail('Cutoff date must fall within the selected month and year.');
+                            }
+                        },
+                    ]),
                 Textarea::make('notes')
                     ->label('Notes')
                     ->rows(2)
@@ -97,9 +129,9 @@ class OvertimeReportResource extends Resource
             ? OtBlock::accessibleIdsFor($user, requireActive: false)
             : null;
 
-        $start = Carbon::create($record->year, $record->month, 1)->startOfMonth();
-        $monthStart = $start->toDateString();
-        $monthEnd = $start->endOfMonth()->toDateString();
+        [$periodStart, $periodEnd] = $record->getPeriodRange();
+        $monthStart = $periodStart->toDateString();
+        $monthEnd = $periodEnd->toDateString();
 
         $entryQuery = DB::table('overtime_entries')
             ->whereBetween('ot_date', [$monthStart, $monthEnd]);
@@ -155,9 +187,21 @@ class OvertimeReportResource extends Resource
                     ->icon(Heroicon::OutlinedCalendarDays)
                     ->iconColor('primary')
                     ->state(fn (OvertimeReport $record): string => Carbon::create($record->year, $record->month, 1)->format('F Y'))
-                    ->description(fn (OvertimeReport $record): ?string => filled($record->notes) ? str($record->notes)->limit(55)->toString() : null)
+                    ->description(function (OvertimeReport $record): string {
+                        $range = $record->period_range_label;
+
+                        return filled($record->notes)
+                            ? $range.' • '.str($record->notes)->limit(45)->toString()
+                            : $range;
+                    })
                     ->sortable(['year', 'month'])
                     ->weight('bold'),
+                TextColumn::make('cutoff_date')
+                    ->label('Cutoff')
+                    ->badge()
+                    ->state(fn (OvertimeReport $record): string => $record->cutoff_date?->format('d M, Y') ?? 'Full Month')
+                    ->color(fn (OvertimeReport $record): string => $record->cutoff_date ? 'warning' : 'gray')
+                    ->alignCenter(),
                 TextColumn::make('employees_count')
                     ->label('Staff')
                     ->badge()
@@ -234,6 +278,8 @@ class OvertimeReportResource extends Resource
                     ->button()
                     ->size('xs')
                     ->color('primary'),
+                EditAction::make()
+                    ->iconButton(),
                 DeleteAction::make()
                     ->iconButton(),
             ]);
