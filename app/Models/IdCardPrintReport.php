@@ -39,6 +39,11 @@ class IdCardPrintReport extends Model
         return $this->hasMany(IdCardPrintReportItem::class);
     }
 
+    public function getPendingCountAttribute(): int
+    {
+        return $this->items()->where('status', 'pending')->count();
+    }
+
     public function getSentForPrintCountAttribute(): int
     {
         return $this->items()->where('status', 'sent for print')->count();

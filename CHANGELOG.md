@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.41.0] - 2026-12-21
+
+### Added
+- **ID Card Print `Pending` Status & Employee Status (`IdCardPrintProcessingService`, `IdCardPrintReport`, `IdCardPrintReportsTable`, `ViewIdCardPrintReport`, `view-id-card-print-report.blade.php`)**:
+  - Added `'pending'` (`Pending`) as the default status for newly imported and manually added ID Card Print items, with a quick `Send for Print` row action, `Pending` KPI card/filter pill, and `Pending` count column on batch reports.
+  - Added live `Employee Status` badge column and `Employee Status` filter on ID Card Print batch items so records for `Resigned` or `Terminated` employees can be identified and deleted.
+- **Employee Contracts Download Excel (`EmployeeContractsExportService`, `EmployeeContractsTable`)**:
+  - Added `Download Excel` modal action supporting `.xlsx` and `.csv`, export scope (`Current Table View`, `Current Contracts Only`, `All Contracts`), optional `Department`, `Contract Status`, `Employee Status`, and `Milestone Date Range` filters, column selection, styling toggle, and an Excel `Summary` sheet.
+
 ## [2.40.3] - 2026-12-20
 
 ### Changed

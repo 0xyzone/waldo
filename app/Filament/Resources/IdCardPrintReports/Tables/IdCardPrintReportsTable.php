@@ -37,6 +37,12 @@ class IdCardPrintReportsTable
                     ->color('primary')
                     ->sortable(),
 
+                TextColumn::make('pending_count')
+                    ->label('Pending')
+                    ->badge()
+                    ->color('warning')
+                    ->state(fn ($record) => $record->pending_count),
+
                 TextColumn::make('sent_for_print_count')
                     ->label('Sent for Print')
                     ->badge()

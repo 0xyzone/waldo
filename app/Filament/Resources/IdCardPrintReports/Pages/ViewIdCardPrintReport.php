@@ -82,6 +82,13 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
         return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)->count();
     }
 
+    public function getPendingCountProperty(): int
+    {
+        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
+            ->where('status', 'pending')
+            ->count();
+    }
+
     public function getSentForPrintCountProperty(): int
     {
         return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
@@ -122,6 +129,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
         return $table
             ->query(function (): Builder {
                 $query = IdCardPrintReportItem::query()
+                    ->with('employee:employee_code,employee_status')
                     ->where('id_card_print_report_id', $this->record->id);
 
                 if ($this->activeDepartment !== 'ALL') {
@@ -165,10 +173,24 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     ->placeholder('-')
                     ->sortable(),
 
+                TextColumn::make('employee.employee_status')
+                    ->label('Employee Status')
+                    ->badge()
+                    ->placeholder('Not Found')
+                    ->color(fn (?string $state): string => match ($state) {
+                        'Active' => 'success',
+                        'Resigning This Month', 'Resigning this month', 'Suspended' => 'warning',
+                        'Resigned', 'Terminated' => 'danger',
+                        default => 'gray',
+                    })
+                    ->sortable(),
+
                 TextColumn::make('status')
                     ->label('ID Card Status')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => ucwords($state))
                     ->color(fn (string $state): string => match (strtolower($state)) {
+                        'pending' => 'warning',
                         'sent for print' => 'gray',
                         'printed' => 'info',
                         'in office' => 'warning',
@@ -192,12 +214,29 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
             ->filters([
                 SelectFilter::make('status')
                     ->options([
+                        'pending' => 'Pending',
                         'sent for print' => 'Sent for Print',
                         'printed' => 'Printed',
                         'in office' => 'In Office',
                         'released' => 'Released',
                         'on hold' => 'On Hold',
                     ]),
+                SelectFilter::make('employee_status')
+                    ->label('Employee Status')
+                    ->options([
+                        'Active' => 'Active',
+                        'Resigning This Month' => 'Resigning This Month',
+                        'Resigned' => 'Resigned',
+                        'Terminated' => 'Terminated',
+                        'Suspended' => 'Suspended',
+                        'Inactive' => 'Inactive',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query->when(
+                            filled($data['value'] ?? null),
+                            fn (Builder $q): Builder => $q->whereHas('employee', fn (Builder $emp): Builder => $emp->where('employee_status', $data['value']))
+                        );
+                    }),
             ])
             ->headerActions([
                 Action::make('addEmployee')
@@ -245,13 +284,14 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         Select::make('status')
                             ->label('Card Status')
                             ->options([
+                                'pending' => 'Pending',
                                 'sent for print' => 'Sent for Print',
                                 'printed' => 'Printed',
                                 'in office' => 'In Office',
                                 'released' => 'Released',
                                 'on hold' => 'On Hold',
                             ])
-                            ->default('sent for print')
+                            ->default('pending')
                             ->required(),
 
                         TextInput::make('notes')
@@ -265,7 +305,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             'employee_name' => $data['employee_name'],
                             'department' => $data['department'] ?? null,
                             'designation' => $data['designation'] ?? null,
-                            'status' => $data['status'] ?? 'sent for print',
+                            'status' => $data['status'] ?? 'pending',
                             'notes' => $data['notes'] ?? null,
                             'status_updated_at' => now(),
                         ]);
@@ -292,6 +332,26 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     ->openUrlInNewTab(),
             ])
             ->actions([
+                Action::make('sendForPrint')
+                    ->label('Send for Print')
+                    ->icon('heroicon-m-arrow-up-tray')
+                    ->color('info')
+                    ->visible(fn (IdCardPrintReportItem $record): bool => strtolower($record->status) === 'pending')
+                    ->action(function (IdCardPrintReportItem $record) {
+                        $record->update([
+                            'status' => 'sent for print',
+                            'status_updated_at' => now(),
+                        ]);
+
+                        Notification::make()
+                            ->title('Sent for Print')
+                            ->body("{$record->employee_name} ({$record->employee_code}) moved to Sent for Print.")
+                            ->success()
+                            ->send();
+
+                        $this->resetTable();
+                    }),
+
                 Action::make('markAsPrinted')
                     ->label('Mark as Printed')
                     ->icon('heroicon-m-check-badge')
@@ -321,6 +381,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         Select::make('status')
                             ->label('New Status')
                             ->options([
+                                'pending' => 'Pending (Queued in Batch)',
                                 'sent for print' => 'Sent for Print (In Production)',
                                 'printed' => 'Printed (Received in Office)',
                                 'in office' => 'In Office (Ready for Pickup)',
@@ -362,6 +423,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         Select::make('status')
                             ->label('Status')
                             ->options([
+                                'pending' => 'Pending',
                                 'sent for print' => 'Sent for Print',
                                 'printed' => 'Printed',
                                 'in office' => 'In Office',

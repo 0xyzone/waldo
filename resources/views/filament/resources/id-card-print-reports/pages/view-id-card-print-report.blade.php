@@ -34,7 +34,7 @@
     </div>
 
     {{-- Summary Widgets / Metric Cards (like Tips Report) --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 mb-4">
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-4">
         {{-- Total Cards --}}
         <div class="fi-section rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 border-l-4 border-l-sky-500">
             <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Total Cards</div>
@@ -42,6 +42,15 @@
                 {{ $this->totalCount }}
             </div>
             <div class="text-[11px] text-gray-400 mt-1">Batch total cards</div>
+        </div>
+
+        {{-- Pending --}}
+        <div class="fi-section rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 border-l-4 border-l-orange-500">
+            <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Pending</div>
+            <div class="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-0.5">
+                {{ $this->pendingCount }}
+            </div>
+            <div class="text-[11px] text-orange-500/80 mt-1">Not yet sent</div>
         </div>
 
         {{-- Sent for Print --}}
@@ -95,7 +104,7 @@
         {{-- Status Filter Badges --}}
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-[11px] mr-1">Status:</span>
-            @foreach(['ALL' => 'All Status', 'sent for print' => 'Sent for Print', 'printed' => 'Printed', 'in office' => 'In Office', 'released' => 'Released', 'on hold' => 'On Hold'] as $stKey => $stLabel)
+            @foreach(['ALL' => 'All Status', 'pending' => 'Pending', 'sent for print' => 'Sent for Print', 'printed' => 'Printed', 'in office' => 'In Office', 'released' => 'Released', 'on hold' => 'On Hold'] as $stKey => $stLabel)
                 @php $isStActive = $activeStatus === $stKey; @endphp
                 <button type="button"
                         wire:click="setActiveStatus('{{ $stKey }}')"

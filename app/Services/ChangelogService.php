@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.40.3';
+    public const CURRENT_VERSION = '2.41.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.41.0',
+                'date' => '2026-12-21',
+                'type' => 'Minor',
+                'title' => 'ID Card Print Pending Status & Employee Contracts Excel Export',
+                'summary' => 'Added Pending default status and Employee Status tracking/filtering to ID Card Print batches, plus a full Download Excel/CSV exporter with scope, filters, column selection, and summary sheet in Employee Contracts.',
+                'sections' => [
+                    'ID Card Print' => [
+                        'Added Pending status as the default when importing CSV/Excel batches or manually adding employees, alongside a quick Send for Print action, Pending KPI card, filter pill, and Pending column count on batch tables.',
+                        'Displayed live Employee Status (Active, Resigned, Terminated, etc.) and added an Employee Status filter in batch items so records for resigned or terminated staff can be identified and deleted easily.',
+                    ],
+                    'Employee Contracts' => [
+                        'Added Download Excel modal action powered by EmployeeContractsExportService supporting Excel (.xlsx) and CSV (.csv), scope selection (Current Table View, Current Contracts Only, All Including Renewal History), Department/Contract Status/Employee Status/Milestone Date Range filters, column picker, optional styling, and a Summary sheet.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.40.3',
                 'date' => '2026-12-20',

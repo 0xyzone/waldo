@@ -114,7 +114,7 @@ class IdCardPrintProcessingService
                 'employee_name' => $employeeName ?: 'Unknown Employee',
                 'department' => $department,
                 'designation' => $designation,
-                'status' => 'sent for print',
+                'status' => 'pending',
                 'csv_name' => $csvName,
                 'csv_department' => $csvDepart,
                 'notes' => null,

@@ -8,6 +8,7 @@ use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Models\Department;
 use App\Models\EmployeeContract;
 use App\Models\User;
+use App\Services\EmployeeContractsExportService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -15,12 +16,19 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -263,6 +271,166 @@ class EmployeeContractsTable
                     ->color('gray'),
             ])
             ->toolbarActions([
+                Action::make('export')
+                    ->label('Download Excel')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('success')
+                    ->modalHeading('Download Employee Contracts')
+                    ->modalDescription('Choose file format, scope, optional filters, and columns to include in your report.')
+                    ->modalWidth('4xl')
+                    ->modalSubmitActionLabel('Download Report')
+                    ->schema([
+                        Grid::make(2)
+                            ->schema([
+                                Radio::make('format')
+                                    ->label('Export Format')
+                                    ->options([
+                                        'xlsx' => 'Excel Spreadsheet (.xlsx) — styled headers & summary sheet',
+                                        'csv' => 'CSV File (.csv) — plain text data',
+                                    ])
+                                    ->default('xlsx')
+                                    ->required(),
+                                Radio::make('scope')
+                                    ->label('Export Scope')
+                                    ->options([
+                                        'filtered' => 'Current Table View (respects active tab, search & filters)',
+                                        'current' => 'Current Contracts Only',
+                                        'all' => 'All Contracts (including renewal history)',
+                                    ])
+                                    ->default('filtered')
+                                    ->required(),
+                            ]),
+                        Section::make('Additional Export Filters')
+                            ->description('Optional filters applied on top of the selected scope.')
+                            ->collapsible()
+                            ->columns(2)
+                            ->schema([
+                                Select::make('department_ids')
+                                    ->label('Departments')
+                                    ->options(fn (): array => Department::query()->orderBy('name')->pluck('name', 'id')->toArray())
+                                    ->multiple()
+                                    ->searchable()
+                                    ->preload(),
+                                Select::make('stages')
+                                    ->label('Contract Statuses')
+                                    ->options(EmployeeContract::stageFilterOptions())
+                                    ->multiple()
+                                    ->native(false),
+                                Select::make('employee_statuses')
+                                    ->label('Employee Statuses')
+                                    ->options([
+                                        'Active' => 'Active',
+                                        'Resigning This Month' => 'Resigning This Month',
+                                        'Suspended' => 'Suspended',
+                                        'Resigned' => 'Resigned',
+                                        'Terminated' => 'Terminated',
+                                    ])
+                                    ->multiple()
+                                    ->native(false),
+                                Grid::make(2)
+                                    ->schema([
+                                        CleanDatePicker::make('date_from')
+                                            ->label('Milestone Date From')
+                                            ->clearable(),
+                                        CleanDatePicker::make('date_until')
+                                            ->label('Milestone Date Until')
+                                            ->clearable(),
+                                    ]),
+                            ]),
+                        Section::make('Columns & Formatting')
+                            ->columns(2)
+                            ->schema([
+                                Toggle::make('include_summary')
+                                    ->label('Include Summary Sheet (Excel only)')
+                                    ->default(true),
+                                Toggle::make('apply_styling')
+                                    ->label('Apply Header Styling & Auto Column Widths (Excel only)')
+                                    ->default(true),
+                                CheckboxList::make('columns')
+                                    ->label('Select Columns to Include')
+                                    ->options(EmployeeContractsExportService::getAvailableColumns())
+                                    ->default(EmployeeContractsExportService::getDefaultColumns())
+                                    ->columns(3)
+                                    ->required()
+                                    ->bulkToggleable()
+                                    ->columnSpanFull(),
+                            ]),
+                    ])
+                    ->action(function (array $data, HasTable $livewire, EmployeeContractsExportService $service) {
+                        $relations = [
+                            'employee.department:id,name',
+                            'employee.designation:id,name',
+                            'printedBy:id,name',
+                            'signedBy:id,name',
+                            'copyProvidedBy:id,name',
+                            'creator:id,name',
+                        ];
+
+                        $scope = (string) ($data['scope'] ?? 'filtered');
+
+                        $query = match ($scope) {
+                            'current' => EmployeeContract::query()->with($relations)->where('is_current', true),
+                            'all' => EmployeeContract::query()->with($relations),
+                            default => $livewire->getFilteredTableQuery()->with($relations),
+                        };
+
+                        if (! empty($data['department_ids'])) {
+                            $departmentIds = $data['department_ids'];
+                            $query->whereHas('employee', fn (Builder $emp): Builder => $emp->whereIn('department_id', $departmentIds));
+                        }
+
+                        if (! empty($data['stages'])) {
+                            $stages = array_values((array) $data['stages']);
+                            $query->where(function (Builder $sub) use ($stages): void {
+                                foreach ($stages as $index => $stage) {
+                                    $method = $index === 0 ? 'where' : 'orWhere';
+                                    $sub->{$method}(function (Builder $branch) use ($stage): void {
+                                        EmployeeContract::applyStageConstraintToContractQuery($branch, (string) $stage);
+                                    });
+                                }
+                            });
+                        }
+
+                        if (! empty($data['employee_statuses'])) {
+                            $statuses = $data['employee_statuses'];
+                            $query->whereHas('employee', fn (Builder $emp): Builder => $emp->whereIn('employee_status', $statuses));
+                        }
+
+                        $from = $data['date_from'] ?? null;
+                        $until = $data['date_until'] ?? null;
+
+                        if (filled($from)) {
+                            $query->where(function (Builder $sub) use ($from): void {
+                                $sub->whereDate('printed_date', '>=', $from)
+                                    ->orWhereDate('signed_date', '>=', $from)
+                                    ->orWhereDate('copy_provided_date', '>=', $from);
+                            });
+                        }
+
+                        if (filled($until)) {
+                            $query->where(function (Builder $sub) use ($until): void {
+                                $sub->whereDate('printed_date', '<=', $until)
+                                    ->orWhereDate('signed_date', '<=', $until)
+                                    ->orWhereDate('copy_provided_date', '<=', $until);
+                            });
+                        }
+
+                        if ($scope !== 'filtered') {
+                            $query->orderByDesc('employee_id')
+                                ->orderByDesc('is_current')
+                                ->orderByDesc('id');
+                        }
+
+                        $contracts = $query->get();
+
+                        return $service->export(
+                            $contracts,
+                            $data['columns'] ?? EmployeeContractsExportService::getDefaultColumns(),
+                            (string) ($data['format'] ?? 'xlsx'),
+                            (bool) ($data['apply_styling'] ?? true),
+                            (bool) ($data['include_summary'] ?? true),
+                        );
+                    }),
                 BulkActionGroup::make([
                     EmployeeContractForm::makeBulkUpdateMilestonesAction(
                         name: 'updateMilestones',
