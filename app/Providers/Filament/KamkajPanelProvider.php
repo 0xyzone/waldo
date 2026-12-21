@@ -9,6 +9,7 @@ use App\Helpers\FaviconHelper;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\FilamentAuthenticate;
 use App\Http\Middleware\RequirePasswordChange;
+use App\Models\User;
 use AzGasim\FilamentUnsavedChangesModal\FilamentUnsavedChangesModalPlugin;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Carbon\Carbon;
@@ -29,6 +30,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
@@ -103,7 +105,7 @@ class KamkajPanelProvider extends PanelProvider
                     ->activeIcon('heroicon-s-document-text')
                     ->sort(9)
                     // ->group('HR & Admin')
-                    ->visible(fn () => auth()->user()?->can('access_letters_and_templates') || (auth()->user()?->hasRole(['super_admin', 'HR', 'HR Assist']) ?? false)),
+                    ->visible(fn (): bool => self::canAccessNavigationItem(['super_admin', 'HR', 'HR Assist'], ['AccessLettersAndTemplates', 'access_letters_and_templates'])),
                 NavigationItem::make('Employee SSF IDs')
                     ->url('/employee-ssids')
                     ->openUrlInNewTab()
@@ -111,7 +113,7 @@ class KamkajPanelProvider extends PanelProvider
                     ->activeIcon('heroicon-s-document-text')
                     ->sort(10)
                     // ->group('HR & Admin')
-                    ->visible(fn () => auth()->user()?->can('access_employee_ssf_ids') || (auth()->user()?->hasRole(['super_admin', 'HR']) ?? false)),
+                    ->visible(fn (): bool => self::canAccessNavigationItem(['super_admin', 'HR'], ['AccessEmployeeSsfIds', 'access_employee_ssf_ids'])),
                 NavigationItem::make('Salary Calculator')
                     ->url('/salary-calculator')
                     ->openUrlInNewTab()
@@ -119,7 +121,7 @@ class KamkajPanelProvider extends PanelProvider
                     ->activeIcon('heroicon-s-calculator')
                     ->sort(1)
                     ->group('Finance')
-                    ->visible(fn () => auth()->user()?->can('access_salary_calculator') || (auth()->user()?->hasRole(['super_admin', 'Finance']) ?? false)),
+                    ->visible(fn (): bool => self::canAccessNavigationItem(['super_admin', 'Finance'], ['AccessSalaryCalculator', 'access_salary_calculator'])),
             ])
             ->navigationGroups([
                 'HR & Admin',
@@ -314,5 +316,20 @@ class KamkajPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn () => view('filament.theme-sync')
             );
+    }
+
+    /**
+     * @param  list<string>  $roles
+     * @param  list<string>  $permissions
+     */
+    private static function canAccessNavigationItem(array $roles, array $permissions): bool
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        return $user->hasRole($roles) || Gate::forUser($user)->any($permissions);
     }
 }

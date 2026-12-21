@@ -58,7 +58,7 @@ Route::get('/employees/{employee}/profile', EmployeeProfilePage::class)
     ->middleware('auth');
 
 Route::prefix('/letters')->middleware('auth')->group(function () {
-    Route::middleware('role_or_permission:super_admin|HR|HR Assist|HR Admin|access_letters_and_templates|ManageContract:Employee|Create:EmployeeContract|Update:EmployeeContract')->group(function () {
+    Route::middleware('role_or_permission:super_admin|HR|HR Assist|HR Admin|AccessLettersAndTemplates|access_letters_and_templates|ManageContract:Employee|Create:EmployeeContract|Update:EmployeeContract')->group(function () {
         Route::get('/generate', [LetterController::class, 'generate'])->name('letters.generate');
         Route::get('/convert-date', [LetterController::class, 'convertDate'])->name('letters.convert-date');
         Route::get('/convert-number', [LetterController::class, 'convertNumber'])->name('letters.convert-number');

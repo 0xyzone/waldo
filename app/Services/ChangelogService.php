@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.42.2';
+    public const CURRENT_VERSION = '2.42.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.42.3',
+                'date' => '2026-12-21',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'title' => 'Fix Custom Navigation Item Shield Permission Checks',
+                'summary' => 'Updated KamkajPanelProvider navigation item visibility checks and web routes to recognize Filament Shield\'s PascalCase custom permission keys alongside snake_case keys.',
+                'sections' => [
+                    'Permissions & Navigation' => [
+                        'Updated Salary Calculator, Letters & Templates, and Employee SSF IDs navigation visibility in KamkajPanelProvider to check Shield\'s PascalCase keys (AccessSalaryCalculator, AccessLettersAndTemplates, AccessEmployeeSsfIds) as well as snake_case keys via type-safe Gate::forUser()->any().',
+                        'Updated /letters route middleware in routes/web.php to accept AccessLettersAndTemplates in addition to access_letters_and_templates.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.42.2',
                 'date' => '2026-12-21',

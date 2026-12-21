@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.42.3] - 2026-12-21
+
+### Fixed
+- **Custom Navigation Item Permissions (`KamkajPanelProvider`, `routes/web.php`)**:
+  - Updated `Salary Calculator`, `Letters & Templates`, and `Employee SSF IDs` visibility checks in `KamkajPanelProvider` to match Filament Shield's PascalCase custom permission keys (`AccessSalaryCalculator`, `AccessLettersAndTemplates`, `AccessEmployeeSsfIds`) as well as snake_case keys.
+  - Updated `/letters` middleware in `routes/web.php` to also accept `AccessLettersAndTemplates`.
+
 ## [2.42.2] - 2026-12-21
 
 ### Fixed
