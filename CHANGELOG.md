@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.42.4] - 2026-12-21
+
+### Fixed
+- **OT Monthly Summary Month & Year Dropdowns (`overtime-summary.blade.php`, `theme-select.blade.php`, `theme.css`)**:
+  - Replaced the unpadded Month and Year native `<select>` elements in `resources/views/filament/pages/overtime-summary.blade.php` with `<x-theme-select size="md">` dropdowns featuring icons, accessible labels, and frosted-glass gliding menus.
+  - Added `size` (`sm` / `md`) and `panelMinWidth` props to `resources/views/components/theme-select.blade.php`.
+  - Fixed standalone `select` fallback padding in `resources/css/filament/kamkaj/theme.css` so native `<select>` controls without utility height/padding classes receive proper top, bottom, and left padding instead of collapsing into pinched ovals.
+
 ## [2.42.3] - 2026-12-21
 
 ### Fixed

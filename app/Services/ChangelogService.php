@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.42.3';
+    public const CURRENT_VERSION = '2.42.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.42.4',
+                'date' => '2026-12-21',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Fix OT Monthly Summary Month & Year Dropdown UI',
+                'summary' => 'Upgraded the Month and Year selectors on the OT Monthly Summary page to use <x-theme-select> with comfortable desktop sizing and restored fallback padding for standalone native <select> elements in theme.css.',
+                'sections' => [
+                    'Dropdown UI & Theme Polish' => [
+                        'Added size ("sm" / "md") and panelMinWidth props to resources/views/components/theme-select.blade.php so full-page filter controls render at comfortable height and typography without changing compact widgets.',
+                        'Replaced the cramped native Month and Year <select> controls in resources/views/filament/pages/overtime-summary.blade.php with sized <x-theme-select> dropdowns featuring frosted-glass popovers, icons, and clear labels.',
+                        'Added standalone select padding fallback rules in resources/css/filament/kamkaj/theme.css so native <select> elements without explicit padding/height utilities no longer collapse into pinched ovals.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.42.3',
                 'date' => '2026-12-21',

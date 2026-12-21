@@ -685,7 +685,10 @@ input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not(
     ):not([class*="p-"]),
 textarea:not(.fi-input-wrp textarea):not([class*="py-"]):not(
         [class*="pt-"]
-    ):not([class*="pb-"]):not([class*="p-"]) {
+    ):not([class*="pb-"]):not([class*="p-"]),
+select:not(.fi-input-wrp select):not([multiple]):not([class*="h-"]):not(
+        [class*="py-"]
+    ):not([class*="pt-"]):not([class*="pb-"]):not([class*="p-"]) {
     padding-top: 0.55rem !important;
     padding-bottom: 0.55rem !important;
 }
@@ -696,6 +699,9 @@ input:not(.fi-input-wrp input):not([data-ot-cell]):not([type="checkbox"]):not(
         [class*="ps-"]
     ):not([class*="p-"]),
 textarea:not(.fi-input-wrp textarea):not([class*="pl-"]):not(
+        [class*="px-"]
+    ):not([class*="ps-"]):not([class*="p-"]),
+select:not(.fi-input-wrp select):not([multiple]):not([class*="pl-"]):not(
         [class*="px-"]
     ):not([class*="ps-"]):not([class*="p-"]) {
     padding-left: 0.875rem !important;

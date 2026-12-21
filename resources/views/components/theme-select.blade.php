@@ -8,7 +8,20 @@
     'icon' => null,
     'disabled' => false,
     'triggerClass' => '',
+    'size' => 'sm',
+    'panelMinWidth' => '180px',
 ])
+
+@php
+    $isMedium = $size === 'md';
+    $triggerSizeClasses = $isMedium
+        ? 'h-10 px-3.5 py-2 text-sm font-semibold'
+        : 'px-3 py-2 text-xs font-bold';
+    $optionSizeClasses = $isMedium
+        ? 'px-3 py-2 text-sm font-semibold'
+        : 'px-3 py-2 text-xs font-semibold';
+    $iconSizeClass = $isMedium ? 'h-4 w-4' : 'h-3.5 w-3.5';
+@endphp
 
 <div
     x-data="{
@@ -127,12 +140,12 @@
         x-on:click="toggle()"
         aria-haspopup="listbox"
         x-bind:aria-expanded="open ? 'true' : 'false'"
-        class="flex w-full min-w-0 items-center justify-between gap-2 rounded-xl bg-white dark:bg-slate-800 px-3 py-2 text-left text-xs font-bold text-slate-900 dark:text-white shadow-xs ring-1 ring-slate-900/5 dark:ring-white/10 transition-all hover:ring-orange-500/40 focus:outline-none focus:ring-2 focus:ring-orange-500/50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 {{ $triggerClass }}"
+        class="flex w-full min-w-0 items-center justify-between gap-2 rounded-xl bg-white dark:bg-slate-800 {{ $triggerSizeClasses }} text-left text-slate-900 dark:text-white shadow-xs ring-1 ring-slate-900/5 dark:ring-white/10 transition-all hover:ring-orange-500/40 focus:outline-none focus:ring-2 focus:ring-orange-500/50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 {{ $triggerClass }}"
         x-bind:class="open ? 'ring-2 ring-orange-500/50 shadow-[0_0_16px_rgba(249,115,22,0.12)]' : ''"
     >
         <span class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
             @if ($icon)
-                <x-filament::icon :icon="$icon" class="h-3.5 w-3.5 shrink-0 text-orange-500" />
+                <x-filament::icon :icon="$icon" class="{{ $iconSizeClass }} shrink-0 text-orange-500" />
             @endif
             <span
                 x-show="selectedLabel !== ''"
@@ -147,7 +160,7 @@
 
         <x-filament::icon
             icon="heroicon-m-chevron-down"
-            class="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200"
+            class="{{ $iconSizeClass }} shrink-0 text-slate-400 transition-transform duration-200"
             x-bind:class="open ? 'rotate-180 text-orange-500' : ''"
         />
     </button>
@@ -157,8 +170,8 @@
         x-cloak
         x-float.teleport.placement.bottom-start.offset.flip.shift="{ offset: 6 }"
         x-on:click.stop
-        style="min-width: 180px;"
-        x-bind:style="{ width: ($refs.trigger?.offsetWidth || 200) + 'px', minWidth: '180px' }"
+        style="min-width: {{ $panelMinWidth }};"
+        x-bind:style="{ width: ($refs.trigger?.offsetWidth || 200) + 'px', minWidth: @js($panelMinWidth) }"
         class="z-[90] overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.18)] backdrop-blur-xl ring-1 ring-orange-500/15 dark:border-orange-500/20 dark:bg-[#0f172a]/90 dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] dark:ring-orange-500/20"
     >
         <div
@@ -186,7 +199,7 @@
                     :data-opt-idx="idx"
                     x-on:mouseenter="moveHover(idx)"
                     x-on:click="selectOption(opt)"
-                    class="relative z-10 flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors duration-150 focus:outline-none cursor-pointer"
+                    class="relative z-10 flex w-full items-center justify-between gap-2 rounded-xl {{ $optionSizeClasses }} text-left transition-colors duration-150 focus:outline-none cursor-pointer"
                     x-bind:class="String(value ?? '') === String(opt.value)
                         ? 'text-orange-600 dark:text-orange-400 font-bold'
                         : (hoveredIndex === idx ? 'text-slate-950 dark:text-white' : 'text-slate-700 dark:text-slate-300')"

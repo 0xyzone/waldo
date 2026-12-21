@@ -1,23 +1,40 @@
 <x-filament-panels::page>
     <div class="space-y-6">
-        <div class="flex flex-wrap items-end gap-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-gray-900">
-            <div>
-                <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Month</label>
-                <select wire:model.live="month"
-                    class="rounded-lg border-gray-300 bg-white text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-white/10 dark:bg-gray-800 dark:text-white">
-                    @foreach (range(1, 12) as $m)
-                        <option value="{{ $m }}">{{ \Carbon\Carbon::create()->month($m)->format('F') }}</option>
-                    @endforeach
-                </select>
+        @php
+            $monthOptions = collect(range(1, 12))
+                ->mapWithKeys(fn (int $m): array => [$m => \Carbon\Carbon::create()->month($m)->format('F')])
+                ->all();
+
+            $yearOptions = collect(range(now()->year - 2, now()->year + 1))
+                ->mapWithKeys(fn (int $y): array => [$y => (string) $y])
+                ->all();
+        @endphp
+
+        <div class="flex flex-wrap items-end gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-gray-900">
+            <div class="w-44 sm:w-48" wire:key="ot-summary-month-wrap">
+                <label for="ot-summary-month" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Month</label>
+                <x-theme-select
+                    id="ot-summary-month"
+                    wire-model="month"
+                    icon="heroicon-m-calendar"
+                    size="md"
+                    panel-min-width="176px"
+                    trigger-class="ring-gray-300/80 dark:ring-white/12"
+                    :options="$monthOptions"
+                />
             </div>
-            <div>
-                <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Year</label>
-                <select wire:model.live="year"
-                    class="rounded-lg border-gray-300 bg-white text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-white/10 dark:bg-gray-800 dark:text-white">
-                    @foreach (range(now()->year - 2, now()->year + 1) as $y)
-                        <option value="{{ $y }}">{{ $y }}</option>
-                    @endforeach
-                </select>
+
+            <div class="w-32 sm:w-36" wire:key="ot-summary-year-wrap">
+                <label for="ot-summary-year" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Year</label>
+                <x-theme-select
+                    id="ot-summary-year"
+                    wire-model="year"
+                    icon="heroicon-m-calendar-days"
+                    size="md"
+                    panel-min-width="128px"
+                    trigger-class="ring-gray-300/80 dark:ring-white/12"
+                    :options="$yearOptions"
+                />
             </div>
         </div>
 
