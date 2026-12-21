@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.41.0';
+    public const CURRENT_VERSION = '2.41.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,18 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.41.1',
+                'date' => '2026-12-21',
+                'type' => 'Patch',
+                'title' => 'ID Card Print Resolve Records Action',
+                'summary' => 'Added a Resolve Records header action on the ID Card Print batch view page to remove Pending records for Resigned, Resigning This Month, Terminated, or Inactive employees.',
+                'sections' => [
+                    'ID Card Print' => [
+                        'Added Resolve Records header action in ViewIdCardPrintReport with a live count badge and confirmation modal that removes Pending batch items linked to Resigned, Resigning This Month, Terminated, or Inactive employees and updates total_records.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.41.0',
                 'date' => '2026-12-21',

@@ -643,7 +643,64 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     $this->resetTable();
                 }),
 
+            Action::make('resolveRecords')
+                ->label('Resolve Records')
+                ->icon('heroicon-m-wrench-screwdriver')
+                ->color('warning')
+                ->badge(fn (): ?string => ($count = $this->resolvablePendingItemsQuery()->count()) > 0 ? (string) $count : null)
+                ->badgeColor('danger')
+                ->requiresConfirmation()
+                ->modalHeading('Resolve Pending ID Card Records')
+                ->modalDescription(function (): string {
+                    $count = $this->resolvablePendingItemsQuery()->count();
+
+                    if ($count === 0) {
+                        return 'No Pending records in this batch belong to Resigned, Resigning This Month, Terminated, or Inactive employees.';
+                    }
+
+                    return "Remove {$count} Pending record(s) for employees whose status is Resigned, Resigning This Month, Terminated, or Inactive? Cards in other statuses (Sent for Print, Printed, In Office, Released, On Hold) and unmatched records will remain untouched.";
+                })
+                ->modalSubmitActionLabel('Remove Pending Records')
+                ->action(function (): void {
+                    $deleted = $this->resolvablePendingItemsQuery()->delete();
+
+                    if ($deleted === 0) {
+                        Notification::make()
+                            ->title('No Records to Resolve')
+                            ->body('No Pending records matched Resigned, Resigning This Month, Terminated, or Inactive employees.')
+                            ->info()
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->record->update([
+                        'total_records' => $this->record->items()->count(),
+                    ]);
+
+                    Notification::make()
+                        ->title('Records Resolved')
+                        ->body("Removed {$deleted} Pending record(s) for Resigned, Resigning This Month, Terminated, or Inactive employees.")
+                        ->success()
+                        ->send();
+
+                    $this->resetTable();
+                }),
+
             EditAction::make(),
         ];
+    }
+
+    private function resolvablePendingItemsQuery(): Builder
+    {
+        return IdCardPrintReportItem::query()
+            ->where('id_card_print_report_id', $this->record->id)
+            ->where('status', 'pending')
+            ->whereHas('employee', fn (Builder $query): Builder => $query->whereIn('employee_status', [
+                'Resigned',
+                'Resigning This Month',
+                'Terminated',
+                'Inactive',
+            ]));
     }
 }

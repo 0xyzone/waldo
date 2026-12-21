@@ -1130,8 +1130,8 @@
   - (`v2.29.1`): Restored `DatePicker`, `EmployeeContract`, and `User` imports in `EmployeesTable.php`.
   - (`v2.29.2`): Restored `EmployeeContractForm` import in `EmployeesTable.php` and fixed `Employee::adjustments()` keys (`'employee_id', 'employee_code'`).
 
-### 123. ID Card Print `Pending` Status & Employee Contracts Excel Export (v2.41.0)
-- **ID Card Print (`IdCardPrintProcessingService.php`, `IdCardPrintReport.php`, `IdCardPrintReportsTable.php`, `ViewIdCardPrintReport.php`, `view-id-card-print-report.blade.php`)**: New imported and manually added ID Card Print items default to `'pending'` (`Pending`). Added `Send for Print` row action for pending items, `Pending` KPI card and filter pill, `pending_count` batch column, and live `employee.employee_status` badge column + `Employee Status` filter so resigned/terminated employees can be identified and removed.
+### 123. ID Card Print `Pending` Status & Employee Contracts Excel Export (v2.41.0–v2.41.1)
+- **ID Card Print (`IdCardPrintProcessingService.php`, `IdCardPrintReport.php`, `IdCardPrintReportsTable.php`, `ViewIdCardPrintReport.php`, `view-id-card-print-report.blade.php`)**: New imported and manually added ID Card Print items default to `'pending'` (`Pending`). Added `Send for Print` row action for pending items, `Pending` KPI card and filter pill, `pending_count` batch column, live `employee.employee_status` badge column + `Employee Status` filter, and a `Resolve Records` header action in `ViewIdCardPrintReport` (`v2.41.1`) that removes `Pending` items whose employee status is `Resigned`, `Resigning This Month`, `Terminated`, or `Inactive` and updates `total_records`.
 - **Employee Contracts Export (`EmployeeContractsExportService.php`, `EmployeeContractsTable.php`)**: Added `Download Excel` modal action using OpenSpout (`.xlsx` / `.csv`) with scope (`filtered`, `current`, `all`), `Department`, `Contract Status`, `Employee Status`, `Milestone Date Range` filters, column picker, styling toggle, and optional `Summary` sheet.
 
 
