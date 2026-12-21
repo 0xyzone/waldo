@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.42.1';
+    public const CURRENT_VERSION = '2.42.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.42.2',
+                'date' => '2026-12-21',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'title' => 'Restore Period Start/End Bounds in OT Report Sheet',
+                'summary' => 'Restored $monthStartDay and $monthEndDay from the resolved cutoff period dates in view-overtime-report.blade.php.',
+                'sections' => [
+                    'Bug Fixes' => [
+                        'Defined $monthStartDay and $monthEndDay from $periodDates in view-overtime-report.blade.php to resolve Undefined variable $monthStartDay when opening an OT Monthly Report.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.42.1',
                 'date' => '2026-12-21',

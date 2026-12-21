@@ -4,6 +4,12 @@
         $daysInMonth = count($periodDates);
         $specialDays = $this->getSpecialDays();
         $specialDaysSet = array_flip($specialDays);
+        $monthStartDay = ! empty($periodDates)
+            ? \Carbon\CarbonImmutable::instance($periodDates[0])->startOfDay()
+            : \Carbon\CarbonImmutable::create($this->record->year, $this->record->month, 1)->startOfDay();
+        $monthEndDay = ! empty($periodDates)
+            ? \Carbon\CarbonImmutable::instance($periodDates[count($periodDates) - 1])->startOfDay()
+            : $monthStartDay->endOfMonth()->startOfDay();
         $isSuperAdmin = $this->isSuperAdminUser();
         $daysMeta = [];
         foreach ($periodDates as $idx => $periodDate) {
