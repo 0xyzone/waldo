@@ -142,7 +142,7 @@ class EmployeeIdPhotosTable
                         : $query),
             ])
             ->recordActions([
-                EditAction::make('uploadPhoto')
+                EditAction::make()
                     ->label(fn (EmployeeIdPhoto $record): string => $record->hasPhoto() ? 'Change Photo' : 'Upload Photo')
                     ->icon(Heroicon::OutlinedCamera)
                     ->color(fn (EmployeeIdPhoto $record): string => $record->hasPhoto() ? 'gray' : 'primary')

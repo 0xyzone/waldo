@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.44.3] - 2026-12-22
+
+### Fixed
+- **Row-Click Action on `Employee ID Photos` (`EmployeeIdPhotosTable`)**:
+  - Replaced `EditAction::make('uploadPhoto')` with `EditAction::make()` (default name `'edit'`) so `->recordAction(EditAction::class)` resolves cleanly to `mountTableAction('edit', ...)` instead of throwing `Livewire\Exceptions\MethodNotFoundException: Public method [edit] not found on component`.
+
 ## [2.44.2] - 2026-12-22
 
 ### Fixed

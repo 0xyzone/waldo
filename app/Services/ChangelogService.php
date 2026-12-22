@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.44.2';
+    public const CURRENT_VERSION = '2.44.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.44.3',
+                'date' => '2026-12-22',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'title' => 'Fix Row-Click Action on Employee ID Photos Table',
+                'summary' => 'Fixed Livewire MethodNotFoundException ("Public method [edit] not found on component") when clicking a row in Employee ID Photos by aligning the record EditAction name with EditAction::class.',
+                'sections' => [
+                    'Employee ID Photos Table' => [
+                        'Changed EditAction::make(\'uploadPhoto\') to EditAction::make() in EmployeeIdPhotosTable so Filament resolves the row-click recordAction (EditAction::class -> "edit") to mountTableAction(\'edit\', ...) instead of calling a nonexistent Livewire edit() method.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.44.2',
                 'date' => '2026-12-22',
