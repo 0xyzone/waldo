@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.43.3';
+    public const CURRENT_VERSION = '2.44.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,26 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.44.0',
+                'date' => '2026-12-22',
+                'type' => 'Minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'title' => 'Employee Circle ID Photos & IT Photo Directory',
+                'summary' => 'Added an IT-managed Employee ID Photos resource with circle-cropped transparent PNG conversion, automatic record generation/backfill, and synced photo display and upload inside Employee Profiles.',
+                'sections' => [
+                    'Employee ID Photos Module (IT)' => [
+                        'Created employee_id_photos migration and App\\Models\\EmployeeIdPhoto model, automatically backfilling records for all existing employees and auto-creating rows whenever new employees are created, converted from biometrics, or synced.',
+                        'Added EmployeeIdPhotoResource under IT (Edit/Upload & Download only; Create and Delete disabled via resource overrides and EmployeeIdPhotoPolicy) showing live Employee Code, Name, Department, Designation, Employment Status, circular ID photo preview, Missing Photo tab & filters, and Action Log history.',
+                        'Built-in 1:1 Filament circle cropper paired with server-side GD EXIF orientation & alpha-masked circular PNG normalization, storing images cleanly on the public disk named by lowercase employee code (e.g. cwd001.png) with one-click Download PNG.',
+                    ],
+                    'Employee Profile Sync' => [
+                        'Integrated the synced ID Card Photo (Circle PNG) upload section into EmployeeForm for existing employees.',
+                        'Displayed circular ID portraits across EmployeesTable cards, Employee slide-over profile view (employee-slideover-view.blade.php), and the standalone Employee Profile page (employee-profile-page.blade.php).',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.43.3',
                 'date' => '2026-12-22',

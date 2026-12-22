@@ -37,6 +37,7 @@ class EmployeeProfilePage extends Component implements HasActions, HasSchemas
         $this->employee->load([
             'department',
             'designation',
+            'idPhoto',
             'currentContract.printedBy:id,name',
             'currentContract.signedBy:id,name',
             'currentContract.copyProvidedBy:id,name',

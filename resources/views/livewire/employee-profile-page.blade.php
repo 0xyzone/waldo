@@ -425,19 +425,33 @@
                         </span>
                     </div>
 
-                    <p class="font-mono-tech mb-3 text-xs uppercase tracking-[0.22em]" style="color: var(--wk-ink-soft);">
-                        {{ $record->department?->name ?? 'Unassigned Department' }}
-                        @if ($record->designation?->name)
-                            <span class="mx-2 opacity-40">/</span>{{ $record->designation->name }}
+                    @php
+                        $idPhotoUrl = $record->idPhoto?->photo_url;
+                    @endphp
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
+                        @if ($idPhotoUrl)
+                            <div class="relative shrink-0 self-start sm:self-center">
+                                <img src="{{ $idPhotoUrl }}"
+                                    alt="{{ $record->name }}"
+                                    class="h-24 w-24 rounded-full object-cover shadow-xl ring-2 ring-cyan-500/35 bg-white/80 dark:bg-slate-900/80 sm:h-28 sm:w-28" />
+                            </div>
                         @endif
-                        @if ($record->shift)
-                            <span class="mx-2 opacity-40">/</span>{{ $record->shift }} Shift
-                        @endif
-                    </p>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-mono-tech mb-3 text-xs uppercase tracking-[0.22em]" style="color: var(--wk-ink-soft);">
+                                {{ $record->department?->name ?? 'Unassigned Department' }}
+                                @if ($record->designation?->name)
+                                    <span class="mx-2 opacity-40">/</span>{{ $record->designation->name }}
+                                @endif
+                                @if ($record->shift)
+                                    <span class="mx-2 opacity-40">/</span>{{ $record->shift }} Shift
+                                @endif
+                            </p>
 
-                    <h1 class="wk-hero-title break-words" style="color: var(--wk-ink);">
-                        <span>{{ $nameLead }}</span>@if ($nameLast !== '') <span style="background: {{ $nameGradient }}; -webkit-background-clip: text; background-clip: text; color: transparent;">{{ $nameLast }}</span>@endif
-                    </h1>
+                            <h1 class="wk-hero-title break-words" style="color: var(--wk-ink);">
+                                <span>{{ $nameLead }}</span>@if ($nameLast !== '') <span style="background: {{ $nameGradient }}; -webkit-background-clip: text; background-clip: text; color: transparent;">{{ $nameLast }}</span>@endif
+                            </h1>
+                        </div>
+                    </div>
 
                     @if ($fullNameParts && strcasecmp(trim($fullNameParts), trim((string) $record->name)) !== 0)
                         <p class="mt-4 text-sm font-light sm:text-base" style="color: var(--wk-ink-soft);">

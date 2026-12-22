@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Employees\Schemas;
 
 use App\Filament\Components\ActionLogSection;
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
+use App\Filament\Resources\EmployeeIdPhotos\Schemas\EmployeeIdPhotoForm;
 use App\Helpers\NepaliDate\NepaliDate;
 use App\Models\Department;
 use App\Models\Designation;
@@ -431,6 +432,17 @@ class EmployeeForm
                                     ]),
                             ]),
                     ])
+                    ->columnSpanFull(),
+                Section::make('ID Card Photo (Circle PNG)')
+                    ->icon('heroicon-o-camera')
+                    ->description('Upload and circle-crop a portrait photo synced with Employee ID Photos for ID card printing.')
+                    ->relationship('idPhoto')
+                    ->schema([
+                        EmployeeIdPhotoForm::makePhotoUploadField()
+                            ->columnSpanFull(),
+                    ])
+                    ->hiddenOn('create')
+                    ->collapsible()
                     ->columnSpanFull(),
                 Section::make('Employment Contract & Lifecycle Status')
                     ->icon('heroicon-o-document-check')

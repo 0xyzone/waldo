@@ -5,6 +5,7 @@
         $record->loadMissing([
             'department',
             'designation',
+            'idPhoto',
             'currentContract.printedBy:id,name',
             'currentContract.signedBy:id,name',
             'currentContract.copyProvidedBy:id,name',
@@ -130,20 +131,32 @@
                 </a>
             </div>
 
-            <div class="relative mt-4">
-                <h2 style="font-family: 'Outfit', system-ui, sans-serif; font-weight: 200; font-size: clamp(2.35rem, 4.6vw, 3.65rem); line-height: 0.94; letter-spacing: -0.045em;"
-                    class="text-gray-950 transition-transform duration-500 dark:text-white">
-                    <span>{{ $nameLead }}</span>@if ($nameLast !== '') <span style="background: {{ $nameGradient }}; -webkit-background-clip: text; background-clip: text; color: transparent;">{{ $nameLast }}</span>@endif
-                </h2>
-                <p class="mt-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-gray-600 dark:text-gray-300">
-                    {{ $record->department?->name ?? 'Unassigned Dept' }}
-                    @if ($record->designation?->name)
-                        / {{ $record->designation->name }}
-                    @endif
-                    @if ($record->shift)
-                        / {{ $record->shift }} Shift
-                    @endif
-                </p>
+            @php
+                $idPhotoUrl = $record->idPhoto?->photo_url;
+            @endphp
+            <div class="relative mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+                @if ($idPhotoUrl)
+                    <div class="relative shrink-0 self-start sm:self-center">
+                        <img src="{{ $idPhotoUrl }}"
+                            alt="{{ $record->name }}"
+                            class="h-20 w-20 rounded-full object-cover shadow-md ring-2 ring-cyan-500/35 bg-white/80 dark:bg-slate-900/80 sm:h-24 sm:w-24" />
+                    </div>
+                @endif
+                <div class="min-w-0 flex-1">
+                    <h2 style="font-family: 'Outfit', system-ui, sans-serif; font-weight: 200; font-size: clamp(2.35rem, 4.6vw, 3.65rem); line-height: 0.94; letter-spacing: -0.045em;"
+                        class="text-gray-950 transition-transform duration-500 dark:text-white">
+                        <span>{{ $nameLead }}</span>@if ($nameLast !== '') <span style="background: {{ $nameGradient }}; -webkit-background-clip: text; background-clip: text; color: transparent;">{{ $nameLast }}</span>@endif
+                    </h2>
+                    <p class="mt-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-gray-600 dark:text-gray-300">
+                        {{ $record->department?->name ?? 'Unassigned Dept' }}
+                        @if ($record->designation?->name)
+                            / {{ $record->designation->name }}
+                        @endif
+                        @if ($record->shift)
+                            / {{ $record->shift }} Shift
+                        @endif
+                    </p>
+                </div>
             </div>
         </div>
 

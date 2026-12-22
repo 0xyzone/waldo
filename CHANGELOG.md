@@ -4,6 +4,19 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.44.0] - 2026-12-22
+
+### Added
+- **Employee ID Photos Resource under `IT` (`EmployeeIdPhoto`, `EmployeeIdPhotoResource`, `EmployeeIdPhotoForm`, `EmployeeIdPhotosTable`, `ListEmployeeIdPhotos`, `EmployeeIdPhotoPolicy`)**:
+  - Added `employee_id_photos` table (`2026_12_22_140434_create_employee_id_photos_table`) with backfill for all existing employees and automatic creation on every `Employee::created` event (manual creation, biometric conversion, and Google Sheet sync).
+  - Read-only employee directory metadata (`employee_code`, `name`, `department`, `designation`, `employee_status`) paired with `Missing Photo` / `Uploaded` tabs, department/designation/status filters, Action Log history, and one-click `Download PNG` (`{lowercase_code}.png`).
+  - Disabled record creation and deletion (`canCreate() => false`, policy `create`/`delete* => false`) so the list mirrors the employee directory automatically.
+- **Circular PNG Crop & Server-Side Normalization (`EmployeeIdPhoto::normalizeUploadedPhotoToCircularPng()`)**:
+  - Configured Filament's `FileUpload` with `->imageEditor()->circleCropper()->imageAspectRatio('1:1')->automaticallyOpenImageEditorForAspectRatio()` supporting PNG, JPG, JPEG, and WebP.
+  - Added server-side GD normalization with EXIF orientation fix, square center crop (capped at `1024px`), smooth anti-aliased circular transparency mask, and canonical storage (`employee-id-photos/{lowercase_code}.png`).
+- **Bidirectional Employee Profile Photo Sync (`EmployeeForm`, `EmployeesTable`, `EmployeeProfilePage`, `employee-slideover-view.blade.php`, `employee-profile-page.blade.php`)**:
+  - Added synced `ID Card Photo (Circle PNG)` upload section to `EmployeeForm` (edit mode) and rendered circular portraits across employee cards, slide-over modals, and standalone employee profile pages.
+
 ## [2.43.3] - 2026-12-22
 
 ### Fixed

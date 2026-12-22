@@ -101,6 +101,12 @@ class Employee extends Model
      */
     protected static function booted(): void
     {
+        static::created(function (Employee $employee): void {
+            EmployeeIdPhoto::firstOrCreate([
+                'employee_code' => $employee->employee_code,
+            ]);
+        });
+
         static::saving(function (Employee $employee) {
             if ($employee->tips_amount === null && $employee->designation_id) {
                 $designation = $employee->relationLoaded('designation')
@@ -260,6 +266,14 @@ class Employee extends Model
     public function manualAttendanceStaff(): HasOne
     {
         return $this->hasOne(ManualAttendanceStaff::class, 'employee_code', 'employee_code');
+    }
+
+    /**
+     * Get the ID card photo record for the Employee.
+     */
+    public function idPhoto(): HasOne
+    {
+        return $this->hasOne(EmployeeIdPhoto::class, 'employee_code', 'employee_code');
     }
 
     /**

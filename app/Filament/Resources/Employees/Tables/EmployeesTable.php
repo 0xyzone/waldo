@@ -23,6 +23,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\Layout\Grid;
 use Filament\Tables\Columns\Layout\Panel;
 use Filament\Tables\Columns\Layout\Split;
@@ -49,6 +50,7 @@ class EmployeesTable
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
                 'department',
                 'designation',
+                'idPhoto',
                 'currentContract.printedBy',
                 'currentContract.signedBy',
                 'currentContract.copyProvidedBy',
@@ -126,6 +128,12 @@ class EmployeesTable
                         ])->grow(false),
                     ])->extraAttributes(['class' => 'justify-between items-center']),
                     Split::make([
+                        ImageColumn::make('id_photo_preview')
+                            ->state(fn (Employee $record): ?string => $record->idPhoto?->photo_url)
+                            ->circular()
+                            ->imageSize(40)
+                            ->grow(false)
+                            ->extraAttributes(fn (Employee $record): array => $record->idPhoto?->hasPhoto() ? [] : ['class' => 'hidden']),
                         TextColumn::make('is_manager')
                             ->getStateUsing(fn (Employee $record) => $record->is_manager ? '(M)' : '')
                             ->color('primary')
