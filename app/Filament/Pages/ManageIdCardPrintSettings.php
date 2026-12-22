@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use Agroezinger\FilamentShieldEnhanced\Traits\HasPageShield;
+use App\Models\ActionLog;
 use App\Models\AppSetting;
 use App\Models\IdCardPrintReport;
 use BackedEnum;
@@ -15,6 +16,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Collection;
 use UnitEnum;
 
 class ManageIdCardPrintSettings extends Page
@@ -133,5 +135,33 @@ class ManageIdCardPrintSettings extends Page
             ->body("Preview: {$normalizedPath}cwd001{$normalizedExt}")
             ->success()
             ->send();
+    }
+
+    /**
+     * Fetch chronological Action Log entries for ID Card Print settings.
+     *
+     * @return Collection<int, ActionLog>
+     */
+    public function getActionLogsProperty(): Collection
+    {
+        return ActionLog::query()
+            ->where('actionable_type', AppSetting::class)
+            ->whereIn('actionable_id', [
+                IdCardPrintReport::SETTING_IMAGE_PATH,
+                IdCardPrintReport::SETTING_IMAGE_EXTENSION,
+            ])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get();
+    }
+
+    public function getSettingLabel(string $key): string
+    {
+        return match ($key) {
+            IdCardPrintReport::SETTING_IMAGE_PATH => 'Photo Folder Path',
+            IdCardPrintReport::SETTING_IMAGE_EXTENSION => 'Image File Extension',
+            default => $key,
+        };
     }
 }

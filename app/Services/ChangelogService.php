@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.43.1';
+    public const CURRENT_VERSION = '2.43.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.43.2',
+                'date' => '2026-12-22',
+                'type' => 'Patch',
+                'badge' => 'Improvement',
+                'badge_color' => 'info',
+                'title' => 'Add Action Log History to ID Card Print Settings Page',
+                'summary' => 'Added an interactive Action Log History panel on the ID Card Print Settings page displaying all Photo Folder Path and Image File Extension changes with field diffs and user timestamps.',
+                'sections' => [
+                    'Settings Audit Trail' => [
+                        'Added actionLogs computed query and setting label mapping to App\\Filament\\Pages\\ManageIdCardPrintSettings for AppSetting keys id_card_print_image_path and id_card_print_image_extension.',
+                        'Added collapsible Action Log History UI in resources/views/filament/pages/manage-id-card-print-settings.blade.php reusing the shared action-log-changes-table component.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.43.1',
                 'date' => '2026-12-22',

@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.43.2] - 2026-12-22
+
+### Added
+- **ID Card Print Settings Action Log History (`ManageIdCardPrintSettings`, `manage-id-card-print-settings.blade.php`)**:
+  - Added an interactive collapsible `Action Log History` section below the ID Card Photo Path settings form displaying recorded changes for `Photo Folder Path` (`id_card_print_image_path`) and `Image File Extension` (`id_card_print_image_extension`) with expandable before/after field diffs (`action-log-changes-table`) and user/timestamp metadata.
+
 ## [2.43.1] - 2026-12-22
 
 ### Fixed
