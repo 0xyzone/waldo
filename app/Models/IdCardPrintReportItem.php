@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,8 @@ class IdCardPrintReportItem extends Model
         'employee_name',
         'department',
         'designation',
+        'issued_date',
+        'expiry_date',
         'status',
         'csv_name',
         'csv_department',
@@ -24,8 +27,40 @@ class IdCardPrintReportItem extends Model
     protected function casts(): array
     {
         return [
+            'issued_date' => 'date',
+            'expiry_date' => 'date',
             'status_updated_at' => 'datetime',
         ];
+    }
+
+    public function getEffectiveIssuedDate(?IdCardPrintReport $report = null): ?Carbon
+    {
+        $resolvedReport = $report ?? ($this->relationLoaded('report') ? $this->report : null);
+
+        return $this->issued_date ?? $resolvedReport?->issued_date;
+    }
+
+    public function getEffectiveExpiryDate(?IdCardPrintReport $report = null): ?Carbon
+    {
+        $resolvedReport = $report ?? ($this->relationLoaded('report') ? $this->report : null);
+
+        if ($this->expiry_date !== null) {
+            return $this->expiry_date;
+        }
+
+        if ($this->issued_date !== null) {
+            return IdCardPrintReport::computeExpiryDate($this->issued_date);
+        }
+
+        if ($resolvedReport?->expiry_date !== null) {
+            return $resolvedReport->expiry_date;
+        }
+
+        if ($resolvedReport?->issued_date !== null) {
+            return IdCardPrintReport::computeExpiryDate($resolvedReport->issued_date);
+        }
+
+        return null;
     }
 
     public function report(): BelongsTo

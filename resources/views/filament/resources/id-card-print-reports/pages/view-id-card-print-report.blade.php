@@ -12,8 +12,14 @@
                         {{ ucfirst($record->status) }}
                     </span>
                 </div>
-                <div class="text-xs text-sky-700 dark:text-sky-300 mt-0.5 flex items-center gap-3">
+                <div class="text-xs text-sky-700 dark:text-sky-300 mt-0.5 flex flex-wrap items-center gap-3">
                     <span>Printed Date: <strong>{{ $record->batch_date?->format('d M, Y') }}</strong></span>
+                    @if($record->issued_date)
+                        @php
+                            $batchExpiry = $record->expiry_date ?? \App\Models\IdCardPrintReport::computeExpiryDate($record->issued_date);
+                        @endphp
+                        <span>• Card Validity: <strong>{{ $record->issued_date->format('d M Y') }} – {{ $batchExpiry?->format('d M Y') }}</strong></span>
+                    @endif
                     @if($record->creator)
                         <span>• Uploaded by: <strong>{{ $record->creator->name }}</strong></span>
                     @endif
@@ -23,7 +29,13 @@
                 </div>
             </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button"
+                    wire:click="downloadFilteredCsv"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-sm transition cursor-pointer">
+                <x-heroicon-m-arrow-down-tray class="w-4 h-4" />
+                <span>Download CSV</span>
+            </button>
             <a href="{{ route('id-card-print-reports.print', ['report' => $record->id, 'department' => $activeDepartment !== 'ALL' ? $activeDepartment : null]) }}"
                target="_blank"
                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition">

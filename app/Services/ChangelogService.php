@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.42.4';
+    public const CURRENT_VERSION = '2.43.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,26 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.43.0',
+                'date' => '2026-12-22',
+                'type' => 'Minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'title' => 'ID Card Print CSV Export, Photo Path Settings & 1-Year Validity Range',
+                'summary' => 'Added CSV export matching the print-merge schema on the ID Card Print view page, a dedicated ID Card Print Settings page under IT for configuring image folder paths and extensions, and Issued/Expiry date fields across batch creation, CSV imports, and manual employee entries.',
+                'sections' => [
+                    'CSV Export & Photo Path Settings' => [
+                        'Added ManageIdCardPrintSettings under IT (slug id-card-print-settings, Shield-protected via HasPageShield) using AppSetting to configure Photo Folder Path (e.g. Z:\\New ID Card\\Photos\\circle\\), Image Extension (.png, .jpg, etc.), and live csv img column preview.',
+                        'Added Download CSV action on ViewIdCardPrintReport (both page header and batch banner) exporting filtered rows ordered numerically by employee code with headers code, name, depart, designation, issued, expiry, img (lowercase code and photo filename).',
+                    ],
+                    'Batch & Item Issued/Expiry Dates' => [
+                        'Added nullable issued_date and expiry_date columns to id_card_print_reports and id_card_print_report_items (2026_12_22_124551_add_issued_and_expiry_dates_to_id_card_print_tables).',
+                        'Added ID Card Issued Date and auto-populated Expiry Date (Issued Date + 1 year minus 1 day, e.g. 01 Jan 2027 → 31 Dec 2027) to IdCardPrintReportForm, propagating batch date updates cleanly to inherited items.',
+                        'Updated IdCardPrintProcessingService::processUploadedFile() and ViewIdCardPrintReport (Add Employee & Edit Item modals plus Issued/Expiry table columns) to persist, display, and calculate the 1-year validity range.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.42.4',
                 'date' => '2026-12-21',

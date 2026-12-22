@@ -2,8 +2,11 @@
 
 namespace App\Filament\Resources\IdCardPrintReports\Pages;
 
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
+use App\Filament\Pages\ManageIdCardPrintSettings;
 use App\Filament\Resources\IdCardPrintReports\IdCardPrintReportResource;
 use App\Models\Employee;
+use App\Models\IdCardPrintReport;
 use App\Models\IdCardPrintReportItem;
 use App\Services\IdCardPrintProcessingService;
 use Filament\Actions\Action;
@@ -24,6 +27,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ViewIdCardPrintReport extends ViewRecord implements HasTable
 {
@@ -173,6 +177,18 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     ->placeholder('-')
                     ->sortable(),
 
+                TextColumn::make('issued_date')
+                    ->label('Issued')
+                    ->state(fn (IdCardPrintReportItem $record): ?string => $record->getEffectiveIssuedDate($this->record)?->format('d M Y'))
+                    ->placeholder('-')
+                    ->sortable(),
+
+                TextColumn::make('expiry_date')
+                    ->label('Expiry')
+                    ->state(fn (IdCardPrintReportItem $record): ?string => $record->getEffectiveExpiryDate($this->record)?->format('d M Y'))
+                    ->placeholder('-')
+                    ->sortable(),
+
                 TextColumn::make('employee.employee_status')
                     ->label('Employee Status')
                     ->badge()
@@ -281,6 +297,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                                 ->label('Designation'),
                         ]),
 
+                        $this->makeIssuedAndExpiryGrid(forAdd: true),
+
                         Select::make('status')
                             ->label('Card Status')
                             ->options([
@@ -299,12 +317,17 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             ->placeholder('Optional notes...'),
                     ])
                     ->action(function (array $data) {
+                        $issuedDate = $data['issued_date'] ?? null;
+                        $expiryDate = $data['expiry_date'] ?? IdCardPrintReport::computeExpiryDate($issuedDate)?->toDateString();
+
                         IdCardPrintReportItem::create([
                             'id_card_print_report_id' => $this->record->id,
                             'employee_code' => $data['employee_code'],
                             'employee_name' => $data['employee_name'],
                             'department' => $data['department'] ?? null,
                             'designation' => $data['designation'] ?? null,
+                            'issued_date' => $issuedDate,
+                            'expiry_date' => $expiryDate,
                             'status' => $data['status'] ?? 'pending',
                             'notes' => $data['notes'] ?? null,
                             'status_updated_at' => now(),
@@ -420,6 +443,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         TextInput::make('employee_name')->label('Name')->required(),
                         TextInput::make('department')->label('Department'),
                         TextInput::make('designation')->label('Designation'),
+                        $this->makeIssuedAndExpiryGrid(forAdd: false),
                         Select::make('status')
                             ->label('Status')
                             ->options([
@@ -433,18 +457,25 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             ->required(),
                         TextInput::make('notes')->label('Notes'),
                     ])
-                    ->fillForm(fn ($record) => [
+                    ->fillForm(fn (IdCardPrintReportItem $record) => [
                         'employee_name' => $record->employee_name,
                         'department' => $record->department,
                         'designation' => $record->designation,
+                        'issued_date' => $record->getEffectiveIssuedDate($this->record)?->toDateString(),
+                        'expiry_date' => $record->getEffectiveExpiryDate($this->record)?->toDateString(),
                         'status' => $record->status,
                         'notes' => $record->notes,
                     ])
                     ->action(function (IdCardPrintReportItem $record, array $data) {
+                        $issuedDate = $data['issued_date'] ?? null;
+                        $expiryDate = $data['expiry_date'] ?? IdCardPrintReport::computeExpiryDate($issuedDate)?->toDateString();
+
                         $record->update([
                             'employee_name' => $data['employee_name'],
                             'department' => $data['department'],
                             'designation' => $data['designation'],
+                            'issued_date' => $issuedDate,
+                            'expiry_date' => $expiryDate,
                             'status' => $data['status'],
                             'notes' => $data['notes'],
                             'status_updated_at' => now(),
@@ -577,9 +608,56 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
             ]);
     }
 
+    public function downloadFilteredCsv(): StreamedResponse
+    {
+        $query = $this->getFilteredTableQuery() ?? IdCardPrintReportItem::query()
+            ->where('id_card_print_report_id', $this->record->id);
+
+        return app(IdCardPrintProcessingService::class)->exportCsv(
+            report: $this->record,
+            itemsQuery: $query,
+            activeDepartment: $this->activeDepartment,
+            activeStatus: $this->activeStatus,
+        );
+    }
+
+    private function makeIssuedAndExpiryGrid(bool $forAdd = false): Grid
+    {
+        $defaultIssued = $this->record->issued_date?->toDateString() ?? now()->toDateString();
+        $defaultExpiry = $this->record->expiry_date?->toDateString()
+            ?? IdCardPrintReport::computeExpiryDate($defaultIssued)?->toDateString();
+
+        $issuedField = DatePicker::make('issued_date')
+            ->label('Issued Date')
+            ->live()
+            ->afterStateUpdated(function (Set $set, mixed $state): void {
+                $set('expiry_date', IdCardPrintReport::computeExpiryDate($state)?->toDateString());
+            });
+
+        $expiryField = DatePicker::make('expiry_date')
+            ->label('Expiry Date')
+            ->helperText('Auto-populated as Issued Date + 1 year minus 1 day (e.g. 01 Jan 2027 → 31 Dec 2027).');
+
+        if ($forAdd) {
+            $issuedField->default($defaultIssued)->required();
+            $expiryField->default($defaultExpiry)->required();
+        }
+
+        return Grid::make(2)->schema([
+            $issuedField,
+            $expiryField,
+        ]);
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('downloadCsv')
+                ->label('Download CSV')
+                ->icon('heroicon-m-arrow-down-tray')
+                ->color('primary')
+                ->action(fn (): StreamedResponse => $this->downloadFilteredCsv()),
+
             Action::make('printFullSheet')
                 ->label('Print Sheet')
                 ->icon('heroicon-m-printer')
@@ -589,6 +667,13 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     'department' => $this->activeDepartment !== 'ALL' ? $this->activeDepartment : null,
                 ]))
                 ->openUrlInNewTab(),
+
+            Action::make('idCardSettings')
+                ->label('Photo Settings')
+                ->icon('heroicon-m-cog-6-tooth')
+                ->color('gray')
+                ->url(fn (): string => ManageIdCardPrintSettings::getUrl())
+                ->visible(fn (): bool => ManageIdCardPrintSettings::canAccess()),
 
             Action::make('importCsv')
                 ->label('Import CSV')

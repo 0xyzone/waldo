@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.43.0] - 2026-12-22
+
+### Added
+- **ID Card Print CSV Export & Photo Path Settings (`ManageIdCardPrintSettings`, `IdCardPrintProcessingService`, `ViewIdCardPrintReport`)**:
+  - Added `ManageIdCardPrintSettings` page under the `IT` group (`id-card-print-settings`, persisted in `AppSetting`) to configure the local photo directory (`Z:\New ID Card\Photos\circle\`), file extension (`.png`, `.jpg`, etc.), and live path preview.
+  - Added `Download CSV` button to `ViewIdCardPrintReport` (matching active Status, Department, and table filters) exporting UTF-8 CSV rows sorted by employee code with headers `code,name,depart,designation,issued,expiry,img` using lowercase codes (`cwd001`) and `path + lowercase_code + extension`.
+- **1-Year ID Card Validity Range on Batches & Items (`2026_12_22_124551_add_issued_and_expiry_dates_to_id_card_print_tables`, `IdCardPrintReportForm`, `IdCardPrintReport`, `IdCardPrintReportItem`)**:
+  - Added `issued_date` and auto-calculated `expiry_date` (`Issued Date + 1 year - 1 day`, e.g., `01 Jan 2027` → `31 Dec 2027`) to batch creation/editing, CSV/Excel imports, manual `Add Employee` & `Edit` item modals, and batch table/meta views.
+
 ## [2.42.4] - 2026-12-21
 
 ### Fixed

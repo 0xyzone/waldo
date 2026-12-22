@@ -5,9 +5,12 @@ namespace App\Services;
 use App\Models\Employee;
 use App\Models\IdCardPrintReport;
 use App\Models\IdCardPrintReportItem;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use OpenSpout\Reader\XLSX\Reader as XlsxReader;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IdCardPrintProcessingService
 {
@@ -42,14 +45,21 @@ class IdCardPrintProcessingService
             $nameCol = 1;
             $deptCol = 2;
             $desigCol = 3;
+            $issuedCol = null;
+            $expiryCol = null;
             $startRow = 0;
         } else {
             $codeCol = $headerInfo['code'];
             $nameCol = $headerInfo['name'];
             $deptCol = $headerInfo['depart'];
             $desigCol = $headerInfo['designation'];
+            $issuedCol = $headerInfo['issued'];
+            $expiryCol = $headerInfo['expiry'];
             $startRow = $headerInfo['start_row'];
         }
+
+        $batchIssuedDate = $report->issued_date;
+        $batchExpiryDate = $report->expiry_date ?? IdCardPrintReport::computeExpiryDate($batchIssuedDate);
 
         // Preload employees indexed by uppercase employee_code (prefix preserved)
         $employees = Employee::with(['department', 'designation'])
@@ -83,6 +93,12 @@ class IdCardPrintProcessingService
             $csvName = $nameCol !== null && isset($cells[$nameCol]) ? trim((string) $cells[$nameCol]) : null;
             $csvDepart = $deptCol !== null && isset($cells[$deptCol]) ? trim((string) $cells[$deptCol]) : null;
             $csvDesig = $desigCol !== null && isset($cells[$desigCol]) ? trim((string) $cells[$desigCol]) : null;
+            $csvIssued = $issuedCol !== null && isset($cells[$issuedCol]) ? Employee::parseDateValue((string) $cells[$issuedCol]) : null;
+            $csvExpiry = $expiryCol !== null && isset($cells[$expiryCol]) ? Employee::parseDateValue((string) $cells[$expiryCol]) : null;
+
+            $itemIssuedDate = $csvIssued ?? $batchIssuedDate;
+            $itemExpiryDate = $csvExpiry
+                ?? ($csvIssued ? IdCardPrintReport::computeExpiryDate($csvIssued) : $batchExpiryDate);
 
             // Direct comparison with prefix (case-insensitive, e.g. 'cwd967' matches 'CWD967')
             $upperCode = strtoupper($rawCode);
@@ -114,6 +130,8 @@ class IdCardPrintProcessingService
                 'employee_name' => $employeeName ?: 'Unknown Employee',
                 'department' => $department,
                 'designation' => $designation,
+                'issued_date' => $itemIssuedDate?->toDateString(),
+                'expiry_date' => $itemExpiryDate?->toDateString(),
                 'status' => 'pending',
                 'csv_name' => $csvName,
                 'csv_department' => $csvDepart,
@@ -180,12 +198,19 @@ class IdCardPrintProcessingService
 
             if ($matchedEmp) {
                 $name = $matchedEmp->name ?: trim(($matchedEmp->first_name ?? '').' '.($matchedEmp->last_name ?? ''));
-                $item->update([
+                $payload = [
                     'employee_code' => $matchedEmp->employee_code,
                     'employee_name' => $name ?: $item->employee_name,
                     'department' => $matchedEmp->department?->name ?? $item->department,
                     'designation' => $matchedEmp->designation?->name ?? $item->designation,
-                ]);
+                ];
+
+                if ($item->issued_date === null && $report->issued_date !== null) {
+                    $payload['issued_date'] = $report->issued_date->toDateString();
+                    $payload['expiry_date'] = ($report->expiry_date ?? IdCardPrintReport::computeExpiryDate($report->issued_date))?->toDateString();
+                }
+
+                $item->update($payload);
                 $updatedCount++;
             }
         }
@@ -276,10 +301,66 @@ class IdCardPrintProcessingService
     }
 
     /**
-     * Detect header row and column positions for code, name, depart, designation.
+     * Stream a print-ready CSV file matching the screenshot layout:
+     * code, name, depart, designation, issued, expiry, img.
+     */
+    public function exportCsv(
+        IdCardPrintReport $report,
+        Builder $itemsQuery,
+        ?string $activeDepartment = null,
+        ?string $activeStatus = null,
+    ): StreamedResponse {
+        $items = (clone $itemsQuery)
+            ->reorder()
+            ->orderByNumericCode('asc')
+            ->get();
+
+        $imagePath = IdCardPrintReport::getConfiguredImagePath();
+        $imageExt = IdCardPrintReport::getConfiguredImageExtension();
+
+        $parts = ['id-card-print-batch-'.$report->id];
+        if ($activeDepartment && strtoupper($activeDepartment) !== 'ALL') {
+            $parts[] = Str::slug($activeDepartment);
+        }
+        if ($activeStatus && strtoupper($activeStatus) !== 'ALL') {
+            $parts[] = Str::slug($activeStatus);
+        }
+        $fileName = implode('-', $parts).'.csv';
+
+        return response()->streamDownload(function () use ($items, $report, $imagePath, $imageExt): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            fputcsv($handle, ['code', 'name', 'depart', 'designation', 'issued', 'expiry', 'img'], ',', '"', '');
+
+            foreach ($items as $item) {
+                $issued = $item->getEffectiveIssuedDate($report);
+                $expiry = $item->getEffectiveExpiryDate($report);
+
+                fputcsv($handle, [
+                    strtolower(trim((string) $item->employee_code)),
+                    trim((string) $item->employee_name),
+                    trim((string) ($item->department ?? '')),
+                    trim((string) ($item->designation ?? '')),
+                    $issued?->format('d M Y') ?? '',
+                    $expiry?->format('d M Y') ?? '',
+                    IdCardPrintReport::buildImagePathForEmployeeCode($item->employee_code, $imagePath, $imageExt),
+                ], ',', '"', '');
+            }
+
+            fclose($handle);
+        }, $fileName, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Detect header row and column positions for code, name, depart, designation, issued, expiry.
      *
      * @param  array<int, array<int, mixed>>  $rows
-     * @return array{code: ?int, name: ?int, depart: ?int, designation: ?int, start_row: int}|null
+     * @return array{code: ?int, name: ?int, depart: ?int, designation: ?int, issued: ?int, expiry: ?int, start_row: int}|null
      */
     protected function detectHeaderColumns(array $rows): ?array
     {
@@ -289,6 +370,8 @@ class IdCardPrintProcessingService
             $nameCol = null;
             $deptCol = null;
             $desigCol = null;
+            $issuedCol = null;
+            $expiryCol = null;
 
             foreach ($row as $idx => $rawVal) {
                 $val = strtolower(trim((string) $rawVal));
@@ -335,6 +418,15 @@ class IdCardPrintProcessingService
                 ) {
                     $desigCol = $idx;
                 }
+
+                // Issued / Expiry detection
+                if (in_array($val, ['issued', 'issue date', 'issued date', 'issued_date', 'issue_date'], true)) {
+                    $issuedCol = $idx;
+                }
+
+                if (in_array($val, ['expiry', 'expiry date', 'expiry_date', 'valid till', 'valid_till', 'valid until', 'valid_until'], true)) {
+                    $expiryCol = $idx;
+                }
             }
 
             // If at least code column is found
@@ -344,6 +436,8 @@ class IdCardPrintProcessingService
                     'name' => $nameCol,
                     'depart' => $deptCol,
                     'designation' => $desigCol,
+                    'issued' => $issuedCol,
+                    'expiry' => $expiryCol,
                     'start_row' => $i + 1,
                 ];
             }

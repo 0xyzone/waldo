@@ -8,6 +8,7 @@ use App\Services\IdCardPrintProcessingService;
 use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Support\Facades\Auth;
 
 class ListIdCardPrintReports extends ListRecords
 {
@@ -22,7 +23,7 @@ class ListIdCardPrintReports extends ListRecords
                 ->label('New ID Card Batch')
                 ->icon('heroicon-m-plus')
                 ->mutateFormDataUsing(function (array $data): array {
-                    $data['created_by'] = auth()->id();
+                    $data['created_by'] = Auth::id();
 
                     return $data;
                 })

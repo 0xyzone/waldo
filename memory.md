@@ -1140,6 +1140,11 @@
 - **Custom Navigation Item Permissions (`KamkajPanelProvider.php`, `routes/web.php`, `v2.42.3`)**: Shield (`permissions.case = 'pascal'`) transforms `custom_permissions` into PascalCase (`AccessSalaryCalculator`, `AccessLettersAndTemplates`, `AccessEmployeeSsfIds`); updated `KamkajPanelProvider::canAccessNavigationItem()` and `/letters` route middleware to check both PascalCase and snake_case keys.
 - **OT Summary Month/Year Dropdowns & Global Select Fallback (`overtime-summary.blade.php`, `theme-select.blade.php`, `theme.css`, `v2.42.4`)**: Added `size` (`sm`/`md`) and `panelMinWidth` props to `<x-theme-select>`, upgraded Month and Year selectors on `OT Monthly Summary` to `<x-theme-select size="md">`, and added fallback vertical/left padding for standalone `<select>` elements without explicit padding/height classes in `theme.css`.
 
+### 125. ID Card Print CSV Export, Photo Path Settings & 1-Year Validity Dates (v2.43.0)
+- **Settings (`ManageIdCardPrintSettings.php`, `manage-id-card-print-settings.blade.php`, `AppSetting`)**: Placed under `IT` (`id-card-print-settings`) using `HasPageShield`; stores `id_card_print_image_path` (default `Z:\New ID Card\Photos\circle\`) and `id_card_print_image_extension` (default `.png`) with automatic separator/dot normalization via `IdCardPrintReport::normalizeImagePath()` / `normalizeImageExtension()` / `buildImagePathForEmployeeCode()`.
+- **Issued & Expiry Dates (`2026_12_22_124551_add_issued_and_expiry_dates_to_id_card_print_tables.php`, `IdCardPrintReport`, `IdCardPrintReportItem`, `IdCardPrintReportForm`)**: Stores nullable `issued_date` and `expiry_date` on both batches and items. Auto-calculates `expiry_date` as `issued_date + 1 year - 1 day` (`IdCardPrintReport::computeExpiryDate()`) in batch creation/editing, CSV/XLSX imports, and `ViewIdCardPrintReport` `Add Employee` / `Edit` modals; updates inherited batch items automatically when batch dates change.
+- **CSV Export (`IdCardPrintProcessingService::exportCsv()`, `ViewIdCardPrintReport::downloadFilteredCsv()`, `view-id-card-print-report.blade.php`)**: Exports active filtered batch items ordered numerically by code using lowercase code & filename (`code,name,depart,designation,issued,expiry,img` with `d M Y` date format).
+
 
 
 

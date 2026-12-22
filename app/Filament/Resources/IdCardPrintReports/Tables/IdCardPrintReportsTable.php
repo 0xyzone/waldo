@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\IdCardPrintReports\Tables;
 
+use App\Models\IdCardPrintReport;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -30,6 +31,23 @@ class IdCardPrintReportsTable
                     ->label('Batch Date')
                     ->date('d M, Y')
                     ->sortable(),
+
+                TextColumn::make('card_validity')
+                    ->label('Card Validity')
+                    ->state(function (IdCardPrintReport $record): ?string {
+                        if (! $record->issued_date) {
+                            return null;
+                        }
+
+                        $issued = $record->issued_date->format('d M Y');
+                        $expiry = ($record->expiry_date ?? IdCardPrintReport::computeExpiryDate($record->issued_date))?->format('d M Y');
+
+                        return $expiry ? "{$issued} → {$expiry}" : $issued;
+                    })
+                    ->badge()
+                    ->color('info')
+                    ->placeholder('-')
+                    ->toggleable(),
 
                 TextColumn::make('total_records')
                     ->label('Total Cards')

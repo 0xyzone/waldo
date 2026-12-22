@@ -4,12 +4,15 @@ namespace App\Filament\Resources\IdCardPrintReports\Schemas;
 
 use App\Filament\Components\ActionLogSection;
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
+use App\Models\Employee;
+use App\Models\IdCardPrintReport;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class IdCardPrintReportForm
@@ -19,14 +22,14 @@ class IdCardPrintReportForm
         return $schema
             ->components([
                 Section::make('Batch Details')
-                    ->description('Specify batch title, print date, and optional remarks.')
+                    ->description('Specify batch title, print date, card issued/expiry range, and optional remarks.')
                     ->schema([
                         TextInput::make('title')
                             ->label('Batch Title')
                             ->placeholder('e.g. ID Card Print Batch - 27 Sep 2026')
                             ->default('ID Card Print Batch - '.now()->format('jS F Y'))
                             ->required(),
-                        Grid::make(3)->schema([
+                        Grid::make(['default' => 1, 'sm' => 2])->schema([
                             DatePicker::make('batch_date')
                                 ->label('Print / Batch Date')
                                 ->default(now()->toDateString())
@@ -34,12 +37,13 @@ class IdCardPrintReportForm
                                 ->native(false)
                                 ->live(onBlur: true)
                                 ->closeOnDateSelection()
-                                ->afterStateUpdated(function (callable $set, $state) {
-                                    if (! $state) {
+                                ->afterStateUpdated(function (Set $set, mixed $state): void {
+                                    $parsed = Employee::parseDateValue($state);
+                                    if (! $parsed) {
                                         return;
                                     }
 
-                                    $set('title', 'ID Card Print Batch - '.date('jS F Y', strtotime($state)));
+                                    $set('title', 'ID Card Print Batch - '.$parsed->format('jS F Y'));
                                 })
                                 ->required(),
                             Select::make('status')
@@ -50,6 +54,20 @@ class IdCardPrintReportForm
                                     'archived' => 'Archived',
                                 ])
                                 ->default('active')
+                                ->required(),
+                            DatePicker::make('issued_date')
+                                ->label('ID Card Issued Date')
+                                ->default(now()->toDateString())
+                                ->live()
+                                ->afterStateUpdated(function (Set $set, mixed $state): void {
+                                    $set('expiry_date', IdCardPrintReport::computeExpiryDate($state)?->toDateString());
+                                })
+                                ->helperText('Default Issued Date applied to all employees in this batch.')
+                                ->required(),
+                            DatePicker::make('expiry_date')
+                                ->label('ID Card Expiry Date')
+                                ->default(now()->addYear()->subDay()->toDateString())
+                                ->helperText('Auto-populated as Issued Date + 1 year minus 1 day (e.g. 01 Jan 2027 → 31 Dec 2027).')
                                 ->required(),
                         ]),
                         Textarea::make('notes')
