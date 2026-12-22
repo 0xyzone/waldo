@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.43.3] - 2026-12-22
+
+### Fixed
+- **Excel-Safe Date Text in ID Card CSV Export (`IdCardPrintProcessingService`)**:
+  - Formatted `issued` and `expiry` values as Excel string-literal formulas (`="01 Jan 2027"`, RFC-4180 encoded as `"=""01 Jan 2027"""`) so opening the `.csv` directly in Microsoft Excel displays `01 Jan 2027` and `31 Dec 2027` instead of auto-reformatting to `1-Jan-27`.
+  - Added formula-wrapper unwrapping (`unwrapExcelFormulaText()`) when re-importing CSV files.
+
 ## [2.43.2] - 2026-12-22
 
 ### Added

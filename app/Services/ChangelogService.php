@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.43.2';
+    public const CURRENT_VERSION = '2.43.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.43.3',
+                'date' => '2026-12-22',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'title' => 'Preserve "01 Jan 2027" Date Formatting in MS Excel CSV Exports',
+                'summary' => 'Wrapped ID Card Print CSV issued and expiry dates as Excel text formulas (="01 Jan 2027") so Microsoft Excel displays exact d M Y text instead of converting dates to 1-Jan-27.',
+                'sections' => [
+                    'CSV Formatting' => [
+                        'Updated IdCardPrintProcessingService::exportCsv() to output Excel-safe string formulas (="01 Jan 2027") for issued and expiry columns so MS Excel preserves "01 Jan 2027" visually upon opening.',
+                        'Updated IdCardPrintProcessingService::processUploadedFile() to unwrap ="..." text formulas cleanly if an exported CSV is re-imported.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.43.2',
                 'date' => '2026-12-22',

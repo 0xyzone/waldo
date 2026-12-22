@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Employee;
 use App\Models\IdCardPrintReport;
 use App\Models\IdCardPrintReportItem;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -93,8 +94,10 @@ class IdCardPrintProcessingService
             $csvName = $nameCol !== null && isset($cells[$nameCol]) ? trim((string) $cells[$nameCol]) : null;
             $csvDepart = $deptCol !== null && isset($cells[$deptCol]) ? trim((string) $cells[$deptCol]) : null;
             $csvDesig = $desigCol !== null && isset($cells[$desigCol]) ? trim((string) $cells[$desigCol]) : null;
-            $csvIssued = $issuedCol !== null && isset($cells[$issuedCol]) ? Employee::parseDateValue((string) $cells[$issuedCol]) : null;
-            $csvExpiry = $expiryCol !== null && isset($cells[$expiryCol]) ? Employee::parseDateValue((string) $cells[$expiryCol]) : null;
+            $csvIssuedRaw = $issuedCol !== null && isset($cells[$issuedCol]) ? $this->unwrapExcelFormulaText((string) $cells[$issuedCol]) : '';
+            $csvExpiryRaw = $expiryCol !== null && isset($cells[$expiryCol]) ? $this->unwrapExcelFormulaText((string) $cells[$expiryCol]) : '';
+            $csvIssued = $csvIssuedRaw !== '' ? Employee::parseDateValue($csvIssuedRaw) : null;
+            $csvExpiry = $csvExpiryRaw !== '' ? Employee::parseDateValue($csvExpiryRaw) : null;
 
             $itemIssuedDate = $csvIssued ?? $batchIssuedDate;
             $itemExpiryDate = $csvExpiry
@@ -344,8 +347,8 @@ class IdCardPrintProcessingService
                     trim((string) $item->employee_name),
                     trim((string) ($item->department ?? '')),
                     trim((string) ($item->designation ?? '')),
-                    $issued?->format('d M Y') ?? '',
-                    $expiry?->format('d M Y') ?? '',
+                    $this->formatExcelTextDate($issued),
+                    $this->formatExcelTextDate($expiry),
                     IdCardPrintReport::buildImagePathForEmployeeCode($item->employee_code, $imagePath, $imageExt),
                 ]));
             }
@@ -354,6 +357,36 @@ class IdCardPrintProcessingService
         }, $fileName, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    /**
+     * Wrap formatted CSV dates as Excel string formulas (="01 Jan 2027") so Microsoft Excel
+     * displays exact "d M Y" formatting instead of auto-converting cells to 1-Jan-27.
+     */
+    private function formatExcelTextDate(?Carbon $date): string
+    {
+        if (! $date) {
+            return '';
+        }
+
+        return '="'.$date->format('d M Y').'"';
+    }
+
+    /**
+     * Strip Excel formula wrappers (e.g. ="01 Jan 2027") when re-importing CSV files.
+     */
+    private function unwrapExcelFormulaText(?string $value): string
+    {
+        $trimmed = trim((string) ($value ?? ''));
+        if ($trimmed === '') {
+            return '';
+        }
+
+        if (preg_match('/^=\s*"(.*)"$/s', $trimmed, $matches) === 1) {
+            return trim(str_replace('""', '"', $matches[1]));
+        }
+
+        return $trimmed;
     }
 
     /**
