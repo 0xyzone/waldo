@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.44.1';
+    public const CURRENT_VERSION = '2.44.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.44.2',
+                'date' => '2026-12-22',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'warning',
+                'title' => 'Fix Cropper Containing-Block Breakout in Slide-Overs & Modals',
+                'summary' => 'Removed translate/scale CSS properties that LightningCSS compiled into transform: translate(0) scale(1) on modal and section ancestors, allowing the circle cropper editor to break out cleanly to full viewport height above slide-over headers and footers.',
+                'sections' => [
+                    'Modal & Cropper Layout' => [
+                        'Removed redundant translate and scale properties from modal transitions and the :has(.fi-fo-file-upload-editor) breakout selector in resources/css/filament/kamkaj/theme.css so Vite/LightningCSS compiles true transform: none !important and backdrop-filter: none !important rules.',
+                        'Extended the breakout selector across .fi-sc, .fi-sc-section, .fi-section-content-ctn, .fi-section-content, form, .fi-fo-field, and .fi-fo-file-upload, and lowered sticky modal header/footer z-index when the cropper is open so Save Changes and Cancel remain cleanly layered underneath.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.44.1',
                 'date' => '2026-12-22',

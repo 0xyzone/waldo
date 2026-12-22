@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.44.2] - 2026-12-22
+
+### Fixed
+- **Compiled CSS Containing-Block Breakout for FileUpload Cropper (`resources/css/filament/kamkaj/theme.css`)**:
+  - Removed `translate` and `scale` properties that LightningCSS compiled into `transform: translate(0) scale(1) !important`, restoring true `transform: none !important`, `backdrop-filter: none !important`, and `-webkit-backdrop-filter: none !important` across modal and section ancestors when `.fi-fo-file-upload-editor` is open.
+  - Added `.fi-sc`, `.fi-sc-section`, `.fi-section-content-ctn`, `.fi-section-content`, `form`, `.fi-fo-field`, and `.fi-fo-file-upload` to the breakout rule, removed permanent rest `will-change`/`transform` from settled modals, and dropped `.fi-modal-header`/`.fi-modal-footer` `z-index` below the full-viewport cropper while active.
+
 ## [2.44.1] - 2026-12-22
 
 ### Fixed

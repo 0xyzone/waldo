@@ -868,10 +868,9 @@ select optgroup {
     background-color: var(--surface-card) !important;
     overflow: hidden !important;
     transition:
-        translate 350ms cubic-bezier(0.16, 1, 0.3, 1),
         transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
         opacity 300ms ease !important;
-    will-change: translate, transform;
+    will-change: auto;
 }
 
 :is(.dark, :root.dark)
@@ -953,7 +952,6 @@ select optgroup {
 .fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-end
     > .fi-modal-window-ctn
     > .fi-modal-window.fi-transition-leave-end {
-    translate: 100% 0 !important;
     transform: translateX(100%) !important;
 }
 
@@ -963,7 +961,6 @@ select optgroup {
 .fi-modal.fi-modal-slide-over.fi-modal-slide-over-from-start
     > .fi-modal-window-ctn
     > .fi-modal-window.fi-transition-leave-end {
-    translate: -100% 0 !important;
     transform: translateX(-100%) !important;
 }
 
@@ -973,8 +970,7 @@ select optgroup {
 .fi-modal.fi-modal-slide-over
     > .fi-modal-window-ctn
     > .fi-modal-window.fi-transition-leave-start {
-    translate: 0 0 !important;
-    transform: translateX(0) !important;
+    transform: none !important;
 }
 
 /* Centered modals (Desktop >= 640px): Smooth Vertical Sliding Animation */
@@ -1005,11 +1001,9 @@ select optgroup {
         cursor: default;
         pointer-events: auto !important;
         transition:
-            translate 340ms cubic-bezier(0.16, 1, 0.3, 1),
             transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
-            scale 340ms cubic-bezier(0.16, 1, 0.3, 1),
             opacity 280ms ease !important;
-        will-change: translate, transform, opacity, scale;
+        will-change: auto;
     }
 
     /* Centered modal sliding enter & leave animations */
@@ -1019,7 +1013,6 @@ select optgroup {
     .fi-modal:not(.fi-modal-slide-over)
         > .fi-modal-window-ctn
         > .fi-modal-window.fi-transition-leave-end {
-        translate: 0 45px !important;
         transform: translateY(45px) scale(0.96) !important;
         opacity: 0 !important;
     }
@@ -1030,8 +1023,7 @@ select optgroup {
     .fi-modal:not(.fi-modal-slide-over)
         > .fi-modal-window-ctn
         > .fi-modal-window.fi-transition-leave-start {
-        translate: 0 0 !important;
-        transform: translateY(0) scale(1) !important;
+        transform: none !important;
         opacity: 1 !important;
     }
 }
@@ -1079,10 +1071,9 @@ select optgroup {
         background-color: var(--surface-card) !important;
         overflow: hidden !important;
         transition:
-            translate 340ms cubic-bezier(0.16, 1, 0.3, 1),
             transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
             opacity 300ms ease !important;
-        will-change: translate, transform;
+        will-change: auto;
     }
 
     .fi-modal:not(.fi-modal-slide-over)
@@ -1091,7 +1082,6 @@ select optgroup {
     .fi-modal:not(.fi-modal-slide-over)
         > .fi-modal-window-ctn
         > .fi-modal-window.fi-transition-leave-end {
-        translate: 100% 0 !important;
         transform: translateX(100%) !important;
         opacity: 0.7 !important;
     }
@@ -1102,8 +1092,7 @@ select optgroup {
     .fi-modal:not(.fi-modal-slide-over)
         > .fi-modal-window-ctn
         > .fi-modal-window.fi-transition-leave-start {
-        translate: 0 0 !important;
-        transform: translateX(0) !important;
+        transform: none !important;
         opacity: 1 !important;
     }
 }
@@ -2300,39 +2289,62 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
  * Breaks fixed editor out of backdrop-filter / transform containing blocks
  * so the cropper canvas and Save / Reset / Cancel controls stay 100% visible.
  * ============================================================================ */
-.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([x-cloak])),
-.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([x-cloak]))
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak])),
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
     > .fi-modal-window-ctn,
-.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([x-cloak]))
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
     > .fi-modal-window-ctn
     > .fi-modal-window,
-.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([x-cloak]))
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
+    .fi-sc,
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
     .fi-sc-wizard,
-.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([x-cloak]))
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
     .fi-fo-wizard,
-.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([x-cloak]))
-    .fi-section {
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
+    .fi-sc-section,
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
+    .fi-section,
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
+    .fi-section-content-ctn,
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
+    .fi-section-content,
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
+    form,
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
+    .fi-fo-field,
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
+    .fi-fo-file-upload {
     transform: none !important;
-    translate: none !important;
-    scale: none !important;
     will-change: auto !important;
-    backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     filter: none !important;
     perspective: none !important;
     contain: none !important;
     overflow: visible !important;
 }
 
-.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([x-cloak]))
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
     .fi-modal-content {
     transform: none !important;
-    translate: none !important;
-    backdrop-filter: none !important;
+    will-change: auto !important;
     -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
 }
 
-.fi-fo-file-upload-editor:not([style*="display: none"]):not([x-cloak]) {
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
+    > .fi-modal-window-ctn
+    > .fi-modal-window
+    > .fi-modal-header,
+.fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]))
+    > .fi-modal-window-ctn
+    > .fi-modal-window
+    > .fi-modal-footer {
+    z-index: 1 !important;
+}
+
+.fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]) {
     position: fixed !important;
     inset: 0 !important;
     width: 100vw !important;
@@ -2348,7 +2360,7 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
 }
 
 @media (min-width: 768px) {
-    .fi-fo-file-upload-editor:not([style*="display: none"]):not([x-cloak]) {
+    .fi-fo-file-upload-editor:not([style*="display: none"]):not([style*="display:none"]):not([x-cloak]) {
         padding: 1.5rem !important;
     }
 }
