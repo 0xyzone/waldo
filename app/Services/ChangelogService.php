@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.44.3';
+    public const CURRENT_VERSION = '2.44.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.44.4',
+                'date' => '2026-12-22',
+                'type' => 'Patch',
+                'badge' => 'UI Fix',
+                'badge_color' => 'warning',
+                'title' => 'Fix Centered Floating Modal Overflow, Scrolling & Z-Index Layering',
+                'summary' => 'Fixed centered floating modals overflowing above the topbar and outside their rounded bottom border by enabling flex containment, internal content scrolling, pinned header/footer padding, and proper z-index layering.',
+                'sections' => [
+                    'Centered Floating Modals' => [
+                        'Updated @media (min-width: 640px) .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) rules in resources/css/filament/kamkaj/theme.css to use a flex-centered viewport container with overflow: hidden on .fi-modal-window and scrollable flex-1 min-h-0 .fi-modal-content.',
+                        'Added balanced padding and flex-shrink: 0 to .fi-modal-header and .fi-modal-footer so action buttons remain inside the rounded modal frame, and elevated modal overlay/window z-index (45/50) cleanly above the sticky topbar accent ribbon.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.44.3',
                 'date' => '2026-12-22',
