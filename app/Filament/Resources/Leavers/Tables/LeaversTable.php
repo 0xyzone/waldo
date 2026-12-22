@@ -151,8 +151,8 @@ class LeaversTable
             ->paginationPageOptions([6, 12, 24, 30, 60])
             ->defaultSort('id', 'desc')
             ->recordClasses(fn (Leaver $record) => match (strtolower((string) $record->status)) {
-                'cleared' => 'bg-emerald-950 border-emerald-200 dark:border-emerald-900',
-                'cancelled' => 'bg-gray-500 border-gray-200 dark:border-gray-700',
+                'cleared' => 'bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800',
+                'cancelled' => 'bg-slate-100/90 dark:bg-slate-800/60 border-slate-300 dark:border-slate-700',
                 default => null,
             })
             ->filters([

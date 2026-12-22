@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.44.0';
+    public const CURRENT_VERSION = '2.44.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,25 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.44.1',
+                'date' => '2026-12-22',
+                'type' => 'Patch',
+                'badge' => 'UI Fix',
+                'badge_color' => 'warning',
+                'title' => 'Fix Light Mode Table Row Contrast & Circle Cropper Viewport Layout',
+                'summary' => 'Fixed unreadable dark row highlights in light mode across Promotions, Transfers, Adjustments, Leavers, Tips Adjustments, and Employees tables, and un-trapped Filament’s circle cropper editor inside glass modals/slide-overs.',
+                'sections' => [
+                    'Light Mode Contrast Fixes' => [
+                        'Updated recordClasses in EmployeePromotionsTable, EmployeeTransfersTable, AdjustmentsTable, LeaversTable, and TipsAdjustmentsTable from dark-only bg-emerald-950/bg-amber-950/bg-red-950/bg-gray-500 to crisp pastel light-mode tints paired with dark: variants so dark text remains high-contrast.',
+                        'Updated .bg-gray-row, .bg-rose-row, .bg-violet-row, and .bg-red-row in AppServiceProvider and added the missing .bg-amber-row styling for Suspended employees.',
+                    ],
+                    'Circle Cropper Modal Fix' => [
+                        'Updated resources/css/filament/kamkaj/theme.css with .fi-modal:has(.fi-fo-file-upload-editor:not([style*="display: none"]):not([x-cloak])) rules to disable ancestor backdrop-filter/transform/will-change traps when the image editor opens, plus responsive sizing and sticky high-contrast Cancel/Reset/Save footer buttons.',
+                        'Updated EmployeeIdPhotosTable uploadPhoto action to open a centered 3xl modal for clean photo upload and cropping workflows.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.44.0',
                 'date' => '2026-12-22',

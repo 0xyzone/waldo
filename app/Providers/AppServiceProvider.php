@@ -162,28 +162,34 @@ class AppServiceProvider extends ServiceProvider
             fn (): HtmlString => new HtmlString('
                 <style>
                     /* Inactive - muted gray */
-                    .bg-gray-row { background-color: rgba(229, 231, 235, 0.4) !important; color: rgb(107, 114, 128) !important; opacity: 0.8; }
-                    .bg-gray-row td { background-color: rgba(229, 231, 235, 0.4) !important; }
-                    .dark .bg-gray-row { background-color: rgba(75, 85, 99, 0.2) !important; color: rgb(156, 163, 175) !important; }
-                    .dark .bg-gray-row td { background-color: rgba(75, 85, 99, 0.2) !important; }
+                    .bg-gray-row { background-color: rgba(226, 232, 240, 0.65) !important; color: rgb(71, 85, 105) !important; }
+                    .bg-gray-row td { background-color: transparent !important; color: rgb(71, 85, 105) !important; }
+                    .dark .bg-gray-row { background-color: rgba(71, 85, 105, 0.25) !important; color: rgb(203, 213, 225) !important; }
+                    .dark .bg-gray-row td { background-color: transparent !important; color: rgb(203, 213, 225) !important; }
 
-                    /* Resigned - light red */
-                    .bg-rose-row { background-color: rgba(254, 226, 226, 0.6) !important; color: rgb(185, 28, 28) !important; }
-                    .bg-rose-row td { background-color: rgba(254, 226, 226, 0.6) !important; }
-                    .dark .bg-rose-row { background-color: rgba(153, 27, 27, 0.2) !important; color: rgb(252, 165, 165) !important; }
-                    .dark .bg-rose-row td { background-color: rgba(153, 27, 27, 0.2) !important; }
+                    /* Suspended - soft amber */
+                    .bg-amber-row { background-color: rgba(254, 243, 199, 0.75) !important; color: rgb(146, 64, 14) !important; }
+                    .bg-amber-row td { background-color: transparent !important; color: rgb(146, 64, 14) !important; }
+                    .dark .bg-amber-row { background-color: rgba(146, 64, 14, 0.24) !important; color: rgb(253, 230, 138) !important; }
+                    .dark .bg-amber-row td { background-color: transparent !important; color: rgb(253, 230, 138) !important; }
 
-                    /* Resigning this month - purple/violet */
-                    .bg-violet-row { background-color: rgba(237, 233, 254, 0.6) !important; color: rgb(109, 40, 217) !important; }
-                    .bg-violet-row td { background-color: rgba(237, 233, 254, 0.6) !important; }
-                    .dark .bg-violet-row { background-color: rgba(109, 40, 217, 0.25) !important; color: rgb(196, 181, 253) !important; }
-                    .dark .bg-violet-row td { background-color: rgba(109, 40, 217, 0.25) !important; }
+                    /* Resigned - soft rose */
+                    .bg-rose-row { background-color: rgba(254, 226, 226, 0.72) !important; color: rgb(153, 27, 27) !important; }
+                    .bg-rose-row td { background-color: transparent !important; color: rgb(153, 27, 27) !important; }
+                    .dark .bg-rose-row { background-color: rgba(153, 27, 27, 0.24) !important; color: rgb(254, 202, 202) !important; }
+                    .dark .bg-rose-row td { background-color: transparent !important; color: rgb(254, 202, 202) !important; }
 
-                    /* Terminated - crimson red */
-                    .bg-red-row { background-color: rgba(254, 202, 202, 0.4) !important; color: rgb(153, 27, 27) !important; font-weight: 600; }
-                    .bg-red-row td { background-color: rgba(254, 202, 202, 0.4) !important; }
-                    .dark .bg-red-row { background-color: rgba(255, 0, 0, 0.6) !important; color: rgb(254, 202, 202) !important; }
-                    .dark .bg-red-row td { background-color: rgba(255, 0, 0, 0.6) !important; }
+                    /* Resigning this month - soft violet */
+                    .bg-violet-row { background-color: rgba(237, 233, 254, 0.78) !important; color: rgb(91, 33, 182) !important; }
+                    .bg-violet-row td { background-color: transparent !important; color: rgb(91, 33, 182) !important; }
+                    .dark .bg-violet-row { background-color: rgba(109, 40, 217, 0.26) !important; color: rgb(221, 214, 254) !important; }
+                    .dark .bg-violet-row td { background-color: transparent !important; color: rgb(221, 214, 254) !important; }
+
+                    /* Terminated - readable crimson tint */
+                    .bg-red-row { background-color: rgba(254, 202, 202, 0.65) !important; color: rgb(127, 29, 29) !important; font-weight: 600; }
+                    .bg-red-row td { background-color: transparent !important; color: rgb(127, 29, 29) !important; }
+                    .dark .bg-red-row { background-color: rgba(153, 27, 27, 0.42) !important; color: rgb(254, 202, 202) !important; }
+                    .dark .bg-red-row td { background-color: transparent !important; color: rgb(254, 202, 202) !important; }
 
                     /* Remove number input spinners / arrows globally */
                     input[type="number"]::-webkit-outer-spin-button,

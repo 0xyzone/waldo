@@ -149,8 +149,8 @@ class EmployeeIdPhotosTable
                     ->modalHeading(fn (EmployeeIdPhoto $record): string => 'ID Photo — '.($record->employee?->name ?? $record->employee_code).' ('.$record->employee_code.')')
                     ->modalDescription('Upload and circle-crop the portrait photo for employee ID card printing.')
                     ->modalSubmitActionLabel('Save ID Photo')
-                    ->modalWidth('2xl')
-                    ->slideOver(),
+                    ->modalWidth('3xl')
+                    ->slideOver(false),
                 Action::make('downloadPhoto')
                     ->label('Download PNG')
                     ->icon(Heroicon::OutlinedArrowDownTray)

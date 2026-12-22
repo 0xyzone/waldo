@@ -85,9 +85,9 @@ class TipsAdjustmentsTable
             ])
             ->defaultSort('id', 'desc')
             ->recordClasses(fn (TipsAdjustment $record) => match (strtolower((string) $record->status)) {
-                'applied' => 'bg-sky-50/70 dark:bg-sky-950/60 border-sky-200 dark:border-sky-900',
-                'completed' => 'bg-emerald-950 border-emerald-200 dark:border-emerald-900',
-                'cancelled' => 'bg-gray-500 border-gray-200 dark:border-gray-700',
+                'applied' => 'bg-sky-50/90 dark:bg-sky-950/60 border-l-4 border-sky-500 dark:border-sky-700',
+                'completed' => 'bg-emerald-50/90 dark:bg-emerald-950/60 border-l-4 border-emerald-500 dark:border-emerald-700',
+                'cancelled' => 'bg-slate-100/90 dark:bg-slate-800/60 border-l-4 border-slate-400 dark:border-slate-600',
                 default => null,
             })
             ->filters([

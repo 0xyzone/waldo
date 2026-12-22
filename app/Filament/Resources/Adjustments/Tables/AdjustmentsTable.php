@@ -86,10 +86,10 @@ class AdjustmentsTable
             ])
             ->defaultSort('id', 'desc')
             ->recordClasses(fn (Adjustment $record) => match (strtolower((string) $record->status)) {
-                'pending' => 'bg-amber-500/20 border-amber-200 dark:border-amber-900',
-                'approved' => 'bg-emerald-950 border-emerald-200 dark:border-emerald-900',
-                'rejected' => 'bg-red-950 border-red-200 dark:border-red-900',
-                'cancelled' => 'bg-gray-500 border-gray-200 dark:border-gray-700',
+                'pending' => 'bg-amber-50/90 dark:bg-amber-950/55 border-l-4 border-amber-500 dark:border-amber-700',
+                'approved' => 'bg-emerald-50/90 dark:bg-emerald-950/60 border-l-4 border-emerald-500 dark:border-emerald-700',
+                'rejected' => 'bg-rose-50/90 dark:bg-rose-950/55 border-l-4 border-rose-500 dark:border-rose-700',
+                'cancelled' => 'bg-slate-100/90 dark:bg-slate-800/60 border-l-4 border-slate-400 dark:border-slate-600',
                 default => null,
             })
             ->filters([

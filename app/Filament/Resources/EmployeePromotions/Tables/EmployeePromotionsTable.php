@@ -92,8 +92,8 @@ class EmployeePromotionsTable
             ])
             ->defaultSort('id', 'desc')
             ->recordClasses(fn (EmployeePromotion $record) => match (true) {
-                $record->acknowledged && $record->hrms_synced => 'bg-emerald-950 border-emerald-200 dark:border-emerald-900',
-                $record->acknowledged => 'bg-amber-950 border-amber-200 dark:border-amber-900',
+                $record->acknowledged && $record->hrms_synced => 'bg-emerald-50/90 dark:bg-emerald-950/60 border-l-4 border-emerald-500 dark:border-emerald-700',
+                $record->acknowledged => 'bg-amber-50/90 dark:bg-amber-950/55 border-l-4 border-amber-500 dark:border-amber-700',
                 default => null,
             })
             ->filters([

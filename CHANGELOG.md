@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.44.1] - 2026-12-22
+
+### Fixed
+- **Light Mode Table Row Contrast (`EmployeePromotionsTable`, `EmployeeTransfersTable`, `AdjustmentsTable`, `LeaversTable`, `TipsAdjustmentsTable`, `AppServiceProvider`)**:
+  - Replaced dark-only row background classes (`bg-emerald-950`, `bg-amber-950`, `bg-red-950`, `bg-gray-500`) that rendered near-black behind dark text in light mode with soft light-mode pastel highlights (`bg-emerald-50/90`, `bg-amber-50/90`, `bg-rose-50/90`, `bg-slate-100/90`, `bg-sky-50/90`) paired with `dark:` equivalents.
+  - Added `.bg-amber-row` styling and balanced light/dark contrast rules in `AppServiceProvider` for employee status highlights.
+- **Full-Screen Circle Cropper Inside Modals & Slide-Overs (`resources/css/filament/kamkaj/theme.css`, `EmployeeIdPhotosTable`)**:
+  - Disabled ancestor `backdrop-filter`, `transform`, `translate`, `will-change`, and `overflow` clipping on `.fi-modal` / `.fi-section` containers whenever Filament's `.fi-fo-file-upload-editor` is open so the cropper viewport and sticky `Cancel` / `Reset` / `Save` controls render unclipped across desktop and mobile screens.
+  - Updated `EmployeeIdPhotosTable::uploadPhoto` to open in a centered `3xl` modal (`->slideOver(false)`).
+
 ## [2.44.0] - 2026-12-22
 
 ### Added
