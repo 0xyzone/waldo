@@ -11,27 +11,48 @@
     $groups = [
         [
             'step' => '01',
-            'title' => 'Identity & Contact',
+            'title' => 'Identity',
             'items' => array_values(array_filter([
                 ['key' => 'first_name', 'label' => 'First Name', 'value' => $record->first_name, 'mono' => false],
                 filled($record->middle_name) ? ['key' => 'middle_name', 'label' => 'Middle Name', 'value' => $record->middle_name, 'mono' => false] : null,
                 ['key' => 'last_name', 'label' => 'Last Name', 'value' => $record->last_name, 'mono' => false],
+                ['key' => 'gender', 'label' => 'Gender', 'value' => $record->gender, 'mono' => false],
+                ['key' => 'marital_status', 'label' => 'Marital Status', 'value' => $record->marital_status, 'mono' => false],
                 ['key' => 'full_name', 'label' => 'Full Name', 'value' => $record->name, 'mono' => false],
-                ['key' => 'phone', 'label' => 'Phone', 'value' => $record->contact_number, 'mono' => true],
             ])),
         ],
         [
             'step' => '02',
+            'title' => 'Date of Birth',
+            'items' => array_values(array_filter([
+                ['key' => 'dob_ad_dot', 'label' => 'DOB AD (YYYY.MM.DD)', 'value' => $dobCarbon?->format('Y.m.d'), 'mono' => true],
+                ['key' => 'dob_ad_dash', 'label' => 'DOB AD (YYYY-MM-DD)', 'value' => $dobCarbon?->format('Y-m-d'), 'mono' => true],
+                ['key' => 'dob_ad_fmt', 'label' => 'DOB AD (d F, Y)', 'value' => $dobCarbon?->format('d F, Y'), 'mono' => false],
+                $dobBsDot ? ['key' => 'dob_bs_dot', 'label' => 'DOB BS (YYYY.MM.DD)', 'value' => $dobBsDot, 'mono' => true] : null,
+                $dobBsDash && $dobBsDash !== $dobBsDot ? ['key' => 'dob_bs_dash', 'label' => 'DOB BS (YYYY-MM-DD)', 'value' => $dobBsDash, 'mono' => true] : null,
+            ])),
+        ],
+        [
+            'step' => '03',
+            'title' => 'Contact Number',
+            'items' => [
+                ['key' => 'phone', 'label' => 'Contact Number', 'value' => $record->contact_number, 'mono' => true],
+            ],
+        ],
+        [
+            'step' => '04',
             'title' => 'Employment',
             'items' => [
                 ['key' => 'designation', 'label' => 'Designation', 'value' => $record->designation?->name, 'mono' => false],
                 ['key' => 'department', 'label' => 'Department', 'value' => $record->department?->name, 'mono' => false],
+                ['key' => 'join_dot', 'label' => 'Join Date (YYYY.MM.DD)', 'value' => $joinCarbon?->format('Y.m.d'), 'mono' => true],
+                ['key' => 'join_fmt', 'label' => 'Join Date (Formatted)', 'value' => $record->join_date_formatted, 'mono' => false],
                 ['key' => 'shift', 'label' => 'Shift', 'value' => $record->shift ?: 'Morning', 'mono' => false],
             ],
         ],
         [
-            'step' => '03',
-            'title' => 'HRMS & Biometrics',
+            'step' => '05',
+            'title' => 'HRMS Credentials',
             'items' => [
                 ['key' => 'hrms_user', 'label' => 'HRMS Username', 'value' => strtolower((string) $record->employee_code), 'mono' => true],
                 ['key' => 'email', 'label' => 'Email', 'value' => filled($record->email) ? strtolower((string) $record->email) : null, 'mono' => false],
@@ -41,20 +62,7 @@
             ],
         ],
         [
-            'step' => '04',
-            'title' => 'Joining & Birth Dates',
-            'items' => array_values(array_filter([
-                ['key' => 'join_dot', 'label' => 'Join (YYYY.MM.DD)', 'value' => $joinCarbon?->format('Y.m.d'), 'mono' => true],
-                ['key' => 'join_fmt', 'label' => 'Join (Formatted)', 'value' => $record->join_date_formatted, 'mono' => false],
-                ['key' => 'dob_ad_dot', 'label' => 'DOB AD (YYYY.MM.DD)', 'value' => $dobCarbon?->format('Y.m.d'), 'mono' => true],
-                ['key' => 'dob_ad_dash', 'label' => 'DOB AD (YYYY-MM-DD)', 'value' => $dobCarbon?->format('Y-m-d'), 'mono' => true],
-                ['key' => 'dob_ad_fmt', 'label' => 'DOB AD (d F, Y)', 'value' => $dobCarbon?->format('d F, Y'), 'mono' => false],
-                $dobBsDot ? ['key' => 'dob_bs_dot', 'label' => 'DOB BS (YYYY.MM.DD)', 'value' => $dobBsDot, 'mono' => true] : null,
-                $dobBsDash && $dobBsDash !== $dobBsDot ? ['key' => 'dob_bs_dash', 'label' => 'DOB BS (YYYY-MM-DD)', 'value' => $dobBsDash, 'mono' => true] : null,
-            ])),
-        ],
-        [
-            'step' => '05',
+            'step' => '06',
             'title' => 'Citizenship & SSID',
             'items' => [
                 ['key' => 'cit_no', 'label' => 'Citizenship No.', 'value' => $record->citizenship_number, 'mono' => true],

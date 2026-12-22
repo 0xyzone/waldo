@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.44.6] - 2026-12-22
+
+### Changed
+- **Quick Copy for HRMS Field Order (`employee-copy-kit.blade.php`)**:
+  - Reordered sections and fields to match the HRMS entry workflow: `01 Identity` (First Name, Middle Name, Last Name, Gender, Marital Status, Full Name) → `02 Date of Birth` → `03 Contact Number` → `04 Employment` (Designation, Department, Join Date, Shift) → `05 HRMS Credentials` → `06 Citizenship & SSID`.
+
 ## [2.44.5] - 2026-12-22
 
 ### Changed

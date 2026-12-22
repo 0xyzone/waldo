@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.44.5';
+    public const CURRENT_VERSION = '2.44.6';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.44.6',
+                'date' => '2026-12-22',
+                'type' => 'Patch',
+                'badge' => 'Improvement',
+                'badge_color' => 'info',
+                'title' => 'Reorder Quick Copy for HRMS Sections & Include Gender / Marital Status',
+                'summary' => 'Reorganized Quick Copy for HRMS into the exact HRMS onboarding flow: Identity (name, gender, marital status), Date of Birth, Contact Number, Employment (designation, department, join date), and HRMS Credentials.',
+                'sections' => [
+                    'HRMS Quick Copy Flow' => [
+                        'Updated resources/views/filament/resources/employees/components/employee-copy-kit.blade.php to follow the 5-step onboarding sequence: (01) Identity (First Name, Middle Name, Last Name, Gender, Marital Status, Full Name), (02) Date of Birth, (03) Contact Number, (04) Employment (Designation, Department, Join Date, Shift), (05) HRMS Credentials, plus (06) Citizenship & SSID.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.44.5',
                 'date' => '2026-12-22',
