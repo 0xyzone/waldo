@@ -134,12 +134,12 @@
             @php
                 $idPhotoUrl = $record->idPhoto?->photo_url;
             @endphp
-            <div class="relative mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+            <div class="relative mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
                 @if ($idPhotoUrl)
                     <div class="relative shrink-0 self-start sm:self-center">
                         <img src="{{ $idPhotoUrl }}"
                             alt="{{ $record->name }}"
-                            class="h-20 w-20 rounded-full object-cover shadow-md ring-2 ring-cyan-500/35 bg-white/80 dark:bg-slate-900/80 sm:h-24 sm:w-24" />
+                            class="h-24 w-24 rounded-full object-cover shadow-lg ring-2 ring-orange-400/35 sm:h-32 sm:w-32" />
                     </div>
                 @endif
                 <div class="min-w-0 flex-1">

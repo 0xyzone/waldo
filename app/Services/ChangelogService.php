@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.44.4';
+    public const CURRENT_VERSION = '2.44.5';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.44.5',
+                'date' => '2026-12-22',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Enlarge Circular ID Photo in Employee Profile Hero',
+                'summary' => 'Increased the circular ID photo dimensions on the standalone Employee Profile page and slide-over header so portraits match the scale of the hero typography.',
+                'sections' => [
+                    'Employee Profile UI' => [
+                        'Enlarged the hero ID portrait in resources/views/livewire/employee-profile-page.blade.php from h-24/sm:h-28 to h-36/sm:h-44/lg:h-52 (208px on desktop) with a transparent background so circular edges blend cleanly.',
+                        'Enlarged the portrait in employee-slideover-view.blade.php from h-20/sm:h-24 to h-24/sm:h-32.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.44.4',
                 'date' => '2026-12-22',

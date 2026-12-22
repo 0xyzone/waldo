@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.44.5] - 2026-12-22
+
+### Changed
+- **Employee Profile Hero Portrait Size (`employee-profile-page.blade.php`, `employee-slideover-view.blade.php`)**:
+  - Enlarged the standalone Employee Profile hero circular portrait (`h-36 w-36 sm:h-44 sm:w-44 lg:h-52 lg:w-52`, `208px` on desktop) and slide-over portrait (`h-24 w-24 sm:h-32 sm:w-32`) with transparent circular framing matching the hero typography scale.
+
 ## [2.44.4] - 2026-12-22
 
 ### Fixed
