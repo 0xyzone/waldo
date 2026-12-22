@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.43.0';
+    public const CURRENT_VERSION = '2.43.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.43.1',
+                'date' => '2026-12-22',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Clean RFC-4180 Unquoted CSV Output for ID Card Prints',
+                'summary' => 'Updated ID Card Print CSV export to emit clean unquoted values (quoting only cells containing commas, quotes, or newlines) instead of PHP fputcsv whitespace quotes.',
+                'sections' => [
+                    'CSV Formatting' => [
+                        'Replaced fputcsv() whitespace quoting in IdCardPrintProcessingService::exportCsv() with minimal RFC-4180 CSV encoding so names, departments, designations, dates (01 Jan 2027), and photo paths export cleanly without extraneous double quotes.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.43.0',
                 'date' => '2026-12-22',

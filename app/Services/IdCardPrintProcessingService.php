@@ -333,13 +333,13 @@ class IdCardPrintProcessingService
                 return;
             }
 
-            fputcsv($handle, ['code', 'name', 'depart', 'designation', 'issued', 'expiry', 'img'], ',', '"', '');
+            fwrite($handle, $this->formatCsvRow(['code', 'name', 'depart', 'designation', 'issued', 'expiry', 'img']));
 
             foreach ($items as $item) {
                 $issued = $item->getEffectiveIssuedDate($report);
                 $expiry = $item->getEffectiveExpiryDate($report);
 
-                fputcsv($handle, [
+                fwrite($handle, $this->formatCsvRow([
                     strtolower(trim((string) $item->employee_code)),
                     trim((string) $item->employee_name),
                     trim((string) ($item->department ?? '')),
@@ -347,13 +347,31 @@ class IdCardPrintProcessingService
                     $issued?->format('d M Y') ?? '',
                     $expiry?->format('d M Y') ?? '',
                     IdCardPrintReport::buildImagePathForEmployeeCode($item->employee_code, $imagePath, $imageExt),
-                ], ',', '"', '');
+                ]));
             }
 
             fclose($handle);
         }, $fileName, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    /**
+     * Format a CSV row using minimal RFC-4180 quoting (quotes only when a cell contains commas, quotes, or newlines).
+     *
+     * @param  list<string>  $cells
+     */
+    private function formatCsvRow(array $cells): string
+    {
+        $encoded = array_map(static function (string $value): string {
+            if (strpbrk($value, ",\"\r\n") !== false) {
+                return '"'.str_replace('"', '""', $value).'"';
+            }
+
+            return $value;
+        }, $cells);
+
+        return implode(',', $encoded)."\r\n";
     }
 
     /**

@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.43.1] - 2026-12-22
+
+### Fixed
+- **Clean Unquoted ID Card CSV Output (`IdCardPrintProcessingService`)**:
+  - Replaced `fputcsv()` whitespace quoting in `IdCardPrintProcessingService::exportCsv()` with RFC-4180 minimal quoting (`formatCsvRow()`), omitting double quotes around dates (`01 Jan 2027`, `31 Dec 2027`), names, designations, and Windows photo paths unless a value contains commas, quotes, or newlines.
+
 ## [2.43.0] - 2026-12-22
 
 ### Added
