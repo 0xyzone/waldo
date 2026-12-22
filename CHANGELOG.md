@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.45.1] - 2026-12-22
+
+### Fixed
+- **Upload-Completion Save Lock for ID Card Photos (`EmployeeIdPhotoForm`, `id-photo-upload-guard.blade.php`, `AppServiceProvider`, `employee-profile.blade.php`)**:
+  - Disabled `Save ID Photo` in `Employee ID Photos` whenever no completed photo is present (including empty or cleared states) and whenever FilePond or the circle cropper editor is actively processing an upload, unlocking cleanly once upload finishes (`PROCESSING_COMPLETE`) with server-side `required` validation fallback.
+  - Applied the active upload/crop Save lock to `Edit Employee` (`Save changes`) whenever `ID Card Photo (Circle PNG)` is actively cropping or uploading, without requiring a photo when editing unrelated employee fields.
+
 ## [2.45.0] - 2026-12-22
 
 ### Added

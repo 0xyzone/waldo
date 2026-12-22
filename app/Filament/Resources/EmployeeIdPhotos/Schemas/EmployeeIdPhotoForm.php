@@ -46,7 +46,7 @@ class EmployeeIdPhotoForm
                 Section::make('Circle ID Card Photo (PNG)')
                     ->description('Upload and circle-crop the portrait photo. Automatically normalized and saved as a transparent circular PNG named after the employee code.')
                     ->schema([
-                        self::makePhotoUploadField()
+                        self::makePhotoUploadField(required: true)
                             ->columnSpanFull(),
                         Grid::make(['default' => 1, 'sm' => 2])
                             ->schema([
@@ -67,7 +67,7 @@ class EmployeeIdPhotoForm
             ]);
     }
 
-    public static function makePhotoUploadField(): FileUpload
+    public static function makePhotoUploadField(bool $required = false): FileUpload
     {
         return FileUpload::make('photo_path')
             ->label('Circular ID Photo (PNG)')
@@ -84,6 +84,14 @@ class EmployeeIdPhotoForm
             ->automaticallyOpenImageEditorForAspectRatio()
             ->imageEditorAspectRatioOptions(['1:1'])
             ->imagePreviewHeight('220')
+            ->required($required)
+            ->validationMessages([
+                'required' => 'Please upload a portrait photo and wait for the upload to complete before saving.',
+            ])
+            ->extraAttributes([
+                'data-id-photo-upload' => 'true',
+                'data-id-photo-required' => $required ? 'true' : 'false',
+            ])
             ->openable()
             ->downloadable()
             ->deletable();

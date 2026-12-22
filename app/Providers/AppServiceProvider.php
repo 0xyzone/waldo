@@ -150,6 +150,12 @@ class AppServiceProvider extends ServiceProvider
             fn () => view('components.deploy-maintenance-wall'),
         );
 
+        // Enforce Save button upload-completion lock on ID Card Photo modals
+        FilamentView::registerRenderHook(
+            'panels::body.end',
+            fn () => view('components.id-photo-upload-guard'),
+        );
+
         // Inject dynamic super_admin-managed panel notices at the top of every panel page
         FilamentView::registerRenderHook(
             'panels::content.start',

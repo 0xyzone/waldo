@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.45.0';
+    public const CURRENT_VERSION = '2.45.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.45.1',
+                'date' => '2026-12-22',
+                'type' => 'Patch',
+                'badge' => 'UX Guard',
+                'badge_color' => 'info',
+                'title' => 'Lock Save Button Until ID Photo Upload Completes',
+                'summary' => 'Disabled the Save ID Photo button until a photo upload completes (blocking empty or in-progress saves) and prevented saving Edit Employee while an ID photo upload or circle crop is in progress.',
+                'sections' => [
+                    'ID Photo Upload Guard' => [
+                        'Made EmployeeIdPhotoForm::configure() enforce a required uploaded photo via makePhotoUploadField(required: true) while keeping Edit Employee slide-over photo uploads optional (required: false).',
+                        'Added components/id-photo-upload-guard.blade.php rendered in both the Filament panel (AppServiceProvider) and EmployeeProfilePage layout, locking modal submit buttons with visual disabled state while FilePond/Cropper is active or when a required ID photo is missing/cleared.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.45.0',
                 'date' => '2026-12-22',

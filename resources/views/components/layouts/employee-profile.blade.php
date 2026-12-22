@@ -24,5 +24,6 @@
     @livewire('notifications')
     @filamentScripts
     @livewireScripts
+    @include('components.id-photo-upload-guard')
 </body>
 </html>
