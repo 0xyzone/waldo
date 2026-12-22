@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.44.6';
+    public const CURRENT_VERSION = '2.45.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.45.0',
+                'date' => '2026-12-22',
+                'type' => 'Minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'title' => 'Rich Employee Profile OpenGraph Previews & Public Preview Card',
+                'summary' => 'Added dynamic OpenGraph/Twitter share metadata (title, department & designation description, and employee portrait photo with Waldo logo fallback) plus a minimal branded preview card with Sign In redirect for unauthenticated profile links.',
+                'sections' => [
+                    'OpenGraph & Social Link Previews' => [
+                        'Added Employee::profileShareMeta() and shared profile-meta-tags.blade.php partial generating "View Profile of {Name} — Waldo Kamkaj", "{Name} • {Department} • {Designation}", and the employee uploaded circular PNG photo (falling back to pwa-icons/icon-512x512.png when not uploaded).',
+                        'Added ShowEmployeeProfilePreview middleware on /employees/{employee}/profile so unauthenticated visitors and WhatsApp/Discord/Telegram link crawlers receive HTTP 200 with OpenGraph tags and a minimal preview card with Sign in to View Full Profile (setting intended redirect URL) without exposing sensitive fields or Livewire state.',
+                        'Added Auth::check() guard inside EmployeeProfilePage::mount() and included shared profile meta tags in components/layouts/employee-profile.blade.php.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.44.6',
                 'date' => '2026-12-22',

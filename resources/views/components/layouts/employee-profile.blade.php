@@ -3,7 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $title ?? 'Employee Profile — Waldo Kamkaj' }}</title>
+    @include('employees.partials.profile-meta-tags', [
+        'meta' => $meta ?? null,
+        'fallbackTitle' => $title ?? 'Employee Profile — Waldo Kamkaj',
+    ])
     <x-favicon />
     <x-brand-theme-head />
 

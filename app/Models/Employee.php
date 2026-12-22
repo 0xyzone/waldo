@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class Employee extends Model
@@ -577,5 +578,56 @@ class Employee extends Model
                 $errorField => $error,
             ]);
         }
+    }
+
+    /**
+     * Build OpenGraph share metadata and public preview summary for the employee profile route.
+     *
+     * @return array{
+     *     title: string,
+     *     description: string,
+     *     image: string,
+     *     imageAlt: string,
+     *     isCustomPhoto: bool,
+     *     url: string,
+     *     name: string,
+     *     department: string,
+     *     designation: string,
+     * }
+     */
+    public function profileShareMeta(): array
+    {
+        $this->loadMissing(['department:id,name', 'designation:id,name', 'idPhoto']);
+
+        $name = trim((string) ($this->name ?? $this->employee_code));
+        $department = trim((string) ($this->department?->name ?? ''));
+        $designation = trim((string) ($this->designation?->name ?? ''));
+
+        $title = "View Profile of {$name} — Waldo Kamkaj";
+
+        $descParts = array_values(array_filter([
+            $name,
+            $department !== '' ? $department : 'Unassigned Department',
+            $designation !== '' ? $designation : null,
+        ]));
+        $description = implode(' • ', $descParts);
+
+        $photoPath = ltrim((string) ($this->idPhoto?->photo_path ?? ''), '/');
+        $hasCustomPhoto = $photoPath !== '' && Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->exists($photoPath);
+        $image = $hasCustomPhoto
+            ? ($this->idPhoto?->photo_url ?? asset('pwa-icons/icon-512x512.png'))
+            : asset('pwa-icons/icon-512x512.png');
+
+        return [
+            'title' => $title,
+            'description' => $description,
+            'image' => $image,
+            'imageAlt' => $hasCustomPhoto ? "{$name} — Profile Photo" : 'Waldo Kamkaj Logo',
+            'isCustomPhoto' => $hasCustomPhoto,
+            'url' => route('employees.profile', ['employee' => $this->employee_code]),
+            'name' => $name,
+            'department' => $department !== '' ? $department : 'Unassigned Department',
+            'designation' => $designation,
+        ];
     }
 }

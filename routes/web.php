@@ -19,6 +19,7 @@ use App\Http\Controllers\SalaryIncrementRequestPrintController;
 use App\Http\Controllers\ServerMigrationBypassController;
 use App\Http\Controllers\TipsEomGomReportPrintController;
 use App\Http\Controllers\TipsReportPrintController;
+use App\Http\Middleware\ShowEmployeeProfilePreview;
 use App\Livewire\EmployeeProfilePage;
 use App\Models\PanelNotice;
 use App\Models\User;
@@ -55,7 +56,7 @@ Route::get('/employee-ssids/export', [EmployeeSsidController::class, 'exportExce
 // Standalone Employee Profile Page (outside Filament panel)
 Route::get('/employees/{employee}/profile', EmployeeProfilePage::class)
     ->name('employees.profile')
-    ->middleware('auth');
+    ->middleware(ShowEmployeeProfilePreview::class);
 
 Route::prefix('/letters')->middleware('auth')->group(function () {
     Route::middleware('role_or_permission:super_admin|HR|HR Assist|HR Admin|AccessLettersAndTemplates|access_letters_and_templates|ManageContract:Employee|Create:EmployeeContract|Update:EmployeeContract')->group(function () {

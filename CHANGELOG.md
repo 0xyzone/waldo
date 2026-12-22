@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.45.0] - 2026-12-22
+
+### Added
+- **Dynamic OpenGraph Link Previews & Logged-Out Profile Preview Card (`ShowEmployeeProfilePreview`, `Employee::profileShareMeta()`, `employees/profile-preview.blade.php`, `profile-meta-tags.blade.php`)**:
+  - Replaced the hard `auth` redirect on `/employees/{employee}/profile` with `ShowEmployeeProfilePreview` middleware so social/messaging link crawlers (WhatsApp, Discord, Telegram, Slack) and logged-out visitors receive `HTTP 200` with dynamic OpenGraph/Twitter meta tags and a minimal branded preview card containing only the employee name, department, designation, portrait photo (or `pwa-icons/icon-512x512.png` fallback), and a `Sign in to View Full Profile` CTA (saving `url.intended`).
+  - Formatted preview metadata as `"View Profile of {Name} — Waldo Kamkaj"` with `"{Name} • {Department} • {Designation}"` description.
+  - Enforced `abort_unless(Auth::check(), 401)` directly in `EmployeeProfilePage::mount()` and shared `profile-meta-tags.blade.php` inside `components/layouts/employee-profile.blade.php`.
+
 ## [2.44.6] - 2026-12-22
 
 ### Changed

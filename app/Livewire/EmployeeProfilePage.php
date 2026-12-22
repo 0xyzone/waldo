@@ -14,6 +14,7 @@ use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 class EmployeeProfilePage extends Component implements HasActions, HasSchemas
@@ -25,6 +26,7 @@ class EmployeeProfilePage extends Component implements HasActions, HasSchemas
 
     public function mount(Employee $employee): void
     {
+        abort_unless(Auth::check(), 401);
         abort_unless(EmployeeResource::canView($employee), 403);
 
         $this->employee = $employee;
@@ -128,9 +130,12 @@ class EmployeeProfilePage extends Component implements HasActions, HasSchemas
 
     public function render(): View
     {
+        $meta = $this->employee->profileShareMeta();
+
         return view('livewire.employee-profile-page')
             ->layout('components.layouts.employee-profile', [
-                'title' => "{$this->employee->name} ({$this->employee->employee_code}) — Waldo Kamkaj",
+                'title' => $meta['title'],
+                'meta' => $meta,
             ]);
     }
 }
