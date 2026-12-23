@@ -17,7 +17,6 @@
     <div
         wire:ignore
         x-data="idCardTemplateStudio(@js($bootstrap))"
-        x-init="init()"
         @keydown.window="handleKeydown($event)"
         class="space-y-4 select-none"
     >
@@ -1134,8 +1133,15 @@
                 inlineFontFamily: '',
                 inlineFontWeight: '',
                 inlineFontSize: '',
+                _initialized: false,
+                seenUploadIds: new Set(),
 
                 init() {
+                    if (this._initialized) {
+                        return;
+                    }
+                    this._initialized = true;
+
                     if (!this.template.background_gradient || !Array.isArray(this.template.background_gradient.stops)) {
                         this.template.background_gradient = {
                             type: 'linear',
@@ -1160,6 +1166,15 @@
                     });
 
                     this.$wire.on('id-card-bg-uploaded', (event) => {
+                        if (event?.uploadId && this.seenUploadIds.has(event.uploadId)) {
+                            return;
+                        }
+                        if (event?.uploadId) {
+                            this.seenUploadIds.add(event.uploadId);
+                        }
+                        const bgInput = document.getElementById('id-card-bg-upload-input');
+                        if (bgInput) bgInput.value = '';
+
                         this.pushHistory();
                         this.template.background_type = 'image';
                         this.template.background_image_path = event.path;
@@ -1169,6 +1184,15 @@
                     });
 
                     this.$wire.on('id-card-overlay-uploaded', (event) => {
+                        if (event?.uploadId && this.seenUploadIds.has(event.uploadId)) {
+                            return;
+                        }
+                        if (event?.uploadId) {
+                            this.seenUploadIds.add(event.uploadId);
+                        }
+                        const ovInput = document.getElementById('id-card-overlay-upload-input');
+                        if (ovInput) ovInput.value = '';
+
                         this.pushHistory();
                         const maxDim = Math.round(Math.min(this.template.trim_width_px, this.template.trim_height_px) * 0.28);
                         const ratio = (event.naturalWidth || 1) / (event.naturalHeight || 1);
@@ -2124,11 +2148,19 @@
                 },
 
                 triggerBackgroundUpload() {
-                    document.getElementById('id-card-bg-upload-input')?.click();
+                    const el = document.getElementById('id-card-bg-upload-input');
+                    if (el) {
+                        el.value = '';
+                        el.click();
+                    }
                 },
 
                 triggerOverlayUpload() {
-                    document.getElementById('id-card-overlay-upload-input')?.click();
+                    const el = document.getElementById('id-card-overlay-upload-input');
+                    if (el) {
+                        el.value = '';
+                        el.click();
+                    }
                 },
 
                 clearBackgroundImage() {

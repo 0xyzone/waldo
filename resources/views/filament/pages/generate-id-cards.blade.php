@@ -268,7 +268,6 @@
         <div
             wire:ignore
             x-data="idCardBatchGenerator(@js($this->generatorBootstrap))"
-            x-init="init()"
             class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-slate-900 space-y-4"
         >
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/10">
@@ -397,8 +396,14 @@
                 progressPercent: 0,
                 progressText: '',
                 lastCompletedMsg: '',
+                _initialized: false,
 
                 init() {
+                    if (this._initialized) {
+                        return;
+                    }
+                    this._initialized = true;
+
                     this.$wire.on('id-card-generator-updated', (event) => {
                         const data = event.payload || event;
                         this.template = data.template || null;

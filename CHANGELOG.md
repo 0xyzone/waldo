@@ -4,6 +4,11 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.46.5] - 2026-12-23
+
+### Fixed
+- **Duplicate Image Overlay Upload in ID Card Studio (`InteractsWithIdCardStudio`, `template-studio.blade.php`, `generate-id-cards.blade.php`, `verify-id-card.blade.php`)**: Removed redundant `x-init="init()"` directives that caused Alpine v3's `init()` lifecycle hook to run twice and register duplicate `$wire.on()` listeners, and added unique `uploadId` event deduplication plus file input clearing.
+
 ## [2.46.4] - 2026-12-23
 
 ### Added & Improved

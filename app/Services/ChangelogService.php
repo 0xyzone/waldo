@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.46.4';
+    public const CURRENT_VERSION = '2.46.5';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.46.5',
+                'date' => '2026-12-23',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'info',
+                'title' => 'Fix Duplicate Image Upload Events in ID Card Studio',
+                'summary' => 'Removed redundant x-init="init()" bindings alongside Alpine auto-init hooks and added upload nonce deduplication so uploading an overlay or background image only runs once.',
+                'sections' => [
+                    'Livewire & Alpine Listener Deduplication' => [
+                        'Removed duplicate x-init="init()" attributes in template-studio.blade.php, generate-id-cards.blade.php, and verify-id-card.blade.php so Alpine v3 init() executes once per mount instead of binding $wire.on() listeners twice.',
+                        'Added unique uploadId dispatch tokens in InteractsWithIdCardStudio and _initialized / seenUploadIds guards plus file input resets on upload trigger.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.46.4',
                 'date' => '2026-12-23',

@@ -219,7 +219,7 @@ trait InteractsWithIdCardStudio
             return;
         }
 
-        $this->dispatch('id-card-bg-uploaded', path: $path, url: asset('storage/'.$path));
+        $this->dispatch('id-card-bg-uploaded', uploadId: (string) Str::uuid(), path: $path, url: asset('storage/'.$path));
     }
 
     public function updatedOverlayUpload(): void
@@ -253,6 +253,7 @@ trait InteractsWithIdCardStudio
 
         $this->dispatch(
             'id-card-overlay-uploaded',
+            uploadId: (string) Str::uuid(),
             path: $path,
             url: asset('storage/'.$path),
             naturalWidth: $naturalW,

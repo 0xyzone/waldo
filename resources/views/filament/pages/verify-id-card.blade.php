@@ -39,7 +39,6 @@
                 <div
                     wire:ignore
                     x-data="securityQrScanner(@js(['canScan' => $canScan]))"
-                    x-init="init()"
                     @start-id-card-camera.window="resumeCameraFromVerdict()"
                     class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-slate-900 space-y-3"
                 >
@@ -353,8 +352,11 @@
                 cameraError: '',
                 lastScannedText: '',
                 lastScannedAt: 0,
+                _initialized: false,
 
                 async init() {
+                    if (this._initialized) return;
+                    this._initialized = true;
                     if (!this.canScan) return;
                     try {
                         if (window.WaldoQrScanner) {
