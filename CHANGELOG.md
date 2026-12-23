@@ -4,6 +4,11 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.46.2] - 2026-12-23
+
+### Fixed
+- **ID Card Studio Live Employee Preview (`template-studio.blade.php`)**: Auto-loads the searched employee preview on exact code match or single search result, prevents native `<select>` option snapping from suppressing `@change` events when browsing multiple search matches, and adds a live `Showing: {Code}` status pill.
+
 ## [2.46.1] - 2026-12-23
 
 ### Fixed

@@ -94,23 +94,31 @@
                         <input
                             type="text"
                             x-model="employeeSearch"
-                            @input.debounce.250ms="searchEmployees()"
+                            @input.debounce.220ms="searchEmployees()"
+                            @keydown.enter.prevent="searchEmployees()"
                             placeholder="Search code or name..."
                             class="w-44 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-hidden dark:border-white/15 dark:bg-slate-800 dark:text-white"
                         >
                     </div>
 
                     <select
+                        x-ref="sampleSelect"
                         x-model="selectedEmployeeCode"
-                        @change="changeSampleEmployee(selectedEmployeeCode)"
+                        @change="if (selectedEmployeeCode) changeSampleEmployee(selectedEmployeeCode)"
                         class="max-w-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white"
                     >
+                        <option value="" disabled x-text="sampleEmployees.length === 0 ? 'No matching employees' : `-- Pick from ${sampleEmployees.length} match(es) --`"></option>
                         <template x-for="emp in sampleEmployees" :key="emp.employee_code">
                             <option :value="emp.employee_code"
+                                :selected="emp.employee_code === selectedEmployeeCode"
                                 x-text="`${emp.employee_code} — ${emp.name} (${emp.department})${emp.has_photo ? '' : ' [No Photo]'}`">
                             </option>
                         </template>
                     </select>
+
+                    <span class="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        x-text="loadingSample ? 'Loading preview...' : `Showing: ${samplePayload.employee_code || 'Sample'}`">
+                    </span>
 
                     <div class="flex items-center gap-1.5">
                         <span class="text-[11px] text-slate-500 dark:text-slate-400">Issued:</span>
@@ -860,6 +868,7 @@
                 history: [],
                 historyIndex: -1,
                 renderQueued: false,
+                loadingSample: false,
                 saving: false,
                 exportingSample: false,
 
@@ -934,7 +943,7 @@
                 recomputeFitScale() {
                     const container = this.$refs.stageContainer;
                     const maxW = container ? Math.max(260, container.clientWidth - 48) : 500;
-                    const maxH = 620;
+                    const maxH = 540;
                     const scaleW = maxW / Math.max(100, this.template.canvas_width_px);
                     const scaleH = maxH / Math.max(100, this.template.canvas_height_px);
                     this.zoomScale = Math.max(0.18, Math.min(1.0, scaleW, scaleH));
@@ -1567,24 +1576,81 @@
                 },
 
                 async searchEmployees() {
-                    const res = await this.$wire.searchEmployeesForPreview(this.employeeSearch || '');
-                    if (Array.isArray(res)) {
-                        this.sampleEmployees = res;
+                    const query = (this.employeeSearch || '').trim();
+                    const res = await this.$wire.searchEmployeesForPreview(query);
+                    if (!Array.isArray(res)) {
+                        return;
                     }
+
+                    let list = res;
+                    const activeCode = String(this.samplePayload?.employee_code || '').toUpperCase();
+
+                    if (query === '' && activeCode && !list.some((e) => e.employee_code.toUpperCase() === activeCode)) {
+                        list = [
+                            {
+                                employee_code: activeCode,
+                                name: this.samplePayload.employee_name || activeCode,
+                                department: this.samplePayload.variables?.department || 'Employee',
+                                has_photo: Boolean(this.samplePayload.has_photo),
+                            },
+                            ...list,
+                        ];
+                    }
+
+                    this.sampleEmployees = list;
+
+                    if (list.length === 0) {
+                        this.selectedEmployeeCode = '';
+                        this.$nextTick(() => {
+                            if (this.$refs.sampleSelect) this.$refs.sampleSelect.value = '';
+                        });
+                        return;
+                    }
+
+                    const exact = query !== ''
+                        ? list.find((e) => String(e.employee_code).toUpperCase() === query.toUpperCase())
+                        : null;
+                    const autoTarget = exact || (query !== '' && list.length === 1 ? list[0] : null);
+
+                    if (autoTarget) {
+                        this.selectedEmployeeCode = autoTarget.employee_code;
+                        this.$nextTick(() => {
+                            if (this.$refs.sampleSelect) this.$refs.sampleSelect.value = autoTarget.employee_code;
+                        });
+                        await this.changeSampleEmployee(autoTarget.employee_code);
+                        return;
+                    }
+
+                    const stillPresent = list.some((e) => e.employee_code === this.selectedEmployeeCode);
+                    const nextVal = stillPresent ? this.selectedEmployeeCode : '';
+                    this.selectedEmployeeCode = nextVal;
+                    this.$nextTick(() => {
+                        if (this.$refs.sampleSelect) this.$refs.sampleSelect.value = nextVal;
+                    });
                 },
 
                 async changeSampleEmployee(code) {
                     if (!code) return;
-                    const payload = await this.$wire.fetchSamplePayload(code, this.sampleIssuedDate, this.sampleExpiryDate);
-                    if (payload) {
-                        this.samplePayload = payload;
-                        this.requestRender();
+                    this.loadingSample = true;
+                    try {
+                        const payload = await this.$wire.fetchSamplePayload(code, this.sampleIssuedDate, this.sampleExpiryDate);
+                        if (payload) {
+                            this.samplePayload = payload;
+                            this.selectedEmployeeCode = payload.employee_code || code;
+                            this.$nextTick(() => {
+                                if (this.$refs.sampleSelect) this.$refs.sampleSelect.value = this.selectedEmployeeCode;
+                            });
+                            this.requestRender();
+                        }
+                    } finally {
+                        this.loadingSample = false;
                     }
                 },
 
                 async refreshSampleDates() {
-                    if (!this.selectedEmployeeCode) return;
-                    await this.changeSampleEmployee(this.selectedEmployeeCode);
+                    const targetCode = this.selectedEmployeeCode || this.samplePayload?.employee_code;
+                    if (!targetCode) return;
+                    await this.changeSampleEmployee(targetCode);
                 },
 
                 requestRender() {

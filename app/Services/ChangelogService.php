@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.46.1';
+    public const CURRENT_VERSION = '2.46.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.46.2',
+                'date' => '2026-12-23',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'info',
+                'title' => 'Fix Employee Preview Auto-Selection & Sync in ID Card Studio',
+                'summary' => 'Fixed an issue in the ID Card Template Studio where filtering for a single employee (e.g. CWD661) updated the visible dropdown option without updating the canvas preview, and ensured multi-match selections always trigger preview re-rendering.',
+                'sections' => [
+                    'Template Studio Live Preview' => [
+                        'Updated template-studio.blade.php to auto-load exact code matches or single search hits onto the live canvas immediately, add a neutral placeholder option when multiple results do not include the active employee so any click triggers @change, and display a live Showing: {CODE} status indicator.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.46.1',
                 'date' => '2026-12-23',
