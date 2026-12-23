@@ -924,6 +924,280 @@ function triggerBlobDownload(blob, filename) {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+function normalizeCodeToken(token) {
+    return String(token || '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '');
+}
+
+function extractEmployeeCodeFromFilename(filename, knownCodesMap) {
+    const cleanName = String(filename || '').replace(/\\/g, '/').split('/').pop() || '';
+    const dotIdx = cleanName.lastIndexOf('.');
+    const stem = (dotIdx > 0 ? cleanName.slice(0, dotIdx) : cleanName).trim();
+    if (!stem) return null;
+
+    const upperStem = stem.toUpperCase();
+    if (knownCodesMap[upperStem]) {
+        return knownCodesMap[upperStem];
+    }
+
+    const normStem = normalizeCodeToken(upperStem);
+    if (normStem && knownCodesMap[normStem]) {
+        return knownCodesMap[normStem];
+    }
+
+    const tokens = upperStem.split(/[\s_\-\(\)\[\]\.,]+/).filter(Boolean);
+    if (tokens.length > 0) {
+        const firstNorm = normalizeCodeToken(tokens[0]);
+        if (firstNorm && knownCodesMap[firstNorm]) {
+            return knownCodesMap[firstNorm];
+        }
+        if (tokens.length >= 2) {
+            const joinedNorm = normalizeCodeToken(tokens[0] + tokens[1]);
+            if (joinedNorm && knownCodesMap[joinedNorm]) {
+                return knownCodesMap[joinedNorm];
+            }
+        }
+    }
+
+    const prefixMatch = upperStem.match(/^([A-Z]{2,10}[-_ ]?\d{1,6})(?:[^A-Z0-9]|$)/);
+    if (prefixMatch && prefixMatch[1]) {
+        const candidate = normalizeCodeToken(prefixMatch[1]);
+        if (candidate && knownCodesMap[candidate]) {
+            return knownCodesMap[candidate];
+        }
+    }
+
+    return null;
+}
+
+const IMAGE_MIME_BY_EXT = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    webp: 'image/webp',
+};
+
+function getFileExtension(name) {
+    const clean = String(name || '').split('?')[0];
+    const idx = clean.lastIndexOf('.');
+    return idx >= 0 ? clean.slice(idx + 1).toLowerCase() : '';
+}
+
+async function traverseDataTransferItems(items) {
+    const collected = [];
+
+    async function readEntry(entry, pathPrefix = '') {
+        if (!entry) return;
+        if (entry.isFile) {
+            const file = await new Promise((resolve) => entry.file(resolve, () => resolve(null)));
+            if (file) {
+                collected.push({ file, relativePath: pathPrefix ? `${pathPrefix}/${file.name}` : file.name });
+            }
+            return;
+        }
+        if (entry.isDirectory) {
+            const reader = entry.createReader();
+            let batch = [];
+            do {
+                batch = await new Promise((resolve) => reader.readEntries(resolve, () => resolve([])));
+                for (const child of batch) {
+                    await readEntry(child, pathPrefix ? `${pathPrefix}/${entry.name}` : entry.name);
+                }
+            } while (batch.length > 0);
+        }
+    }
+
+    const entries = [];
+    for (const item of Array.from(items || [])) {
+        if (typeof item.webkitGetAsEntry === 'function') {
+            const entry = item.webkitGetAsEntry();
+            if (entry) entries.push(entry);
+        }
+    }
+
+    if (entries.length === 0) {
+        return null;
+    }
+
+    for (const entry of entries) {
+        await readEntry(entry, '');
+    }
+
+    return collected;
+}
+
+async function extractBatchImageEntries(rawInputs) {
+    const entries = [];
+    let ignoredCount = 0;
+    let zipCount = 0;
+
+    for (const item of rawInputs) {
+        const file = item.file || item;
+        const relPath = item.relativePath || file.webkitRelativePath || file.name;
+        const baseName = String(file.name || '').split('/').pop() || '';
+
+        if (!baseName || baseName.startsWith('.') || String(relPath).includes('__MACOSX/')) {
+            continue;
+        }
+
+        const ext = getFileExtension(baseName);
+        if (ext === 'zip') {
+            zipCount++;
+            try {
+                const zip = await JSZip.loadAsync(file);
+                const zipEntries = Object.values(zip.files);
+                for (const ze of zipEntries) {
+                    if (ze.dir) continue;
+                    const entryPath = ze.name || '';
+                    const entryBase = entryPath.split('/').pop() || '';
+                    if (!entryBase || entryBase.startsWith('.') || entryPath.includes('__MACOSX/')) {
+                        continue;
+                    }
+                    const entryExt = getFileExtension(entryBase);
+                    if (!IMAGE_MIME_BY_EXT[entryExt]) {
+                        ignoredCount++;
+                        continue;
+                    }
+                    const blob = await ze.async('blob');
+                    const typedFile = new File([blob], entryBase, { type: IMAGE_MIME_BY_EXT[entryExt] });
+                    entries.push({
+                        file: typedFile,
+                        filename: entryBase,
+                        relativePath: entryPath,
+                        fromZip: file.name,
+                        sizeBytes: typedFile.size,
+                    });
+                }
+            } catch {
+                ignoredCount++;
+            }
+            continue;
+        }
+
+        if (!IMAGE_MIME_BY_EXT[ext]) {
+            ignoredCount++;
+            continue;
+        }
+
+        entries.push({
+            file,
+            filename: baseName,
+            relativePath: relPath,
+            fromZip: null,
+            sizeBytes: file.size,
+        });
+    }
+
+    return { entries, ignoredCount, zipCount };
+}
+
+async function inspectAndPrepareBatchPhoto(file) {
+    let bitmap = null;
+    let objectUrl = null;
+    let width = 0;
+    let height = 0;
+
+    try {
+        if (typeof createImageBitmap === 'function') {
+            try {
+                bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+                width = bitmap.width;
+                height = bitmap.height;
+            } catch {
+                bitmap = null;
+            }
+        }
+
+        if (!bitmap) {
+            objectUrl = URL.createObjectURL(file);
+            bitmap = await new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = objectUrl;
+            });
+            width = bitmap.naturalWidth || bitmap.width;
+            height = bitmap.naturalHeight || bitmap.height;
+        }
+
+        if (!width || !height) {
+            throw new Error('Zero-dimension image');
+        }
+
+        // Sample corners on 64x64 canvas to check if already circular transparent
+        const probeSize = 64;
+        const probeCanvas = document.createElement('canvas');
+        probeCanvas.width = probeSize;
+        probeCanvas.height = probeSize;
+        const pCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+        const cropSize = Math.min(width, height);
+        const sx = Math.floor((width - cropSize) / 2);
+        const sy = Math.floor((height - cropSize) / 2);
+        pCtx.clearRect(0, 0, probeSize, probeSize);
+        pCtx.drawImage(bitmap, sx, sy, cropSize, cropSize, 0, 0, probeSize, probeSize);
+
+        const cornerAlpha = (x, y) => pCtx.getImageData(x, y, 1, 1).data[3];
+        const cornersTransparent =
+            cornerAlpha(0, 0) <= 15 &&
+            cornerAlpha(probeSize - 1, 0) <= 15 &&
+            cornerAlpha(0, probeSize - 1) <= 15 &&
+            cornerAlpha(probeSize - 1, probeSize - 1) <= 15;
+        const isAlreadyCircular = Math.abs(width - height) <= 2 && cornersTransparent;
+
+        // Render 112x112 circular preview thumbnail matching server center-square circle crop
+        const thumbSize = 112;
+        const thumbCanvas = document.createElement('canvas');
+        thumbCanvas.width = thumbSize;
+        thumbCanvas.height = thumbSize;
+        const tCtx = thumbCanvas.getContext('2d');
+        tCtx.save();
+        tCtx.beginPath();
+        tCtx.arc(thumbSize / 2, thumbSize / 2, thumbSize / 2, 0, Math.PI * 2);
+        tCtx.closePath();
+        tCtx.clip();
+        tCtx.drawImage(bitmap, sx, sy, cropSize, cropSize, 0, 0, thumbSize, thumbSize);
+        tCtx.restore();
+        const previewDataUrl = thumbCanvas.toDataURL('image/png');
+
+        // Keep original bytes if compact (<= 1.4MB and <= 2048px); otherwise resize cleanly so chunked POSTs stay fast & safe
+        let uploadBlob = file;
+        if (file.size > 1400000 || Math.max(width, height) > 2048) {
+            const targetEdge = Math.min(cropSize, 1024);
+            const scale = targetEdge / cropSize;
+            const outW = Math.max(targetEdge, Math.round(width * scale));
+            const outH = Math.max(targetEdge, Math.round(height * scale));
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = outW;
+            outCanvas.height = outH;
+            const oCtx = outCanvas.getContext('2d');
+            oCtx.drawImage(bitmap, 0, 0, outW, outH);
+
+            const mime = cornersTransparent ? 'image/png' : 'image/jpeg';
+            uploadBlob = await new Promise((resolve) => {
+                outCanvas.toBlob((b) => resolve(b || file), mime, 0.94);
+            });
+        }
+
+        return {
+            width,
+            height,
+            isAlreadyCircular,
+            previewDataUrl,
+            uploadBlob,
+        };
+    } finally {
+        if (bitmap && typeof bitmap.close === 'function') {
+            try {
+                bitmap.close();
+            } catch {}
+        }
+        if (objectUrl) {
+            URL.revokeObjectURL(objectUrl);
+        }
+    }
+}
+
 window.WaldoIdCardEngine = {
     loadImage,
     ensureFontsLoaded,
@@ -938,4 +1212,12 @@ window.WaldoQrScanner = {
     async getCameras() {
         return Html5Qrcode.getCameras();
     },
+};
+
+window.WaldoIdPhotoBatch = {
+    extractEmployeeCodeFromFilename,
+    normalizeCodeToken,
+    traverseDataTransferItems,
+    extractBatchImageEntries,
+    inspectAndPrepareBatchPhoto,
 };

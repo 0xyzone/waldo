@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.46.6';
+    public const CURRENT_VERSION = '2.47.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,23 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.47.0',
+                'date' => '2026-12-23',
+                'type' => 'Minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'title' => 'Batch Upload & Auto-Match Employee ID Photos',
+                'summary' => 'Added a dedicated Batch Upload Photos workflow under IT → Employee ID Photos supporting multi-file selection, folder drops, and ZIP archives, matching filenames to employee codes automatically with a dry-run preview table and overwrite controls.',
+                'sections' => [
+                    'Batch Upload & Matching (`EmployeeIdPhotoBatchService`, `BatchUploadEmployeeIdPhotos`, `EmployeeIdPhotoBatchUploadController`)' => [
+                        'Supports dragging and dropping multiple images (PNG, JPG, JPEG, WebP), entire folders, or ZIP archives (extracted client-side via JSZip) with zero-timeout chunked uploads.',
+                        'Automatically parses employee codes from filenames (CWD001.png, cwd001.jpg, CWD001 - Name.png) and lets admins manually link unmatched files or exclude individual rows before uploading.',
+                        'Detects pre-cropped circular PNGs cleanly and automatically applies center-square circular transparent PNG normalization to non-circular portraits via EmployeeIdPhoto::normalizeUploadedPhotoToCircularPng().',
+                        'Includes a dry-run before/after circular preview table, an Overwrite existing employee photos toggle (disabled by default), duplicate detection, failed-item retry, and permission gating via Update:EmployeeIdPhoto.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.46.6',
                 'date' => '2026-12-23',

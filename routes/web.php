@@ -4,6 +4,7 @@ use App\Console\Commands\DeployMaintenanceCommand;
 use App\Http\Controllers\AccountDeactivatedController;
 use App\Http\Controllers\ApiDocsController;
 use App\Http\Controllers\CandidatePrintController;
+use App\Http\Controllers\EmployeeIdPhotoBatchUploadController;
 use App\Http\Controllers\EmployeePromotionPrintController;
 use App\Http\Controllers\EmployeeSsidController;
 use App\Http\Controllers\FontController;
@@ -164,6 +165,11 @@ Route::get('/id-card-print-reports/{report}/print', [IdCardPrintReportPrintContr
 Route::get('/verify/{token}', [IdCardVerificationController::class, 'show'])
     ->name('id-card.verify')
     ->where('token', '[A-Za-z0-9_-]{8,128}')
+    ->middleware('auth');
+
+// Employee ID Photo Batch Upload Endpoint
+Route::post('/employee-id-photos/batch-upload/process', [EmployeeIdPhotoBatchUploadController::class, 'store'])
+    ->name('employee-id-photos.batch-upload.process')
     ->middleware('auth');
 
 // Salary Increment Recommendation Form Printing (Blank & Record)

@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.47.0] - 2026-12-23
+
+### Added
+- **Batch Upload & Auto-Match Employee ID Photos (`EmployeeIdPhotoBatchService`, `EmployeeIdPhotoBatchUploadController`, `BatchUploadEmployeeIdPhotos`, `batch-upload.blade.php`, `id-card-engine.js`)**:
+  - Added a dedicated **Batch Upload Photos** page under **IT → Employee ID Photos** accessible to any role with `Update:EmployeeIdPhoto`.
+  - Accepts multiple raster images (`.png`, `.jpg`, `.jpeg`, `.webp`), folder selection, and `.zip` archives (unpacked in-browser via `JSZip` and uploaded in small chunks for reliability).
+  - Extracts employee codes cleanly from filenames (`CWD001.png`, `cwd001.jpg`, `CWD001 - Name.png`), displays a searchable/filterable dry-run table with `Current` vs `Result` circular previews, flags duplicates/unmatched filenames (with inline manual code linking), and lets users toggle **Overwrite existing employee photos** (off by default).
+  - Automatically detects pre-cropped circular PNGs and normalizes non-circular photos into `1024×1024` circular transparent PNGs (`{lowercase_code}.png`) synced with action logs.
+
 ## [2.46.6] - 2026-12-23
 
 ### Fixed

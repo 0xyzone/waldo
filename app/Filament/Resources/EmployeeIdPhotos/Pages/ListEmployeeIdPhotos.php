@@ -4,8 +4,10 @@ namespace App\Filament\Resources\EmployeeIdPhotos\Pages;
 
 use App\Filament\Resources\EmployeeIdPhotos\EmployeeIdPhotoResource;
 use App\Models\EmployeeIdPhoto;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListEmployeeIdPhotos extends ListRecords
@@ -52,6 +54,13 @@ class ListEmployeeIdPhotos extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [];
+        return [
+            Action::make('batchUploadPhotos')
+                ->label('Batch Upload Photos')
+                ->icon(Heroicon::OutlinedArrowUpTray)
+                ->color('primary')
+                ->visible(fn (): bool => EmployeeIdPhotoResource::canBatchUpload())
+                ->url(fn (): string => EmployeeIdPhotoResource::getUrl('batch-upload')),
+        ];
     }
 }

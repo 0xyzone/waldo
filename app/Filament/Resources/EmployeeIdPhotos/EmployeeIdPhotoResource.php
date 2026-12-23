@@ -3,16 +3,19 @@
 namespace App\Filament\Resources\EmployeeIdPhotos;
 
 use Agroezinger\FilamentShieldEnhanced\Traits\HasResourceShield;
+use App\Filament\Resources\EmployeeIdPhotos\Pages\BatchUploadEmployeeIdPhotos;
 use App\Filament\Resources\EmployeeIdPhotos\Pages\ListEmployeeIdPhotos;
 use App\Filament\Resources\EmployeeIdPhotos\Schemas\EmployeeIdPhotoForm;
 use App\Filament\Resources\EmployeeIdPhotos\Tables\EmployeeIdPhotosTable;
 use App\Models\EmployeeIdPhoto;
+use App\Models\User;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class EmployeeIdPhotoResource extends Resource
@@ -50,6 +53,15 @@ class EmployeeIdPhotoResource extends Resource
     public static function canDeleteAny(): bool
     {
         return false;
+    }
+
+    public static function canBatchUpload(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User
+            && $user->can('ViewAny:EmployeeIdPhoto')
+            && $user->can('Update:EmployeeIdPhoto');
     }
 
     public static function getNavigationBadge(): ?string
@@ -94,6 +106,7 @@ class EmployeeIdPhotoResource extends Resource
     {
         return [
             'index' => ListEmployeeIdPhotos::route('/'),
+            'batch-upload' => BatchUploadEmployeeIdPhotos::route('/batch-upload'),
         ];
     }
 }
