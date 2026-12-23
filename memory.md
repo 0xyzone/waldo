@@ -1126,7 +1126,7 @@
 - **Architecture (`EmployeeResource.php`, `ViewEmployee.php`, `EmployeesTable.php`, `EmployeeActions.php`, `employee-profile-view.blade.php`)**:
   - Enabled `'view' => ViewEmployee::route('/{record}')` and defined `EmployeeResource::infolist()` with `employee-profile-view.blade.php` + `ActionLogSection::make()`, so both `ViewEmployee` and `EmployeesTable` `ViewAction::make()->slideOver()->modalWidth('7xl')` render the exact same homepage-styled UI.
   - Added `Action::make('open_page')` on employee cards to open the standalone `ViewEmployee` page directly.
-  - Centralized `Contract Status`, `Onboard`, `Suspend`, `Terminate`, `Mark as Manager`, and `Remove Manager` into `EmployeeActions` for consistent permissions and modals across table, slideover, and full page.
+  - Centralized `Contract Status`, `Onboard` (with `cancelParentActions()`, `v2.47.1`), `Suspend`, `Terminate`, `Mark as Manager`, and `Remove Manager` into `EmployeeActions` for consistent permissions and modals across table, slideover, and full page.
   - (`v2.29.1`): Restored `DatePicker`, `EmployeeContract`, and `User` imports in `EmployeesTable.php`.
   - (`v2.29.2`): Restored `EmployeeContractForm` import in `EmployeesTable.php` and fixed `Employee::adjustments()` keys (`'employee_id', 'employee_code'`).
 

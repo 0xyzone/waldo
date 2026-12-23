@@ -4,6 +4,11 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.47.1] - 2026-12-23
+
+### Fixed
+- **Employee Onboarding Modal Dismissal (`EmployeeActions`)**: Added `cancelParentActions()` to `EmployeeActions::makeOnboardAction()` so confirming onboarding from within the Employee Profile slide-over or any stacked action modal closes both the confirmation modal and parent modal cleanly.
+
 ## [2.47.0] - 2026-12-23
 
 ### Added

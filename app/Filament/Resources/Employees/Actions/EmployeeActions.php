@@ -41,6 +41,7 @@ class EmployeeActions
             ->modalHeading('Onboard Employee')
             ->modalDescription(fn (Employee $record): string => "Are you sure you want to mark {$record->name} ({$record->employee_code}) as Onboarded?")
             ->modalSubmitActionLabel('Confirm Onboard')
+            ->cancelParentActions()
             ->visible(fn (Employee $record): bool => self::canPerform('Onboard') && strtolower($record->onboarded ?? '') !== 'yes')
             ->action(function (Employee $record): void {
                 $record->update(['onboarded' => 'yes']);

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.47.0';
+    public const CURRENT_VERSION = '2.47.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.47.1',
+                'date' => '2026-12-23',
+                'type' => 'Patch',
+                'badge' => 'UX Fix',
+                'badge_color' => 'info',
+                'title' => 'Close Parent Modals After Confirming Employee Onboarding',
+                'summary' => 'Confirming Employee Onboarding from the Employee Profile slide-over or stacked action modal now closes both the confirmation modal and its parent modal automatically.',
+                'sections' => [
+                    'Employee Actions (`EmployeeActions`)' => [
+                        'Added cancelParentActions() to EmployeeActions::makeOnboardAction() so confirming Onboard Employee unmounts the entire parent modal/slide-over stack cleanly upon completion.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.47.0',
                 'date' => '2026-12-23',
