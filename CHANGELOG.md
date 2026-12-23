@@ -4,6 +4,11 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.46.6] - 2026-12-23
+
+### Fixed
+- **ID Card Studio Layer Property Persistence (`template-studio.blade.php`)**: Fixed inspector inputs and `<select>` dropdowns resetting visually to defaults when unselecting and reselecting a layer by replacing conditional `<template x-if>` inspector teardown and `<template x-for>` select options with persistent `activeLayer` reactive bindings, static Blade `<option>` lists, `normalizeLayerDefaults()`, and fallback box-style updates when no text range is highlighted.
+
 ## [2.46.5] - 2026-12-23
 
 ### Fixed

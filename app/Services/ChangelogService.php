@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.46.5';
+    public const CURRENT_VERSION = '2.46.6';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.46.6',
+                'date' => '2026-12-23',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'info',
+                'title' => 'Preserve Layer Properties Across Unselect & Reselect in ID Card Studio',
+                'summary' => 'Fixed an Alpine binding reset bug in the ID Card Studio Element inspector where unselecting and reselecting a layer caused font family, font weight, colors, alignment, and wrap properties to display default values instead of the saved layer settings.',
+                'sections' => [
+                    'Element Inspector Persistence (`template-studio.blade.php`)' => [
+                        'Replaced the conditional <template x-if="selectedLayer()"> wrapper and <template x-for> font/variable dropdowns with a persistent activeLayer reactive binding and server-rendered <option> elements so dropdown values never reset on remount.',
+                        'Added normalizeLayerDefaults(), 6-digit hex color normalization, direct fallback to activeLayer when using the inline toolbar without text selection, and Image Overlay inspector controls (Fit and Corner Radius).',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.46.5',
                 'date' => '2026-12-23',
