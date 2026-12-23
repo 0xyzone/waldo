@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.46.0';
+    public const CURRENT_VERSION = '2.46.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.46.1',
+                'date' => '2026-12-23',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'info',
+                'title' => 'Fix Undefined Heroicon::SolidStar Constant in ID Card Templates Table',
+                'summary' => 'Replaced Heroicon::SolidStar with Heroicon::Star on IdCardTemplatesTable::configure() so the ID Card Templates listing renders cleanly.',
+                'sections' => [
+                    'Icon Enum Fix' => [
+                        'Updated app/Filament/Resources/IdCardTemplates/Tables/IdCardTemplatesTable.php trueIcon() from Heroicon::SolidStar to Heroicon::Star matching Filament\\Support\\Icons\\Heroicon.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.46.0',
                 'date' => '2026-12-23',

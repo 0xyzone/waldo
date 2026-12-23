@@ -4,6 +4,11 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.46.1] - 2026-12-23
+
+### Fixed
+- **ID Card Templates Icon Constant (`IdCardTemplatesTable`)**: Replaced invalid `Heroicon::SolidStar` with `Heroicon::Star` on the `is_default` boolean icon column.
+
 ## [2.46.0] - 2026-12-23
 
 ### Added

@@ -71,7 +71,7 @@ class IdCardTemplatesTable
                 IconColumn::make('is_default')
                     ->label('Default')
                     ->boolean()
-                    ->trueIcon(Heroicon::SolidStar)
+                    ->trueIcon(Heroicon::Star)
                     ->falseIcon(Heroicon::OutlinedStar)
                     ->trueColor('warning')
                     ->falseColor('gray'),
