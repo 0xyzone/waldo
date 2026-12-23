@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.46.2';
+    public const CURRENT_VERSION = '2.46.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,23 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.46.3',
+                'date' => '2026-12-23',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Improve Mobile QR Verifier Camera Layout & Draggable Layer Stack Icons',
+                'summary' => 'Fixed the Security ID Card Verifier mobile camera box so the live viewfinder fills a compact centered frame and surfaces verification results first on mobile, and upgraded the ID Card Studio layer panel with Heroicon SVG icons and drag-and-drop layer sorting.',
+                'sections' => [
+                    'Security QR Verifier Mobile Layout' => [
+                        'Bounded the html5-qrcode camera viewport in verify-id-card.blade.php (210px mobile / 250px desktop) with object-fit: cover video styling, auto-pause on scan with a Scan Next button on the verdict banner, and mobile ordering placing the Verdict Card above the scanner after verification.',
+                    ],
+                    'ID Card Studio Draggable Layer Stack' => [
+                        'Replaced raw text controls in template-studio.blade.php Layers list with crisp Heroicon SVGs (drag grip, layer type icon, Eye/EyeSlash, Lock/Unlock, Duplicate, Trash) and implemented drag-and-drop top-to-bottom layer reordering plus Forward/Backward inspector actions.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.46.2',
                 'date' => '2026-12-23',

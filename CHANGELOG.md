@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.46.3] - 2026-12-23
+
+### Fixed & Improved
+- **Security QR Verifier Mobile UX (`verify-id-card.blade.php`)**: Constrained `html5-qrcode` camera feed to a compact edge-to-edge `210px` mobile / `250px` desktop viewport (`object-fit: cover`), added auto-pause on scan with a 1-tap `Scan Next` button, and reordered the Verification Verdict Card above the scanner on mobile once scanned.
+- **ID Card Studio Layer Icons & Drag-and-Drop Sorting (`template-studio.blade.php`)**: Replaced ASCII text placeholders (`↑`, `↓`, `Eye`, `+`, `×`) with SVG icons (drag grip, type badge, show/hide, lock/unlock, duplicate, delete) and added drag-and-drop layer stacking reorder.
+
 ## [2.46.2] - 2026-12-23
 
 ### Fixed

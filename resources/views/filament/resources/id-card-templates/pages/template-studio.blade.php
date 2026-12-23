@@ -47,12 +47,14 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-slate-800">
                         <button type="button" @click="undo()" :disabled="historyIndex <= 0" title="Undo (Ctrl+Z)"
-                            class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer">
-                            Undo
+                            class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer">
+                            <x-heroicon-m-arrow-uturn-left class="h-3.5 w-3.5" />
+                            <span>Undo</span>
                         </button>
                         <button type="button" @click="redo()" :disabled="historyIndex >= history.length - 1" title="Redo (Ctrl+Y)"
-                            class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer">
-                            Redo
+                            class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer">
+                            <x-heroicon-m-arrow-uturn-right class="h-3.5 w-3.5" />
+                            <span>Redo</span>
                         </button>
                     </div>
 
@@ -171,24 +173,28 @@
                             @click="addPhotoLayer()"
                             :disabled="!isVariableAllowed('photo')"
                             class="flex items-center justify-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-2.5 py-2 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:opacity-40 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-200 cursor-pointer">
-                            <span>+ Circle Photo</span>
+                            <x-heroicon-m-user-circle class="h-4 w-4 shrink-0" />
+                            <span>Circle Photo</span>
                         </button>
 
                         <button type="button"
                             @click="addQrLayer()"
                             :disabled="!isVariableAllowed('qr_code')"
                             class="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-40 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200 cursor-pointer">
-                            <span>+ Security QR</span>
+                            <x-heroicon-m-qr-code class="h-4 w-4 shrink-0" />
+                            <span>Security QR</span>
                         </button>
 
                         <button type="button" @click="addTextLayer()"
                             class="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100 cursor-pointer">
-                            <span>+ Text Label</span>
+                            <x-heroicon-m-document-text class="h-4 w-4 shrink-0" />
+                            <span>Text Label</span>
                         </button>
 
                         <button type="button" @click="triggerOverlayUpload()"
                             class="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100 cursor-pointer">
-                            <span>+ Logo / Image</span>
+                            <x-heroicon-m-photo class="h-4 w-4 shrink-0" />
+                            <span>Logo / Image</span>
                         </button>
                     </div>
 
@@ -228,10 +234,13 @@
                     </div>
                 </div>
 
-                {{-- Layer Stack --}}
+                {{-- Layer Stack (Drag & Drop + Clean Icons) --}}
                 <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-white/10 dark:bg-slate-900">
-                    <div class="mb-2.5 flex items-center justify-between">
-                        <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100">Layers (Top → Bottom)</h3>
+                    <div class="mb-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100">Layers (Top → Bottom)</h3>
+                            <div class="text-[10px] text-slate-400">Drag rows to change stacking order</div>
+                        </div>
                         <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300" x-text="template.layers.length"></span>
                     </div>
 
@@ -244,31 +253,94 @@
 
                         <template x-for="layer in reversedLayers()" :key="layer.id">
                             <div
+                                draggable="true"
+                                @dragstart="onLayerDragStart($event, layer.id)"
+                                @dragover.prevent="onLayerDragOver($event, layer.id)"
+                                @drop.prevent="onLayerDrop($event, layer.id)"
+                                @dragend="onLayerDragEnd()"
                                 @click="selectLayer(layer.id)"
-                                :class="selectedLayerId === layer.id
-                                    ? 'border-orange-500 bg-orange-50/70 dark:border-orange-500 dark:bg-orange-500/15'
-                                    : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800/60 dark:hover:bg-slate-800'"
-                                class="flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-xs cursor-pointer transition"
+                                :class="[
+                                    selectedLayerId === layer.id
+                                        ? 'border-orange-500 bg-orange-50/70 dark:border-orange-500 dark:bg-orange-500/15'
+                                        : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800/60 dark:hover:bg-slate-800',
+                                    draggedLayerId === layer.id ? 'opacity-45' : '',
+                                    dragOverLayerId === layer.id && dragOverPosition === 'before' ? 'ring-2 ring-orange-500 border-t-2 border-t-orange-500' : '',
+                                    dragOverLayerId === layer.id && dragOverPosition === 'after' ? 'ring-2 ring-orange-500 border-b-2 border-b-orange-500' : '',
+                                ]"
+                                class="group flex items-center justify-between gap-2 rounded-xl border px-2 py-2 text-xs cursor-pointer transition"
                             >
-                                <div class="min-w-0 flex-1">
-                                    <div class="truncate font-semibold text-slate-800 dark:text-slate-100" x-text="layer.name || layer.type"></div>
-                                    <div class="text-[10px] text-slate-500 dark:text-slate-400" x-text="layerSummary(layer)"></div>
+                                {{-- Drag Grip & Layer Type Icon --}}
+                                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                    <span title="Drag to reorder layer" class="shrink-0 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 cursor-grab active:cursor-grabbing p-0.5">
+                                        <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                            <circle cx="5" cy="3.5" r="1.25"/><circle cx="11" cy="3.5" r="1.25"/>
+                                            <circle cx="5" cy="8" r="1.25"/><circle cx="11" cy="8" r="1.25"/>
+                                            <circle cx="5" cy="12.5" r="1.25"/><circle cx="11" cy="12.5" r="1.25"/>
+                                        </svg>
+                                    </span>
+
+                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-white/10">
+                                        <template x-if="layer.type === 'photo'">
+                                            <x-heroicon-m-user-circle class="h-3.5 w-3.5 text-orange-500" />
+                                        </template>
+                                        <template x-if="layer.type === 'qr_code'">
+                                            <x-heroicon-m-qr-code class="h-3.5 w-3.5 text-emerald-500" />
+                                        </template>
+                                        <template x-if="layer.type === 'variable'">
+                                            <x-heroicon-m-tag class="h-3.5 w-3.5 text-sky-500" />
+                                        </template>
+                                        <template x-if="layer.type === 'text'">
+                                            <x-heroicon-m-document-text class="h-3.5 w-3.5 text-slate-500 dark:text-slate-300" />
+                                        </template>
+                                        <template x-if="layer.type === 'shape'">
+                                            <x-heroicon-m-squares-2x2 class="h-3.5 w-3.5 text-indigo-500" />
+                                        </template>
+                                        <template x-if="layer.type === 'image'">
+                                            <x-heroicon-m-photo class="h-3.5 w-3.5 text-amber-500" />
+                                        </template>
+                                    </span>
+
+                                    <div class="min-w-0 flex-1">
+                                        <div class="truncate font-semibold text-slate-800 dark:text-slate-100" x-text="layer.name || layer.type"></div>
+                                        <div class="truncate text-[10px] text-slate-500 dark:text-slate-400" x-text="layerSummary(layer)"></div>
+                                    </div>
                                 </div>
 
-                                <div class="flex items-center gap-1 shrink-0" @click.stop>
-                                    <button type="button" @click="moveLayer(layer.id, 1)" title="Bring Forward"
-                                        class="rounded px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer">↑</button>
-                                    <button type="button" @click="moveLayer(layer.id, -1)" title="Send Backward"
-                                        class="rounded px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer">↓</button>
-                                    <button type="button" @click="toggleLayerVisible(layer.id)" title="Show / Hide"
-                                        :class="layer.visible === false ? 'opacity-40' : ''"
-                                        class="rounded px-1.5 py-0.5 text-[11px] text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer">
-                                        <span x-text="layer.visible === false ? 'Hidden' : 'Eye'"></span>
+                                {{-- Crisp SVG Action Icons --}}
+                                <div class="flex items-center gap-0.5 shrink-0" @click.stop>
+                                    <button type="button" @click="toggleLayerVisible(layer.id)"
+                                        :title="layer.visible === false ? 'Show layer' : 'Hide layer'"
+                                        :class="layer.visible === false ? 'text-slate-400 opacity-60' : 'text-slate-600 dark:text-slate-300'"
+                                        class="rounded-md p-1 hover:bg-white dark:hover:bg-slate-700 cursor-pointer">
+                                        <template x-if="layer.visible === false">
+                                            <x-heroicon-o-eye-slash class="h-3.5 w-3.5" />
+                                        </template>
+                                        <template x-if="layer.visible !== false">
+                                            <x-heroicon-o-eye class="h-3.5 w-3.5" />
+                                        </template>
                                     </button>
-                                    <button type="button" @click="duplicateLayer(layer.id)" title="Duplicate"
-                                        class="rounded px-1.5 py-0.5 text-[11px] text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer">+</button>
-                                    <button type="button" @click="deleteLayer(layer.id)" title="Delete"
-                                        class="rounded px-1.5 py-0.5 text-[11px] font-bold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/20 cursor-pointer">×</button>
+
+                                    <button type="button" @click="toggleLayerLocked(layer.id)"
+                                        :title="layer.locked ? 'Unlock layer' : 'Lock position'"
+                                        :class="layer.locked ? 'text-amber-500' : 'text-slate-500 dark:text-slate-400'"
+                                        class="rounded-md p-1 hover:bg-white dark:hover:bg-slate-700 cursor-pointer">
+                                        <template x-if="layer.locked">
+                                            <x-heroicon-m-lock-closed class="h-3.5 w-3.5" />
+                                        </template>
+                                        <template x-if="!layer.locked">
+                                            <x-heroicon-o-lock-open class="h-3.5 w-3.5" />
+                                        </template>
+                                    </button>
+
+                                    <button type="button" @click="duplicateLayer(layer.id)" title="Duplicate layer"
+                                        class="rounded-md p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer">
+                                        <x-heroicon-o-document-duplicate class="h-3.5 w-3.5" />
+                                    </button>
+
+                                    <button type="button" @click="deleteLayer(layer.id)" title="Delete layer"
+                                        class="rounded-md p-1 text-rose-500 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/20 cursor-pointer">
+                                        <x-heroicon-o-trash class="h-3.5 w-3.5" />
+                                    </button>
                                 </div>
                             </div>
                         </template>
@@ -378,6 +450,16 @@
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-1.5">
+                                    <button type="button" @click="moveLayer(selectedLayer().id, 1)" title="Bring Forward"
+                                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200 cursor-pointer">
+                                        <x-heroicon-m-chevron-up class="h-3.5 w-3.5" />
+                                        <span>Forward</span>
+                                    </button>
+                                    <button type="button" @click="moveLayer(selectedLayer().id, -1)" title="Send Backward"
+                                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200 cursor-pointer">
+                                        <x-heroicon-m-chevron-down class="h-3.5 w-3.5" />
+                                        <span>Backward</span>
+                                    </button>
                                     <button type="button" @click="centerLayerX()"
                                         class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200 cursor-pointer">
                                         Center H
@@ -864,6 +946,9 @@
                 zoomScale: 0.45,
                 snapXActive: false,
                 snapYActive: false,
+                draggedLayerId: null,
+                dragOverLayerId: null,
+                dragOverPosition: 'before',
 
                 history: [],
                 historyIndex: -1,
@@ -1273,6 +1358,60 @@
                     this.pushHistory();
                     layer.visible = layer.visible === false;
                     this.requestRender();
+                },
+
+                toggleLayerLocked(id) {
+                    const layer = this.template.layers.find((l) => l.id === id);
+                    if (!layer) return;
+                    this.pushHistory();
+                    layer.locked = !layer.locked;
+                },
+
+                onLayerDragStart(e, id) {
+                    this.draggedLayerId = id;
+                    if (e.dataTransfer) {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', String(id));
+                    }
+                },
+
+                onLayerDragOver(e, targetId) {
+                    if (!this.draggedLayerId || this.draggedLayerId === targetId) {
+                        this.dragOverLayerId = null;
+                        return;
+                    }
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const midpoint = rect.top + rect.height / 2;
+                    this.dragOverLayerId = targetId;
+                    this.dragOverPosition = e.clientY < midpoint ? 'before' : 'after';
+                },
+
+                onLayerDrop(e, targetId) {
+                    const sourceId = this.draggedLayerId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : null);
+                    const dropPos = this.dragOverPosition || 'before';
+                    this.onLayerDragEnd();
+
+                    if (!sourceId || sourceId === targetId) return;
+
+                    const visualOrder = [...this.template.layers].reverse();
+                    const fromIdx = visualOrder.findIndex((l) => l.id === sourceId);
+                    if (fromIdx < 0) return;
+
+                    this.pushHistory();
+                    const [moved] = visualOrder.splice(fromIdx, 1);
+                    const toIdx = visualOrder.findIndex((l) => l.id === targetId);
+                    if (toIdx < 0) return;
+
+                    const insertAt = dropPos === 'after' ? toIdx + 1 : toIdx;
+                    visualOrder.splice(insertAt, 0, moved);
+                    this.template.layers = visualOrder.reverse();
+                    this.selectLayer(sourceId);
+                    this.requestRender();
+                },
+
+                onLayerDragEnd() {
+                    this.draggedLayerId = null;
+                    this.dragOverLayerId = null;
                 },
 
                 duplicateLayer(id) {
