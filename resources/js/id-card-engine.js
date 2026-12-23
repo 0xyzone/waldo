@@ -66,11 +66,25 @@ async function ensureFontsLoaded(layers = [], availableFonts = []) {
 
     const fontQueries = [];
     for (const layer of layers || []) {
-        if (layer && (layer.type === 'text' || layer.type === 'variable') && layer.fontFamily) {
+        if (!layer || (layer.type !== 'text' && layer.type !== 'variable')) {
+            continue;
+        }
+        if (layer.fontFamily) {
             const weight = layer.fontWeight || '600';
             const style = layer.fontStyle || 'normal';
             const size = Math.max(12, Number(layer.fontSize || 20));
             fontQueries.push(document.fonts.load(`${style} ${weight} ${size}px "${layer.fontFamily}"`).catch(() => null));
+        }
+        if (Array.isArray(layer.richTokens)) {
+            for (const tok of layer.richTokens) {
+                if (!tok) continue;
+                const fFamily = tok.fontFamily || layer.fontFamily;
+                if (!fFamily) continue;
+                const fWeight = tok.weight || (tok.bold ? '700' : (layer.fontWeight || '600'));
+                const fStyle = tok.italic ? 'italic' : (layer.fontStyle || 'normal');
+                const fSize = Math.max(12, Number(tok.fontSize || layer.fontSize || 20));
+                fontQueries.push(document.fonts.load(`${fStyle} ${fWeight} ${fSize}px "${fFamily}"`).catch(() => null));
+            }
         }
     }
 
@@ -215,29 +229,129 @@ function measureTrackedTextWidth(ctx, text, letterSpacing = 0) {
     return total;
 }
 
-function wrapTextToLines(ctx, text, maxWidth, letterSpacing = 0) {
-    const paragraphs = String(text ?? '').split(/\r?\n/);
-    const lines = [];
+function buildNormalizedTextRuns(layer, textValue) {
+    const transform = layer.textTransform || 'none';
+    const baseFamily = layer.fontFamily || 'Plus Jakarta Sans';
+    const baseWeight = String(layer.fontWeight || '600');
+    const baseStyle = layer.fontStyle || 'normal';
+    const baseSize = Math.max(8, Number(layer.fontSize || 20));
+    const baseColor = layer.color || '#0f172a';
+    const baseUnderline = Boolean(layer.underline);
+    const baseStrike = Boolean(layer.strike);
 
-    for (const para of paragraphs) {
-        const words = para.split(/\s+/).filter(Boolean);
-        if (words.length === 0) {
-            lines.push('');
+    const rawRuns = Array.isArray(layer.richTokens) && layer.richTokens.length > 0 && layer.type === 'text'
+        ? layer.richTokens
+        : [{ text: String(textValue ?? '') }];
+
+    const runs = [];
+    for (const tok of rawRuns) {
+        if (!tok || tok.text === undefined || tok.text === null) {
             continue;
         }
-        let current = words[0];
-        for (let i = 1; i < words.length; i++) {
-            const candidate = `${current} ${words[i]}`;
-            if (measureTrackedTextWidth(ctx, candidate, letterSpacing) <= maxWidth) {
-                current = candidate;
-            } else {
-                lines.push(current);
-                current = words[i];
-            }
+        const rawText = String(tok.text).replace(/\r\n/g, '\n');
+        if (rawText === '') {
+            continue;
         }
-        lines.push(current);
+        const weight = tok.weight
+            ? String(tok.weight)
+            : (tok.bold === true ? '700' : (tok.bold === false ? '400' : baseWeight));
+
+        runs.push({
+            text: applyTextTransform(rawText, transform),
+            fontFamily: tok.fontFamily || baseFamily,
+            fontWeight: weight,
+            fontStyle: tok.italic === true ? 'italic' : (tok.italic === false ? 'normal' : baseStyle),
+            fontSize: Math.max(8, Number(tok.fontSize || baseSize)),
+            color: tok.color || baseColor,
+            underline: tok.underline !== undefined ? Boolean(tok.underline) : baseUnderline,
+            strike: tok.strike !== undefined ? Boolean(tok.strike) : baseStrike,
+            bgColor: tok.bgColor || null,
+        });
     }
 
+    return runs;
+}
+
+function layoutRichLines(ctx, runs, maxWidth, letterSpacing, lineHeightRatio, shouldWrap, scaleFactor) {
+    const atoms = [];
+
+    for (const run of runs) {
+        const parts = run.text.split(/(\n|[ \t]+)/);
+        for (const part of parts) {
+            if (part === '') {
+                continue;
+            }
+            if (part === '\n') {
+                atoms.push({ kind: 'newline', run });
+            } else if (/^[ \t]+$/.test(part)) {
+                atoms.push({ kind: 'space', text: ' ', run });
+            } else {
+                atoms.push({ kind: 'word', text: part, run });
+            }
+        }
+    }
+
+    const lines = [];
+    let currentLine = { atoms: [], width: 0, isParagraphEnd: false };
+
+    const setRunFont = (run) => {
+        const scaledSize = Math.max(6, run.fontSize * scaleFactor);
+        ctx.font = `${run.fontStyle} ${run.fontWeight} ${scaledSize}px "${run.fontFamily}", sans-serif`;
+        return scaledSize;
+    };
+
+    const pushLine = (isParagraphEnd) => {
+        while (currentLine.atoms.length > 0 && currentLine.atoms[currentLine.atoms.length - 1].kind === 'space') {
+            const popped = currentLine.atoms.pop();
+            currentLine.width = Math.max(0, currentLine.width - popped.width);
+        }
+        let maxFontSize = 0;
+        for (const item of currentLine.atoms) {
+            if (item.scaledSize > maxFontSize) {
+                maxFontSize = item.scaledSize;
+            }
+        }
+        if (maxFontSize === 0) {
+            maxFontSize = Math.max(6, (runs[0]?.fontSize || 18) * scaleFactor);
+        }
+        currentLine.maxFontSize = maxFontSize;
+        currentLine.lineHeightPx = maxFontSize * lineHeightRatio;
+        currentLine.isParagraphEnd = isParagraphEnd;
+        lines.push(currentLine);
+        currentLine = { atoms: [], width: 0, isParagraphEnd: false };
+    };
+
+    for (const atom of atoms) {
+        if (atom.kind === 'newline') {
+            pushLine(true);
+            continue;
+        }
+
+        const scaledSize = setRunFont(atom.run);
+        const atomW = measureTrackedTextWidth(ctx, atom.text, letterSpacing);
+
+        if (atom.kind === 'space') {
+            if (currentLine.atoms.length === 0) {
+                continue;
+            }
+            if (!shouldWrap || currentLine.width + atomW <= maxWidth) {
+                currentLine.atoms.push({ ...atom, width: atomW, scaledSize });
+                currentLine.width += atomW;
+            } else {
+                pushLine(false);
+            }
+            continue;
+        }
+
+        if (shouldWrap && currentLine.atoms.length > 0 && currentLine.width + atomW > maxWidth + 0.5) {
+            pushLine(false);
+        }
+
+        currentLine.atoms.push({ ...atom, width: atomW, scaledSize });
+        currentLine.width += atomW;
+    }
+
+    pushLine(true);
     return lines;
 }
 
@@ -247,91 +361,139 @@ function drawTextLayer(ctx, layer, textValue) {
     const w = Math.max(10, Number(layer.width || 100));
     const h = Math.max(10, Number(layer.height || 30));
 
-    const content = applyTextTransform(textValue, layer.textTransform || 'none');
-    if (!content) {
+    const runs = buildNormalizedTextRuns(layer, textValue);
+    if (runs.length === 0 || runs.every((r) => r.text === '')) {
         return;
     }
 
-    const fontFamily = layer.fontFamily || 'Plus Jakarta Sans';
-    const fontWeight = layer.fontWeight || '600';
-    const fontStyle = layer.fontStyle || 'normal';
-    const baseSize = Math.max(8, Number(layer.fontSize || 20));
-    const minSize = Math.max(8, Math.round(baseSize * 0.45));
     const letterSpacing = Number(layer.letterSpacing || 0);
-    const lineHeightRatio = Number(layer.lineHeight || 1.2);
-    const maxLines = Math.max(1, Number(layer.maxLines || 1));
+    const lineHeightRatio = Math.max(0.85, Number(layer.lineHeight || 1.25));
+    const rawMaxLines = layer.maxLines === undefined || layer.maxLines === null ? (layer.type === 'text' ? 0 : 1) : Number(layer.maxLines);
+    const hasExplicitNewline = runs.some((r) => r.text.includes('\n'));
+    const shouldWrap = layer.wrapText !== undefined
+        ? Boolean(layer.wrapText)
+        : (layer.type === 'text' || rawMaxLines === 0 || rawMaxLines > 1);
+    const maxLines = (!shouldWrap && !hasExplicitNewline && rawMaxLines === 1) ? 1 : Math.max(0, rawMaxLines);
     const autoShrink = layer.autoShrink !== false;
 
-    let size = baseSize;
-    let lines = [content];
+    // Optional box-level backdrop card/pill behind text
+    if (layer.boxBgColor) {
+        const pad = Math.max(0, Number(layer.boxBgPadding ?? 6));
+        ctx.save();
+        drawRoundedRectPath(ctx, x - pad, y - pad, w + pad * 2, h + pad * 2, Number(layer.boxBgRadius ?? 8));
+        ctx.fillStyle = layer.boxBgColor;
+        ctx.fill();
+        ctx.restore();
+    }
 
-    while (true) {
-        ctx.font = `${fontStyle} ${fontWeight} ${size}px "${fontFamily}", sans-serif`;
+    let scaleFactor = 1.0;
+    let lines = layoutRichLines(ctx, runs, w, letterSpacing, lineHeightRatio, shouldWrap, scaleFactor);
 
-        if (maxLines === 1) {
-            const widthNeeded = measureTrackedTextWidth(ctx, content, letterSpacing);
-            const lineH = size * lineHeightRatio;
-            if ((widthNeeded <= w && lineH <= h + 2) || !autoShrink || size <= minSize) {
-                lines = [content];
+    if (autoShrink) {
+        while (scaleFactor > 0.36) {
+            const totalH = lines.reduce((acc, l) => acc + l.lineHeightPx, 0);
+            const widestLine = lines.reduce((mx, l) => Math.max(mx, l.width), 0);
+            const overLines = maxLines > 0 && lines.length > maxLines;
+            const overWidth = !shouldWrap && widestLine > w + 2;
+            const overHeight = totalH > h + 2;
+
+            if (!overLines && !overWidth && !overHeight) {
                 break;
             }
-        } else {
-            const wrapped = wrapTextToLines(ctx, content, w, letterSpacing);
-            const totalH = wrapped.length * size * lineHeightRatio;
-            if ((wrapped.length <= maxLines && totalH <= h + 2) || !autoShrink || size <= minSize) {
-                lines = wrapped.slice(0, maxLines);
-                break;
-            }
+            scaleFactor = Math.max(0.36, Number((scaleFactor - 0.04).toFixed(2)));
+            lines = layoutRichLines(ctx, runs, w, letterSpacing, lineHeightRatio, shouldWrap, scaleFactor);
         }
-
-        size -= 1;
     }
 
-    const lineHeightPx = size * lineHeightRatio;
-    const totalTextH = lines.length * lineHeightPx;
-    const vAlign = layer.verticalAlign || 'middle';
-    let startY = y;
+    if (maxLines > 0 && lines.length > maxLines) {
+        lines = lines.slice(0, maxLines);
+    }
+
+    const totalTextH = lines.reduce((acc, l) => acc + l.lineHeightPx, 0);
+    const vAlign = layer.verticalAlign || (layer.type === 'text' && shouldWrap ? 'top' : 'middle');
+    let cursorY = y;
     if (vAlign === 'middle') {
-        startY = y + Math.max(0, (h - totalTextH) / 2);
+        cursorY = y + Math.max(0, (h - totalTextH) / 2);
     } else if (vAlign === 'bottom') {
-        startY = y + Math.max(0, h - totalTextH);
+        cursorY = y + Math.max(0, h - totalTextH);
     }
-
-    ctx.fillStyle = layer.color || '#0f172a';
-    ctx.textBaseline = 'top';
 
     const align = layer.align || 'left';
+    const useShadow = Boolean(layer.shadow);
 
-    lines.forEach((line, idx) => {
-        let lineText = line;
-        if (idx === lines.length - 1 && measureTrackedTextWidth(ctx, lineText, letterSpacing) > w + 2) {
-            while (lineText.length > 1 && measureTrackedTextWidth(ctx, `${lineText}…`, letterSpacing) > w) {
-                lineText = lineText.slice(0, -1);
-            }
-            lineText = `${lineText}…`;
+    ctx.textBaseline = 'alphabetic';
+
+    lines.forEach((line) => {
+        if (useShadow) {
+            ctx.shadowColor = layer.shadowColor || 'rgba(15, 23, 42, 0.35)';
+            ctx.shadowBlur = Math.max(2, line.maxFontSize * 0.14);
+            ctx.shadowOffsetY = Math.max(1, line.maxFontSize * 0.06);
+        } else {
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
         }
 
-        const lineW = measureTrackedTextWidth(ctx, lineText, letterSpacing);
+        const spaceAtoms = line.atoms.filter((a) => a.kind === 'space');
+        const extraSpace = align === 'justify' && !line.isParagraphEnd && spaceAtoms.length > 0 && line.width < w
+            ? (w - line.width) / spaceAtoms.length
+            : 0;
+
         let drawX = x;
         if (align === 'center') {
-            drawX = x + (w - lineW) / 2;
+            drawX = x + (w - line.width) / 2;
         } else if (align === 'right') {
-            drawX = x + w - lineW;
+            drawX = x + w - line.width;
         }
-        const drawY = startY + idx * lineHeightPx;
 
-        if (!letterSpacing) {
-            ctx.textAlign = 'left';
-            ctx.fillText(lineText, drawX, drawY);
-        } else {
-            ctx.textAlign = 'left';
-            let cursorX = drawX;
-            for (let i = 0; i < lineText.length; i++) {
-                const ch = lineText[i];
-                ctx.fillText(ch, cursorX, drawY);
-                cursorX += ctx.measureText(ch).width + letterSpacing;
+        const baselineY = cursorY + line.lineHeightPx * 0.78;
+        let runX = drawX;
+
+        for (const atom of line.atoms) {
+            const r = atom.run;
+            const scaledSize = atom.scaledSize;
+            ctx.font = `${r.fontStyle} ${r.fontWeight} ${scaledSize}px "${r.fontFamily}", sans-serif`;
+
+            if (atom.kind === 'space') {
+                runX += atom.width + extraSpace;
+                continue;
             }
+
+            if (r.bgColor) {
+                ctx.save();
+                ctx.shadowColor = 'transparent';
+                ctx.fillStyle = r.bgColor;
+                ctx.fillRect(runX - 2, baselineY - scaledSize * 0.85, atom.width + 4, scaledSize * 1.12);
+                ctx.restore();
+            }
+
+            ctx.fillStyle = r.color;
+            ctx.textAlign = 'left';
+
+            if (!letterSpacing) {
+                ctx.fillText(atom.text, runX, baselineY);
+            } else {
+                let charX = runX;
+                for (const ch of atom.text) {
+                    ctx.fillText(ch, charX, baselineY);
+                    charX += ctx.measureText(ch).width + letterSpacing;
+                }
+            }
+
+            if (r.underline) {
+                const thick = Math.max(1, scaledSize * 0.065);
+                ctx.fillRect(runX, baselineY + scaledSize * 0.12, atom.width, thick);
+            }
+
+            if (r.strike) {
+                const thick = Math.max(1, scaledSize * 0.065);
+                ctx.fillRect(runX, baselineY - scaledSize * 0.30, atom.width, thick);
+            }
+
+            runX += atom.width;
         }
+
+        cursorY += line.lineHeightPx;
     });
 }
 

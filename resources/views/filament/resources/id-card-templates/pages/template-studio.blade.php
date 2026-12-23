@@ -1,4 +1,7 @@
 <x-filament-panels::page>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300..900;1,300..900&family=JetBrains+Mono:wght@400..800&family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400;1,700&family=Montserrat:ital,wght@0,300..900;1,300..900&family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Oswald:wght@300..700&family=Outfit:wght@300..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600;1,700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400;1,700&display=swap" rel="stylesheet">
     @vite(['resources/js/id-card-engine.js'])
 
     @php
@@ -511,12 +514,90 @@
 
                                 {{-- Static Text / Variable Field Controls --}}
                                 <template x-if="selectedLayer().type === 'text' || selectedLayer().type === 'variable'">
-                                    <div class="space-y-2.5 border-t border-slate-100 pt-2.5 dark:border-white/10">
+                                    <div class="space-y-3 border-t border-slate-100 pt-2.5 dark:border-white/10">
                                         <template x-if="selectedLayer().type === 'text'">
-                                            <div>
-                                                <label class="mb-1 block font-semibold text-slate-700 dark:text-slate-300">Text Content</label>
-                                                <textarea rows="2" x-model="selectedLayer().text" @input="requestRender()"
-                                                    class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white"></textarea>
+                                            <div class="space-y-2">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <label class="font-semibold text-slate-700 dark:text-slate-300">Rich Text Content</label>
+                                                    <span class="text-[10px] text-slate-400">Select words to style parts</span>
+                                                </div>
+
+                                                {{-- Rich Inline Formatting Bar --}}
+                                                <div class="rounded-xl border border-slate-200 bg-slate-50 p-1.5 space-y-1.5 dark:border-white/10 dark:bg-slate-800/80">
+                                                    <div class="flex flex-wrap items-center gap-1">
+                                                        <button type="button" @mousedown.prevent @click="toggleInlineFormat('bold')" title="Bold selected text"
+                                                            class="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-extrabold text-slate-800 hover:bg-orange-50 dark:border-white/10 dark:bg-slate-900 dark:text-white cursor-pointer">B</button>
+                                                        <button type="button" @mousedown.prevent @click="toggleInlineFormat('italic')" title="Italic selected text"
+                                                            class="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] italic font-serif font-bold text-slate-800 hover:bg-orange-50 dark:border-white/10 dark:bg-slate-900 dark:text-white cursor-pointer">I</button>
+                                                        <button type="button" @mousedown.prevent @click="toggleInlineFormat('underline')" title="Underline selected text"
+                                                            class="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] underline font-bold text-slate-800 hover:bg-orange-50 dark:border-white/10 dark:bg-slate-900 dark:text-white cursor-pointer">U</button>
+                                                        <button type="button" @mousedown.prevent @click="toggleInlineFormat('strikethrough')" title="Strikethrough selected text"
+                                                            class="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] line-through font-bold text-slate-800 hover:bg-orange-50 dark:border-white/10 dark:bg-slate-900 dark:text-white cursor-pointer">S</button>
+
+                                                        <span class="mx-0.5 h-4 w-px bg-slate-300 dark:bg-white/15"></span>
+
+                                                        <button type="button" @mousedown.prevent @click="insertNewlineInEditor()" title="Insert New Line (Enter)"
+                                                            class="rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-sky-50 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200 cursor-pointer">
+                                                            ↵ Line
+                                                        </button>
+                                                        <button type="button" @mousedown.prevent @click="insertBulletInEditor()" title="Insert bullet point"
+                                                            class="rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-sky-50 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200 cursor-pointer">
+                                                            • Bullet
+                                                        </button>
+
+                                                        <button type="button" @mousedown.prevent @click="clearInlineFormatting()" title="Reset inline styles to box defaults"
+                                                            class="ml-auto rounded-md border border-rose-200 bg-white px-1.5 py-1 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:bg-slate-900 dark:text-rose-300 cursor-pointer">
+                                                            Reset
+                                                        </button>
+                                                    </div>
+
+                                                    {{-- Selection Color Dots + Custom Picker --}}
+                                                    <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                                        <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Selection:</span>
+                                                        <template x-for="swatch in ['#0f172a', '#475569', '#ea580c', '#dc2626', '#059669', '#0284c7', '#ffffff']" :key="swatch">
+                                                            <button type="button" @mousedown.prevent @click="applyInlineStyle({ color: swatch })" :title="`Apply ${swatch} to selected text`"
+                                                                :style="`background-color: ${swatch};`"
+                                                                class="h-4 w-4 rounded-full border border-slate-300 dark:border-white/25 hover:scale-110 transition cursor-pointer"></button>
+                                                        </template>
+                                                        <input type="color" x-model="inlineColor" @mousedown="saveEditorSelection()" @input="applyInlineStyle({ color: inlineColor })" title="Custom color for selection"
+                                                            class="h-5 w-6 rounded border border-slate-300 bg-transparent p-0 cursor-pointer dark:border-white/15">
+                                                    </div>
+
+                                                    {{-- Selection Font / Weight / Size Overrides --}}
+                                                    <div class="grid grid-cols-12 gap-1 pt-0.5">
+                                                        <select x-model="inlineFontFamily" @mousedown="saveEditorSelection()" @change="if (inlineFontFamily) { applyInlineStyle({ fontFamily: inlineFontFamily }); inlineFontFamily = ''; }"
+                                                            class="col-span-5 rounded-md border border-slate-300 bg-white px-1.5 py-1 text-[10px] dark:border-white/15 dark:bg-slate-900 dark:text-white">
+                                                            <option value="">Selection Font...</option>
+                                                            <template x-for="font in availableFonts" :key="'sel-' + font.family + font.weight">
+                                                                <option :value="font.family" x-text="font.label"></option>
+                                                            </template>
+                                                        </select>
+                                                        <select x-model="inlineFontWeight" @mousedown="saveEditorSelection()" @change="if (inlineFontWeight) { applyInlineStyle({ fontWeight: inlineFontWeight }); inlineFontWeight = ''; }"
+                                                            class="col-span-4 rounded-md border border-slate-300 bg-white px-1.5 py-1 text-[10px] dark:border-white/15 dark:bg-slate-900 dark:text-white">
+                                                            <option value="">Weight...</option>
+                                                            <option value="300">Light (300)</option>
+                                                            <option value="400">Regular (400)</option>
+                                                            <option value="500">Medium (500)</option>
+                                                            <option value="600">SemiBold (600)</option>
+                                                            <option value="700">Bold (700)</option>
+                                                            <option value="800">ExtraBold (800)</option>
+                                                            <option value="900">Black (900)</option>
+                                                        </select>
+                                                        <input type="number" min="8" max="200" x-model="inlineFontSize" @mousedown="saveEditorSelection()" @change="if (inlineFontSize) { applyInlineStyle({ fontSize: `${inlineFontSize}px` }); inlineFontSize = ''; }" placeholder="px" title="Font size for selection (px)"
+                                                            class="col-span-3 rounded-md border border-slate-300 bg-white px-1.5 py-1 text-[10px] dark:border-white/15 dark:bg-slate-900 dark:text-white">
+                                                    </div>
+                                                </div>
+
+                                                {{-- ContentEditable Multi-line Rich Text Canvas Editor --}}
+                                                <div
+                                                    x-ref="richTextEditor"
+                                                    contenteditable="true"
+                                                    @input="syncEditorToLayer()"
+                                                    @mouseup="saveEditorSelection()"
+                                                    @keyup="saveEditorSelection()"
+                                                    @blur="saveEditorSelection()"
+                                                    class="min-h-[96px] max-h-48 overflow-y-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs leading-relaxed text-slate-900 focus:border-orange-500 focus:outline-hidden dark:border-white/15 dark:bg-slate-950 dark:text-slate-100 select-text"
+                                                ></div>
                                             </div>
                                         </template>
 
@@ -546,71 +627,163 @@
                                             </div>
                                         </template>
 
-                                        <div>
-                                            <label class="mb-1 block font-semibold text-slate-700 dark:text-slate-300">Font Family</label>
-                                            <select x-model="selectedLayer().fontFamily" @change="requestRender()"
-                                                class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
-                                                <template x-for="font in availableFonts" :key="font.family + font.weight + font.style">
-                                                    <option :value="font.family" x-text="font.label"></option>
-                                                </template>
-                                            </select>
-                                        </div>
+                                        {{-- Box Typography Defaults --}}
+                                        <div class="space-y-2 border-t border-slate-100 pt-2 dark:border-white/10">
+                                            <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Default Box Typography & Wrapping</div>
 
-                                        <div class="grid grid-cols-3 gap-2">
                                             <div>
-                                                <label class="mb-0.5 block text-[11px] text-slate-500">Size (px)</label>
-                                                <input type="number" min="8" max="200" x-model.number="selectedLayer().fontSize" @input="requestRender()"
-                                                    class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
-                                            </div>
-                                            <div>
-                                                <label class="mb-0.5 block text-[11px] text-slate-500">Weight</label>
-                                                <select x-model="selectedLayer().fontWeight" @change="requestRender()"
-                                                    class="w-full rounded-lg border border-slate-300 px-1.5 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
-                                                    <option value="400">Regular</option>
-                                                    <option value="500">Medium</option>
-                                                    <option value="600">SemiBold</option>
-                                                    <option value="700">Bold</option>
-                                                    <option value="800">ExtraBold</option>
+                                                <label class="mb-0.5 block text-[11px] text-slate-500">Default Font Family</label>
+                                                <select x-model="selectedLayer().fontFamily" @change="requestRender()"
+                                                    class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                    <template x-for="font in availableFonts" :key="font.family + font.weight + font.style">
+                                                        <option :value="font.family" x-text="font.label"></option>
+                                                    </template>
                                                 </select>
                                             </div>
-                                            <div>
-                                                <label class="mb-0.5 block text-[11px] text-slate-500">Color</label>
-                                                <input type="color" x-model="selectedLayer().color" @input="requestRender()"
-                                                    class="h-7 w-full rounded border border-slate-300 bg-transparent p-0.5 cursor-pointer dark:border-white/15">
-                                            </div>
-                                        </div>
 
-                                        <div class="grid grid-cols-3 gap-2">
-                                            <div>
-                                                <label class="mb-0.5 block text-[11px] text-slate-500">Align</label>
-                                                <select x-model="selectedLayer().align" @change="requestRender()"
-                                                    class="w-full rounded-lg border border-slate-300 px-1.5 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
-                                                    <option value="left">Left</option>
-                                                    <option value="center">Center</option>
-                                                    <option value="right">Right</option>
-                                                </select>
+                                            <div class="grid grid-cols-3 gap-2">
+                                                <div>
+                                                    <label class="mb-0.5 block text-[11px] text-slate-500">Size (px)</label>
+                                                    <input type="number" min="8" max="200" x-model.number="selectedLayer().fontSize" @input="requestRender()"
+                                                        class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                </div>
+                                                <div>
+                                                    <label class="mb-0.5 block text-[11px] text-slate-500">Weight</label>
+                                                    <select x-model="selectedLayer().fontWeight" @change="requestRender()"
+                                                        class="w-full rounded-lg border border-slate-300 px-1.5 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                        <option value="300">Light (300)</option>
+                                                        <option value="400">Regular (400)</option>
+                                                        <option value="500">Medium (500)</option>
+                                                        <option value="600">SemiBold (600)</option>
+                                                        <option value="700">Bold (700)</option>
+                                                        <option value="800">ExtraBold (800)</option>
+                                                        <option value="900">Black (900)</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label class="mb-0.5 block text-[11px] text-slate-500">Box Color</label>
+                                                    <input type="color" x-model="selectedLayer().color" @input="requestRender()"
+                                                        class="h-7 w-full rounded border border-slate-300 bg-transparent p-0.5 cursor-pointer dark:border-white/15">
+                                                </div>
                                             </div>
-                                            <div>
-                                                <label class="mb-0.5 block text-[11px] text-slate-500">Casing</label>
-                                                <select x-model="selectedLayer().textTransform" @change="requestRender()"
-                                                    class="w-full rounded-lg border border-slate-300 px-1.5 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
-                                                    <option value="none">As Is</option>
-                                                    <option value="uppercase">UPPER</option>
-                                                    <option value="titlecase">Title Case</option>
-                                                    <option value="lowercase">lower</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="mb-0.5 block text-[11px] text-slate-500">Max Lines</label>
-                                                <input type="number" min="1" max="5" x-model.number="selectedLayer().maxLines" @input="requestRender()"
-                                                    class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
-                                            </div>
-                                        </div>
 
-                                        <label class="inline-flex items-center gap-2 pt-1 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                                            <input type="checkbox" x-model="selectedLayer().autoShrink" @change="requestRender()" class="rounded border-slate-300 text-orange-600">
-                                            <span>Auto-shrink long names/titles to fit box</span>
-                                        </label>
+                                            {{-- Box Color Swatches + Style Toggles --}}
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <div class="flex items-center gap-1">
+                                                    <template x-for="c in ['#0f172a', '#475569', '#ea580c', '#dc2626', '#059669', '#ffffff']" :key="'box-'+c">
+                                                        <button type="button" @click="selectedLayer().color = c; requestRender()"
+                                                            :style="`background-color: ${c};`"
+                                                            class="h-4 w-4 rounded-full border border-slate-300 dark:border-white/25 hover:scale-110 transition cursor-pointer"></button>
+                                                    </template>
+                                                </div>
+
+                                                <div class="flex items-center gap-1">
+                                                    <button type="button" @click="selectedLayer().fontStyle = selectedLayer().fontStyle === 'italic' ? 'normal' : 'italic'; requestRender()"
+                                                        :class="selectedLayer().fontStyle === 'italic' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-white/15'"
+                                                        class="rounded border px-2 py-0.5 text-[11px] italic font-serif font-bold cursor-pointer">I</button>
+                                                    <button type="button" @click="selectedLayer().underline = !selectedLayer().underline; requestRender()"
+                                                        :class="selectedLayer().underline ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-white/15'"
+                                                        class="rounded border px-2 py-0.5 text-[11px] underline font-bold cursor-pointer">U</button>
+                                                    <button type="button" @click="selectedLayer().strike = !selectedLayer().strike; requestRender()"
+                                                        :class="selectedLayer().strike ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-white/15'"
+                                                        class="rounded border px-2 py-0.5 text-[11px] line-through font-bold cursor-pointer">S</button>
+                                                </div>
+                                            </div>
+
+                                            {{-- Alignment Row --}}
+                                            <div class="grid grid-cols-2 gap-2">
+                                                <div>
+                                                    <label class="mb-0.5 block text-[11px] text-slate-500">Horizontal Align</label>
+                                                    <select x-model="selectedLayer().align" @change="requestRender()"
+                                                        class="w-full rounded-lg border border-slate-300 px-1.5 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                        <option value="left">Left</option>
+                                                        <option value="center">Center</option>
+                                                        <option value="right">Right</option>
+                                                        <option value="justify">Justify</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label class="mb-0.5 block text-[11px] text-slate-500">Vertical Align</label>
+                                                    <select x-model="selectedLayer().verticalAlign" @change="requestRender()"
+                                                        class="w-full rounded-lg border border-slate-300 px-1.5 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                        <option value="top">Top</option>
+                                                        <option value="middle">Middle</option>
+                                                        <option value="bottom">Bottom</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            {{-- Spacing & Wrapping --}}
+                                            <div class="grid grid-cols-2 gap-2">
+                                                <div>
+                                                    <label class="mb-0.5 block text-[11px] text-slate-500">Line Height</label>
+                                                    <input type="number" step="0.05" min="0.85" max="2.5" x-model.number="selectedLayer().lineHeight" @input="requestRender()"
+                                                        class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                </div>
+                                                <div>
+                                                    <label class="mb-0.5 block text-[11px] text-slate-500">Letter Spacing (px)</label>
+                                                    <input type="number" step="0.5" min="-4" max="20" x-model.number="selectedLayer().letterSpacing" @input="requestRender()"
+                                                        class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                </div>
+                                                <div>
+                                                    <label class="mb-0.5 block text-[11px] text-slate-500">Casing</label>
+                                                    <select x-model="selectedLayer().textTransform" @change="requestRender()"
+                                                        class="w-full rounded-lg border border-slate-300 px-1.5 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                        <option value="none">As Is</option>
+                                                        <option value="uppercase">UPPER</option>
+                                                        <option value="titlecase">Title Case</option>
+                                                        <option value="lowercase">lower</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label class="mb-0.5 block text-[11px] text-slate-500">Max Lines (0 = Auto)</label>
+                                                    <input type="number" min="0" max="20" x-model.number="selectedLayer().maxLines" @input="requestRender()"
+                                                        class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                </div>
+                                            </div>
+
+                                            <div class="space-y-1.5 pt-1">
+                                                <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                                                    <input type="checkbox" x-model="selectedLayer().wrapText" @change="requestRender()" class="rounded border-slate-300 text-orange-600">
+                                                    <span>Wrap text automatically onto multiple lines</span>
+                                                </label>
+                                                <br>
+                                                <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                                                    <input type="checkbox" x-model="selectedLayer().autoShrink" @change="requestRender()" class="rounded border-slate-300 text-orange-600">
+                                                    <span>Auto-shrink text if it overflows box</span>
+                                                </label>
+                                                <br>
+                                                <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                                                    <input type="checkbox" x-model="selectedLayer().shadow" @change="requestRender()" class="rounded border-slate-300 text-orange-600">
+                                                    <span>Subtle text drop shadow</span>
+                                                </label>
+                                                <br>
+                                                <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                                                    <input type="checkbox" :checked="Boolean(selectedLayer().boxBgColor)" @change="selectedLayer().boxBgColor = $event.target.checked ? '#f8fafc' : null; requestRender()" class="rounded border-slate-300 text-orange-600">
+                                                    <span>Card / Pill backdrop behind text</span>
+                                                </label>
+                                            </div>
+
+                                            <template x-if="selectedLayer().boxBgColor">
+                                                <div class="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-white/10 dark:bg-slate-800/60">
+                                                    <div>
+                                                        <label class="mb-0.5 block text-[10px] text-slate-500">Backdrop</label>
+                                                        <input type="color" x-model="selectedLayer().boxBgColor" @input="requestRender()"
+                                                            class="h-7 w-full rounded border border-slate-300 p-0.5 cursor-pointer dark:border-white/15">
+                                                    </div>
+                                                    <div>
+                                                        <label class="mb-0.5 block text-[10px] text-slate-500">Pad (px)</label>
+                                                        <input type="number" min="0" max="40" x-model.number="selectedLayer().boxBgPadding" @input="requestRender()"
+                                                            class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                    </div>
+                                                    <div>
+                                                        <label class="mb-0.5 block text-[10px] text-slate-500">Radius</label>
+                                                        <input type="number" min="0" max="60" x-model.number="selectedLayer().boxBgRadius" @input="requestRender()"
+                                                            class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
                                     </div>
                                 </template>
 
@@ -956,6 +1129,11 @@
                 loadingSample: false,
                 saving: false,
                 exportingSample: false,
+                savedRange: null,
+                inlineColor: '#ea580c',
+                inlineFontFamily: '',
+                inlineFontWeight: '',
+                inlineFontSize: '',
 
                 init() {
                     if (!this.template.background_gradient || !Array.isArray(this.template.background_gradient.stops)) {
@@ -1135,6 +1313,243 @@
                     if (id) {
                         this.inspectorTab = 'layer';
                     }
+                    this.$nextTick(() => this.syncEditorDomFromSelectedLayer());
+                },
+
+                escapeHtmlText(str) {
+                    return String(str ?? '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;');
+                },
+
+                syncEditorDomFromSelectedLayer() {
+                    const editor = this.$refs.richTextEditor;
+                    const layer = this.selectedLayer();
+                    if (!editor || !layer || layer.type !== 'text') return;
+
+                    if (Array.isArray(layer.richTokens) && layer.richTokens.length > 0) {
+                        const html = layer.richTokens.map((tok) => {
+                            const safe = this.escapeHtmlText(tok.text || '').replace(/\r?\n/g, '<br>');
+                            const styles = [];
+                            if (tok.color) styles.push(`color: ${tok.color}`);
+                            if (tok.fontFamily) styles.push(`font-family: ${tok.fontFamily}`);
+                            if (tok.weight) styles.push(`font-weight: ${tok.weight}`);
+                            else if (tok.bold) styles.push('font-weight: 700');
+                            if (tok.italic) styles.push('font-style: italic');
+                            if (tok.fontSize) styles.push(`font-size: ${tok.fontSize}px`);
+                            const deco = [];
+                            if (tok.underline) deco.push('underline');
+                            if (tok.strike) deco.push('line-through');
+                            if (deco.length > 0) styles.push(`text-decoration: ${deco.join(' ')}`);
+                            return styles.length > 0
+                                ? `<span style="${styles.join('; ')}">${safe}</span>`
+                                : safe;
+                        }).join('');
+                        editor.innerHTML = html;
+                    } else {
+                        editor.innerHTML = this.escapeHtmlText(layer.text || '').replace(/\r?\n/g, '<br>');
+                    }
+                },
+
+                saveEditorSelection() {
+                    const editor = this.$refs.richTextEditor;
+                    if (!editor) return;
+                    const sel = window.getSelection();
+                    if (sel && sel.rangeCount > 0) {
+                        const range = sel.getRangeAt(0);
+                        if (editor.contains(range.commonAncestorContainer)) {
+                            this.savedRange = range.cloneRange();
+                        }
+                    }
+                },
+
+                restoreEditorSelection() {
+                    const editor = this.$refs.richTextEditor;
+                    if (!editor) return null;
+                    editor.focus();
+                    const sel = window.getSelection();
+                    if (this.savedRange && editor.contains(this.savedRange.commonAncestorContainer)) {
+                        sel.removeAllRanges();
+                        sel.addRange(this.savedRange);
+                        return this.savedRange;
+                    }
+                    if (sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+                        return sel.getRangeAt(0);
+                    }
+                    return null;
+                },
+
+                toggleInlineFormat(cmd) {
+                    const range = this.restoreEditorSelection();
+                    if (!range) return;
+                    document.execCommand(cmd, false, null);
+                    this.saveEditorSelection();
+                    this.syncEditorToLayer();
+                },
+
+                applyInlineStyle(styleProps) {
+                    const editor = this.$refs.richTextEditor;
+                    if (!editor) return;
+                    const range = this.restoreEditorSelection();
+                    if (!range || range.collapsed) return;
+
+                    const span = document.createElement('span');
+                    if (styleProps.color) span.style.color = styleProps.color;
+                    if (styleProps.fontFamily) span.style.fontFamily = styleProps.fontFamily;
+                    if (styleProps.fontWeight) span.style.fontWeight = styleProps.fontWeight;
+                    if (styleProps.fontSize) span.style.fontSize = styleProps.fontSize;
+
+                    const extracted = range.extractContents();
+                    // Strip overriding same style properties on nested spans so innermost wraps cleanly
+                    extracted.querySelectorAll('span').forEach((child) => {
+                        if (styleProps.color) child.style.color = '';
+                        if (styleProps.fontFamily) child.style.fontFamily = '';
+                        if (styleProps.fontWeight) child.style.fontWeight = '';
+                        if (styleProps.fontSize) child.style.fontSize = '';
+                    });
+                    span.appendChild(extracted);
+                    range.insertNode(span);
+
+                    const sel = window.getSelection();
+                    const newRange = document.createRange();
+                    newRange.selectNodeContents(span);
+                    sel.removeAllRanges();
+                    sel.addRange(newRange);
+                    this.savedRange = newRange.cloneRange();
+                    this.syncEditorToLayer();
+                },
+
+                insertNewlineInEditor() {
+                    const editor = this.$refs.richTextEditor;
+                    if (!editor) return;
+                    const range = this.restoreEditorSelection();
+                    const br = document.createElement('br');
+                    if (range) {
+                        range.deleteContents();
+                        range.insertNode(br);
+                        range.setStartAfter(br);
+                        range.collapse(true);
+                        const sel = window.getSelection();
+                        sel.removeAllRanges();
+                        sel.addRange(range);
+                        this.savedRange = range.cloneRange();
+                    } else {
+                        editor.appendChild(br);
+                    }
+                    this.syncEditorToLayer();
+                },
+
+                insertBulletInEditor() {
+                    const editor = this.$refs.richTextEditor;
+                    if (!editor) return;
+                    const range = this.restoreEditorSelection();
+                    const txt = document.createTextNode('• ');
+                    if (range) {
+                        range.deleteContents();
+                        range.insertNode(txt);
+                        range.setStartAfter(txt);
+                        range.collapse(true);
+                        const sel = window.getSelection();
+                        sel.removeAllRanges();
+                        sel.addRange(range);
+                        this.savedRange = range.cloneRange();
+                    } else {
+                        editor.appendChild(txt);
+                    }
+                    this.syncEditorToLayer();
+                },
+
+                clearInlineFormatting() {
+                    const layer = this.selectedLayer();
+                    if (!layer || layer.type !== 'text') return;
+                    this.pushHistory();
+                    this.syncEditorToLayer();
+                    layer.richTokens = null;
+                    this.$nextTick(() => this.syncEditorDomFromSelectedLayer());
+                    this.requestRender();
+                },
+
+                syncEditorToLayer() {
+                    const editor = this.$refs.richTextEditor;
+                    const layer = this.selectedLayer();
+                    if (!editor || !layer || layer.type !== 'text') return;
+
+                    const tokens = [];
+                    const walk = (node, inherited, isFirstChildOfBlock = false) => {
+                        if (node.nodeType === Node.TEXT_NODE) {
+                            const val = node.nodeValue || '';
+                            if (val !== '') {
+                                tokens.push({ text: val, ...inherited });
+                            }
+                            return;
+                        }
+                        if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+                        const tag = node.tagName.toLowerCase();
+                        if (tag === 'br') {
+                            tokens.push({ text: '\n', ...inherited });
+                            return;
+                        }
+
+                        const isBlock = tag === 'div' || tag === 'p' || tag === 'li';
+                        if (isBlock && tokens.length > 0 && !isFirstChildOfBlock) {
+                            const prev = tokens[tokens.length - 1];
+                            if (!prev.text.endsWith('\n')) {
+                                tokens.push({ text: '\n', ...inherited });
+                            }
+                        }
+
+                        const nextStyle = { ...inherited };
+                        if (tag === 'b' || tag === 'strong') nextStyle.bold = true;
+                        if (tag === 'i' || tag === 'em') nextStyle.italic = true;
+                        if (tag === 'u') nextStyle.underline = true;
+                        if (tag === 's' || tag === 'strike' || tag === 'del') nextStyle.strike = true;
+
+                        if (node.style) {
+                            if (node.style.color) nextStyle.color = node.style.color;
+                            if (node.style.fontFamily) nextStyle.fontFamily = node.style.fontFamily.replace(/["']/g, '').trim();
+                            if (node.style.fontWeight) nextStyle.weight = node.style.fontWeight;
+                            if (node.style.fontStyle === 'italic') nextStyle.italic = true;
+                            if (node.style.fontSize) {
+                                const parsedSz = parseInt(node.style.fontSize, 10);
+                                if (!Number.isNaN(parsedSz) && parsedSz >= 6) nextStyle.fontSize = parsedSz;
+                            }
+                            const td = node.style.textDecoration || node.style.textDecorationLine || '';
+                            if (td.includes('underline')) nextStyle.underline = true;
+                            if (td.includes('line-through')) nextStyle.strike = true;
+                        }
+
+                        if (tag === 'font' && node.getAttribute('color')) {
+                            nextStyle.color = node.getAttribute('color');
+                        }
+
+                        const children = Array.from(node.childNodes);
+                        children.forEach((child, idx) => walk(child, nextStyle, idx === 0 && isBlock));
+                    };
+
+                    Array.from(editor.childNodes).forEach((child, idx) => walk(child, {}, idx === 0));
+
+                    // Collapse trailing auto-inserted BR at end of contentEditable if empty line
+                    if (tokens.length > 0 && tokens[tokens.length - 1].text === '\n' && editor.innerHTML.endsWith('<br>') && !editor.innerHTML.endsWith('<br><br>')) {
+                        tokens.pop();
+                    }
+
+                    // Merge adjacent identical tokens cleanly
+                    const merged = [];
+                    for (const t of tokens) {
+                        const prev = merged[merged.length - 1];
+                        const sig = (o) => JSON.stringify([o.color || '', o.fontFamily || '', o.weight || '', o.bold || false, o.italic || false, o.underline || false, o.strike || false, o.fontSize || '']);
+                        if (prev && sig(prev) === sig(t)) {
+                            prev.text += t.text;
+                        } else {
+                            merged.push(t);
+                        }
+                    }
+
+                    layer.richTokens = merged;
+                    layer.text = merged.map((m) => m.text).join('');
+                    this.requestRender();
                 },
 
                 nextId(prefix) {
@@ -1199,16 +1614,17 @@
 
                 addTextLayer() {
                     this.pushHistory();
-                    const w = Math.round(this.template.trim_width_px * 0.72);
-                    const h = Math.round(Math.min(this.template.trim_width_px, this.template.trim_height_px) * 0.09);
+                    const w = Math.round(this.template.trim_width_px * 0.78);
+                    const h = Math.round(this.template.trim_height_px * 0.22);
                     const id = this.nextId('txt');
                     this.template.layers.push({
                         id,
-                        name: 'Custom Label',
+                        name: 'Text Block',
                         type: 'text',
-                        text: 'STAFF IDENTITY CARD',
+                        text: 'This card is the property of\nWaldo Dynasty.',
+                        richTokens: null,
                         x: Math.round((this.template.trim_width_px - w) / 2),
-                        y: Math.round(this.template.trim_height_px * 0.06),
+                        y: Math.round(this.template.trim_height_px * 0.14),
                         width: w,
                         height: h,
                         rotation: 0,
@@ -1216,17 +1632,24 @@
                         visible: true,
                         locked: false,
                         fontFamily: 'Plus Jakarta Sans',
-                        fontSize: Math.max(18, Math.round(h * 0.55)),
-                        fontWeight: '700',
+                        fontSize: Math.max(18, Math.round(Math.min(this.template.trim_width_px, this.template.trim_height_px) * 0.044)),
+                        fontWeight: '600',
                         fontStyle: 'normal',
+                        underline: false,
+                        strike: false,
                         color: '#0f172a',
                         align: 'center',
-                        verticalAlign: 'middle',
+                        verticalAlign: 'top',
                         textTransform: 'none',
                         letterSpacing: 0,
-                        lineHeight: 1.2,
-                        maxLines: 1,
+                        lineHeight: 1.35,
+                        wrapText: true,
+                        maxLines: 0,
                         autoShrink: true,
+                        shadow: false,
+                        boxBgColor: null,
+                        boxBgPadding: 10,
+                        boxBgRadius: 12,
                     });
                     this.selectLayer(id);
                     this.requestRender();
@@ -1631,7 +2054,7 @@
 
                 handleKeydown(e) {
                     const tag = (document.activeElement?.tagName || '').toLowerCase();
-                    const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+                    const inInput = tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(document.activeElement?.isContentEditable);
 
                     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
                         if (!inInput) {
@@ -1686,6 +2109,7 @@
                     const parsed = JSON.parse(this.history[this.historyIndex]);
                     this.template = parsed.template;
                     this.selectedLayerId = parsed.selectedLayerId;
+                    this.$nextTick(() => this.syncEditorDomFromSelectedLayer());
                     this.requestRender();
                 },
 
@@ -1695,6 +2119,7 @@
                     const parsed = JSON.parse(this.history[this.historyIndex]);
                     this.template = parsed.template;
                     this.selectedLayerId = parsed.selectedLayerId;
+                    this.$nextTick(() => this.syncEditorDomFromSelectedLayer());
                     this.requestRender();
                 },
 

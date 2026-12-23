@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.46.3';
+    public const CURRENT_VERSION = '2.46.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.46.4',
+                'date' => '2026-12-23',
+                'type' => 'Patch',
+                'badge' => 'Rich Text Studio',
+                'badge_color' => 'info',
+                'title' => 'Multi-Line Word Wrap, Rich Inline Formatting & Typography Controls in ID Card Studio',
+                'summary' => 'Added automatic multi-line paragraph wrapping, explicit newline handling, a rich inline text formatter (mixed colors, fonts, weights, sizes, bold, italic, underline, strikethrough, bullets), Justify & Vertical alignment, backdrop pills, and expanded print-ready font choices.',
+                'sections' => [
+                    'Rich Canvas Typography & Wrapping (`id-card-engine.js`, `template-studio.blade.php`, `IdCardGenerationService`)' => [
+                        'Upgraded drawTextLayer() to wrap multi-style richTokens across lines automatically (default wrapText: true, maxLines: 0 = unlimited for Text Blocks), preserve explicit Enter newlines, justify non-terminal lines, draw underline/strikethrough/highlight pills/drop shadows, and preload per-span font families.',
+                        'Added an interactive Rich Text Editor inside ID Card Studio supporting inline selection styling (Bold, Italic, Underline, Strikethrough, New Line, Bullet, Color swatches/picker, Font Family, Light 300 to Black 900 weights, and Size overrides) alongside Google Fonts loading across both Studio and Batch ZIP export.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.46.3',
                 'date' => '2026-12-23',

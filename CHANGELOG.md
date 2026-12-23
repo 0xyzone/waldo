@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.46.4] - 2026-12-23
+
+### Added & Improved
+- **Multi-Line Text Wrapping & Rich Text Studio (`id-card-engine.js`, `template-studio.blade.php`, `IdCardGenerationService`, `generate-id-cards.blade.php`)**:
+  - Upgraded canvas text layout (`drawTextLayer`, `layoutRichLines`, `buildNormalizedTextRuns`) to automatically wrap paragraph blocks inside box bounds (`wrapText: true`, `maxLines: 0 = unlimited`), preserve explicit newlines, justify text lines, render inline rich runs, underline/strikethrough, highlight pills, text backdrop cards, and drop shadows.
+  - Replaced single-line plain text input with an interactive Rich Text toolbar allowing mixed per-selection colors, font families, font weights (`300`–`900`), font sizes, Bold/Italic/Underline/Strikethrough, bullet points, newline insertion, vertical alignment, line height, and letter spacing.
+  - Expanded available font families with `Poppins`, `Montserrat`, `Outfit`, `Roboto`, `Lato`, `Open Sans`, `Playfair Display`, `Oswald`, and `JetBrains Mono` loaded identically in both Studio and Batch ZIP generation.
+
 ## [2.46.3] - 2026-12-23
 
 ### Fixed & Improved
