@@ -106,6 +106,8 @@ class Employee extends Model
             EmployeeIdPhoto::firstOrCreate([
                 'employee_code' => $employee->employee_code,
             ]);
+
+            EmployeeIdVerification::ensureForEmployeeCode($employee->employee_code);
         });
 
         static::saving(function (Employee $employee) {
@@ -275,6 +277,22 @@ class Employee extends Model
     public function idPhoto(): HasOne
     {
         return $this->hasOne(EmployeeIdPhoto::class, 'employee_code', 'employee_code');
+    }
+
+    /**
+     * Get the ID card QR verification token record for the Employee.
+     */
+    public function idVerification(): HasOne
+    {
+        return $this->hasOne(EmployeeIdVerification::class, 'employee_code', 'employee_code');
+    }
+
+    /**
+     * Get all security scan verification logs for the Employee.
+     */
+    public function idVerificationLogs(): HasMany
+    {
+        return $this->hasMany(IdCardVerificationLog::class, 'employee_code', 'employee_code');
     }
 
     /**

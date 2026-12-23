@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.45.1';
+    public const CURRENT_VERSION = '2.46.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,32 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.46.0',
+                'date' => '2026-12-23',
+                'type' => 'Minor',
+                'badge' => 'ID Card Studio & Security QR',
+                'badge_color' => 'success',
+                'title' => 'ID Card Template Studio, Print-Ready JPG ZIP Generator & Security QR Verification',
+                'summary' => 'Added a layered HTML5 canvas ID card template studio (default 55 × 85 mm portrait & landscape/custom sizes @ 300 DPI), print-ready JPG + ZIP batch exporter, super_admin variable governance, and authenticated Security QR verification with camera scanner and audit logs.',
+                'sections' => [
+                    'Layered ID Card Template Studio (`IT → ID Card Templates`)' => [
+                        'Created id_card_templates table, IdCardTemplate model, IdCardTemplateResource, IdCardTemplatePolicy, and full-width interactive Studio pages supporting drag-and-drop layers, 8-point resizing, center snap guides, Undo/Redo, and live real-employee preview switching.',
+                        'Supported uploaded PNG/JPG/WebP backgrounds, solid colors, multi-stop linear/radial gradients, geometric shapes (rectangle, rounded box, circle, line), custom fonts, circular-locked employee portraits, dynamic DB fields formatted with 01 Jan 2027 dates, and vector-crisp Security QR codes.',
+                    ],
+                    'Batch Print JPG + ZIP Generator & Missing Photo Prompt (`IT → Generate ID Cards`)' => [
+                        'Added client-side HTML5 <canvas> + JSZip batch generator producing individual CWD001 - Prabal Pradhan.jpg files bundled cleanly into a single ZIP without server timeout limits.',
+                        'Integrated directly into ID Card Prints (header & selected-row bulk actions honoring department, status, and batch Issued/Expiry dates) and direct employee selection mode, including a pre-flight Missing Photo warning banner with inline Circle Cropper photo upload.',
+                    ],
+                    'Super Admin Variable Controls & Print Shop Defaults (`IT → ID Card Print Settings`)' => [
+                        'Added configurable default card width/height (55 × 85 mm default), orientation, DPI, bleed margin, and JPG quality alongside super_admin-only toggles controlling which employee DB variables and visuals are permitted in templates and exports.',
+                    ],
+                    'Security QR Verification & Audit History (`IT → Verify ID Card` & `IT → ID Scan Logs`)' => [
+                        'Created employee_id_verifications (cryptographic revocable tokens per employee) and id_card_verification_logs tables with Security role permissions and token rotation actions.',
+                        'Built authenticated /verify/{token} mobile verification view plus an in-app html5-qrcode camera scanner and manual lookup verifier displaying live directory photo match, Active/Caution/Invalid status verdict, and full audit log history.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.45.1',
                 'date' => '2026-12-22',

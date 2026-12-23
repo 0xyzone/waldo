@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\IdCardPrintReports\Pages;
 
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
+use App\Filament\Pages\GenerateIdCards;
 use App\Filament\Pages\ManageIdCardPrintSettings;
 use App\Filament\Resources\IdCardPrintReports\IdCardPrintReportResource;
 use App\Models\Employee;
@@ -599,6 +600,20 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         $this->resetTable();
                     }),
 
+                BulkAction::make('generateSelectedIdCardsZip')
+                    ->label('Generate ID Cards (ZIP)')
+                    ->icon('heroicon-m-archive-box-arrow-down')
+                    ->color('primary')
+                    ->visible(fn (): bool => GenerateIdCards::canAccess())
+                    ->action(function (Collection $records): void {
+                        $ids = $records->pluck('id')->filter()->values()->all();
+
+                        $this->redirect(GenerateIdCards::getUrl([
+                            'report_id' => $this->record->id,
+                            'item_ids' => implode(',', $ids),
+                        ]));
+                    }),
+
                 DeleteBulkAction::make()
                     ->after(function () {
                         $this->record->update([
@@ -652,6 +667,17 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('generateIdCardsZip')
+                ->label('Generate ID Cards (ZIP)')
+                ->icon('heroicon-m-archive-box-arrow-down')
+                ->color('warning')
+                ->visible(fn (): bool => GenerateIdCards::canAccess())
+                ->url(fn (): string => GenerateIdCards::getUrl([
+                    'report_id' => $this->record->id,
+                    'department' => $this->activeDepartment !== 'ALL' ? $this->activeDepartment : null,
+                    'status' => $this->activeStatus !== 'ALL' ? $this->activeStatus : null,
+                ])),
+
             Action::make('downloadCsv')
                 ->label('Download CSV')
                 ->icon('heroicon-m-arrow-down-tray')

@@ -8,6 +8,7 @@ use App\Http\Controllers\EmployeePromotionPrintController;
 use App\Http\Controllers\EmployeeSsidController;
 use App\Http\Controllers\FontController;
 use App\Http\Controllers\IdCardPrintReportPrintController;
+use App\Http\Controllers\IdCardVerificationController;
 use App\Http\Controllers\ImpersonationSwitchController;
 use App\Http\Controllers\LetterController;
 use App\Http\Controllers\LetterGlobalVariableController;
@@ -157,6 +158,12 @@ Route::prefix('/tips/eom-gom-reports/{report}')->middleware('auth')->group(funct
 // ID Card Print Reports Sheet
 Route::get('/id-card-print-reports/{report}/print', [IdCardPrintReportPrintController::class, 'print'])
     ->name('id-card-print-reports.print')
+    ->middleware('auth');
+
+// Security QR Verification for Printed Employee ID Cards (Option A: authenticated + Scan permission)
+Route::get('/verify/{token}', [IdCardVerificationController::class, 'show'])
+    ->name('id-card.verify')
+    ->where('token', '[A-Za-z0-9_-]{8,128}')
     ->middleware('auth');
 
 // Salary Increment Recommendation Form Printing (Blank & Record)

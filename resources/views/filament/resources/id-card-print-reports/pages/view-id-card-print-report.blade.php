@@ -30,6 +30,17 @@
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            @if (\App\Filament\Pages\GenerateIdCards::canAccess())
+                <a href="{{ \App\Filament\Pages\GenerateIdCards::getUrl([
+                    'report_id' => $record->id,
+                    'department' => $activeDepartment !== 'ALL' ? $activeDepartment : null,
+                    'status' => $activeStatus !== 'ALL' ? $activeStatus : null,
+                ]) }}"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg shadow-sm transition">
+                    <x-heroicon-m-archive-box-arrow-down class="w-4 h-4" />
+                    <span>Generate ID Cards (ZIP)</span>
+                </a>
+            @endif
             <button type="button"
                     wire:click="downloadFilteredCsv"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-sm transition cursor-pointer">

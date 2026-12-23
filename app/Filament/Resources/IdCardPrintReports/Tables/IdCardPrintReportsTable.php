@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\IdCardPrintReports\Tables;
 
+use App\Filament\Pages\GenerateIdCards;
 use App\Models\IdCardPrintReport;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -122,6 +123,12 @@ class IdCardPrintReportsTable
             ])
             ->actions([
                 ViewAction::make(),
+                Action::make('generateZip')
+                    ->label('Generate ZIP')
+                    ->icon('heroicon-m-archive-box-arrow-down')
+                    ->color('warning')
+                    ->visible(fn (): bool => GenerateIdCards::canAccess())
+                    ->url(fn (IdCardPrintReport $record): string => GenerateIdCards::getUrl(['report_id' => $record->id])),
                 Action::make('print')
                     ->label('Print Sheet')
                     ->icon('heroicon-m-printer')

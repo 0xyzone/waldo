@@ -2,11 +2,14 @@
 
 namespace App\Filament\Resources\EmployeeIdPhotos\Tables;
 
+use App\Filament\Pages\VerifyIdCard;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\EmployeeIdPhoto;
+use App\Models\EmployeeIdVerification;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -159,6 +162,23 @@ class EmployeeIdPhotosTable
                         && Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->exists((string) $record->photo_path))
                     ->action(fn (EmployeeIdPhoto $record): StreamedResponse => Storage::disk(EmployeeIdPhoto::PHOTO_DISK)
                         ->download((string) $record->photo_path, $record->download_filename)),
+                Action::make('regenerateQrToken')
+                    ->label('Rotate QR Token')
+                    ->icon(Heroicon::OutlinedQrCode)
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (EmployeeIdPhoto $record): string => 'Rotate QR Token — '.strtoupper((string) $record->employee_code))
+                    ->modalDescription('Generating a new security QR token immediately invalidates any previously printed ID card QR codes for this employee. Proceed?')
+                    ->visible(fn (): bool => VerifyIdCard::canRegenerateTokens())
+                    ->action(function (EmployeeIdPhoto $record): void {
+                        $verification = EmployeeIdVerification::ensureForEmployeeCode((string) $record->employee_code)->rotateToken();
+
+                        Notification::make()
+                            ->title('QR Verification Token Rotated')
+                            ->body(strtoupper((string) $record->employee_code)." updated to Token v{$verification->token_version}. Old card QRs are now invalid.")
+                            ->success()
+                            ->send();
+                    }),
             ]);
     }
 }

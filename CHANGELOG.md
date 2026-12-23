@@ -4,6 +4,21 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.46.0] - 2026-12-23
+
+### Added
+- **Layered ID Card Template Studio (`IdCardTemplate`, `IdCardTemplateResource`, `CreateIdCardTemplate`, `EditIdCardTemplate`, `template-studio.blade.php`, `resources/js/id-card-engine.js`)**:
+  - Added single-sided ID card template builder under `IT` defaulting to `55 × 85 mm` (85 × 55 mm portrait) @ `300 DPI` (`650 × 1004 px`), supporting portrait/landscape presets, custom dimensions, configurable DPI/bleed/corner radius/JPG quality, and starter layout generation.
+  - Supports uploaded background artwork, solid fills, multi-stop linear/radial gradients, shapes (`rect`, `rounded_rect`, `circle`, `line`), static text/logo layers, custom fonts (`CustomFont`), strictly circular employee photos, dynamic employee variables (`01 Jan 2027` date formatting), and crisp QR code layers with live database preview switching and Undo/Redo.
+- **Batch Print-Ready JPG + ZIP Generator (`GenerateIdCards`, `IdCardGenerationService`, `ViewIdCardPrintReport`, `IdCardPrintReportsTable`)**:
+  - Powered by client-side HTML5 `<canvas>` + `jszip` + `qrcode`, exporting individual `CWD001 - Prabal Pradhan.jpg` files packaged into a `.zip` directly from `ID Card Prints` batches (header button + table bulk action) or direct employee selection.
+  - Added pre-flight Missing Photo warning banner listing employees without a circle photo, featuring inline Circle Cropper photo upload modals plus `Skip` / `Initials Fallback` options.
+- **Super Admin Variable Governance & Print Defaults (`ManageIdCardPrintSettings`, `IdCardVariableService`)**:
+  - Added default print-shop card dimensions/DPI/bleed settings and `super_admin`-only toggles governing which DB variables, photo, and QR code fields are permitted across template design and card export payloads.
+- **Authenticated Security QR Verification & Scan Logs (`EmployeeIdVerification`, `IdCardVerificationLog`, `IdCardVerificationService`, `IdCardVerificationController`, `VerifyIdCard`, `IdCardVerificationLogResource`, `verify-result.blade.php`)**:
+  - Added `employee_id_verifications` (backfilled revocable cryptographic tokens, auto-provisioned on `Employee::created`, and rotatable from `VerifyIdCard` & `EmployeeIdPhotosTable`) and `id_card_verification_logs` plus a dedicated `Security` role migration (`2026_12_23_100516_sync_id_card_feature_permissions_and_security_role`).
+  - Added login-gated `/verify/{token}` mobile verification page and in-app `html5-qrcode` camera scanner + manual lookup under `IT → Verify ID Card` and read-only audit history under `IT → ID Scan Logs`.
+
 ## [2.45.1] - 2026-12-22
 
 ### Fixed
