@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.47.1';
+    public const CURRENT_VERSION = '2.47.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.47.2',
+                'date' => '2026-12-24',
+                'type' => 'Patch',
+                'badge' => 'UX Fix',
+                'badge_color' => 'info',
+                'title' => 'Refresh Employee Tab Counts Immediately After Onboarding',
+                'summary' => 'Cleared cached tab definitions, content schema, and table records after Livewire actions in ListEmployees so tab badge counts (such as Not Boarded) update immediately when confirming onboarding or other status changes.',
+                'sections' => [
+                    'Employee List Tabs (`ListEmployees`)' => [
+                        'Overrode afterActionCalled() to unset cachedTabs and cachedSchemas[\'content\'] and flush cached table records after any row, slide-over, bulk, or header action completes.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.47.1',
                 'date' => '2026-12-23',

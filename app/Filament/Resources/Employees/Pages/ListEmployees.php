@@ -74,6 +74,19 @@ class ListEmployees extends ListRecords
         return 'active';
     }
 
+    /**
+     * Invalidate cached tab badges, content schema, and table records after
+     * any row, modal, bulk, or header action finishes so badge counts (e.g.
+     * "Not Boarded" after onboarding) reflect updated database state immediately.
+     */
+    protected function afterActionCalled(Action $action): void
+    {
+        parent::afterActionCalled($action);
+
+        unset($this->cachedTabs, $this->cachedSchemas['content']);
+        $this->flushCachedTableRecords();
+    }
+
     protected function getHeaderActions(): array
     {
         return [
