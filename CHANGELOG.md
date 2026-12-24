@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.47.3] - 2026-12-24
+
+### Fixed & Improved
+- **Mobile Sidebar Hamburger Speed (`resources/css/filament/kamkaj/theme.css`, `resources/views/filament/mobile-sidebar-gestures.blade.php`)**:
+  - Removed stacked `-200%` double-transform (`translate` + `transform`), animated `width`/`min-width`/`max-width` layout reflows, full-viewport animated `backdrop-filter: blur(8px)`, and root `:has()` invalidations on mobile `< 1024px`, switching to a snappy `180ms` GPU `translate` slide and `touch-action: manipulation` on topbar/sidebar toggles.
+  - Updated `mobile-sidebar-gestures.blade.php` so taps on `.fi-topbar` / `.fi-topbar-open-sidebar-btn` / `.fi-topbar-close-sidebar-btn` never trigger edge-swipe interception or synchronous DOM reflows, and attached `pointermove` listeners only during active edge swipes.
+
 ## [2.47.2] - 2026-12-24
 
 ### Fixed

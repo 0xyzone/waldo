@@ -227,15 +227,8 @@ a,
     background-color: var(--surface-card) !important;
     border-right: 1px solid var(--surface-border) !important;
     transition:
-        translate 350ms cubic-bezier(0.16, 1, 0.3, 1),
-        transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
-        width 300ms cubic-bezier(0.16, 1, 0.3, 1),
-        max-width 300ms cubic-bezier(0.16, 1, 0.3, 1),
-        min-width 300ms cubic-bezier(0.16, 1, 0.3, 1),
-        box-shadow 350ms ease,
         background-color var(--duration-normal) ease,
         border-color var(--duration-normal) ease !important;
-    will-change: translate, transform, width;
 }
 
 :is(.dark, :root.dark) .fi-sidebar {
@@ -246,22 +239,24 @@ a,
 /* Mobile Off-Canvas Drawer Slide Animations (< 1024px) */
 @media (max-width: 1023.98px) {
     .fi-sidebar {
-        transition:
-            translate 350ms cubic-bezier(0.16, 1, 0.3, 1),
-            transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
-            box-shadow 350ms ease !important;
-        will-change: translate, transform;
+        width: var(--sidebar-width, 18rem) !important;
+        max-width: min(85vw, var(--sidebar-width, 18rem)) !important;
+        min-width: 0 !important;
+        transform: none !important;
+        contain: layout style paint;
+        transition: translate 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+        will-change: translate;
     }
 
     .fi-sidebar.fi-sidebar-open {
         translate: 0 0 !important;
-        transform: translateX(0) !important;
-        box-shadow: 12px 0 40px -5px rgba(0, 0, 0, 0.35) !important;
+        transform: none !important;
+        box-shadow: 12px 0 36px -6px rgba(0, 0, 0, 0.38) !important;
     }
 
     .fi-sidebar:not(.fi-sidebar-open) {
         translate: -100% 0 !important;
-        transform: translateX(-100%) !important;
+        transform: none !important;
         box-shadow: none !important;
     }
 
@@ -270,34 +265,20 @@ a,
     }
 
     .fi-sidebar-close-overlay {
-        backdrop-filter: blur(8px) !important;
-        -webkit-backdrop-filter: blur(8px) !important;
-        background-color: rgba(11, 15, 25, 0.55) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background-color: rgba(6, 9, 16, 0.54) !important;
         cursor: pointer !important;
-        transition:
-            opacity 300ms ease,
-            backdrop-filter 300ms ease !important;
+        transition: opacity 150ms ease !important;
     }
 
-    /* Prevent overlay from intercepting touches or showing when sidebar is closed or dragging is not active */
-    .fi-sidebar-close-overlay[style*="display: none"],
-    .fi-sidebar-close-overlay[style*="opacity: 0"],
-    .fi-sidebar-close-overlay[style*="pointer-events: none"],
-    .fi-layout:not(:has(.fi-sidebar.fi-sidebar-open)):not(
-            :has(.fi-sidebar.fi-sidebar-dragging)
-        )
-        .fi-sidebar-close-overlay {
-        display: none !important;
-        pointer-events: none !important;
-        opacity: 0 !important;
-        visibility: hidden !important;
-    }
-
-    /* Hide edge pull handle when sidebar is open so it does not float over sidebar contents */
-    .fi-layout:has(.fi-sidebar.fi-sidebar-open) #mobile-edge-handle {
-        opacity: 0 !important;
-        pointer-events: none !important;
-        transform: translateY(-50%) translateX(-100%) !important;
+    .fi-topbar-open-sidebar-btn,
+    .fi-topbar-close-sidebar-btn,
+    .fi-layout-sidebar-toggle-btn,
+    .fi-sidebar-open-sidebar-btn,
+    .fi-sidebar-close-sidebar-btn {
+        touch-action: manipulation !important;
+        -webkit-tap-highlight-color: transparent;
     }
 }
 

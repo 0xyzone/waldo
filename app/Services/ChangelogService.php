@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.47.2';
+    public const CURRENT_VERSION = '2.47.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.47.3',
+                'date' => '2026-12-24',
+                'type' => 'Patch',
+                'badge' => 'Performance',
+                'badge_color' => 'info',
+                'title' => 'Instant Mobile Hamburger Sidebar Open & Smooth GPU Slide',
+                'summary' => 'Eliminated mobile hamburger sidebar tap lag by removing double-stacked offscreen transforms, full-viewport overlay backdrop blur transitions, layout-thrashing width animations, and edge-swipe gesture contention over the topbar toggle button.',
+                'sections' => [
+                    'Mobile Drawer Performance (`theme.css`, `mobile-sidebar-gestures.blade.php`)' => [
+                        'Removed stacked transform: translateX(-100%) alongside CSS translate: -100% (which pushed the closed drawer to -200% offscreen) and kept fixed mobile sidebar width with compositor-only 180ms translate animation and touch-action: manipulation.',
+                        'Replaced animated full-screen backdrop-filter: blur(8px) and expensive root :has() invalidations on .fi-sidebar-close-overlay with lightweight pure-opacity scrim transitions.',
+                        'Updated mobile-sidebar-gestures.blade.php to skip topbar/hamburger controls, attach move listeners only during active swipes, exit fast outside the left edge without synchronous reflows, and include Filament v5 topbar sidebar button selectors.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.47.2',
                 'date' => '2026-12-24',
