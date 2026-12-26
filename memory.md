@@ -1160,6 +1160,10 @@
 - **CSS Drawer & Overlay Optimization (`resources/css/filament/kamkaj/theme.css`)**: Removed stacked `-200%` off-screen transforms (`translate` + `transform`), animated `width`/`min-width`/`max-width` layout reflows, full-viewport animated `backdrop-filter: blur(8px)`, and root `.fi-layout:has(...)` invalidations under `< 1024px`. Fixed mobile sidebar width upfront (`contain: layout style paint`), switched to a fast `180ms` compositor-only `translate` slide, lightweight `150ms` opacity overlay, and `touch-action: manipulation` on topbar/sidebar toggles.
 - **Gesture Contention Fix (`resources/views/filament/mobile-sidebar-gestures.blade.php`)**: Excluded `.fi-topbar`, `.fi-topbar-open-sidebar-btn`, `.fi-topbar-close-sidebar-btn`, and sidebar toggle buttons from edge-swipe capture and click-outside interception, hid `#mobile-edge-handle` natively via Alpine `x-show`, exited fast outside the left edge threshold before forced layout/DOM checks, and attached `{ passive: false }` move listeners only while actively swiping.
 
+### 129. Roster Management Naming & Roster Done Toggle (`v2.47.4`)
+- **Sidebar & Copy Standardization (`ManualAttendanceEmployeeResource`, `ManualAttendanceStaffResource`)**: Kept class names, slugs, and Shield policies intact while renaming UI labels under `Roster Management` to: `1. Manual Rosters Employees` (`sort 9`), `2. Monthly Manual Rosters` (`sort 10`), `3. Manual Attendance Employees` (`sort 11`), `4. Monthly Manual Attendances` (`sort 12`), and aligned form/table/checklist copy across both resources.
+- **Roster Done Switch (`ViewMonthlyManualRoster.php`)**: Converted `is_roster_updated` (`Roster Done`) from `CheckboxColumn` to `ToggleColumn` (`onColor('success')`, `offColor('gray')`).
+
 
 
 

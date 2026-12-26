@@ -20,8 +20,8 @@ class ManualAttendanceEmployeeForm
     {
         return $schema
             ->components([
-                Section::make('Manual Attendance Employee')
-                    ->description('Designate employees whose attendance is tracked manually instead of automated biometrics.')
+                Section::make('Manual Roster Employee')
+                    ->description('Designate employees whose monthly rosters are tracked manually instead of automated biometrics.')
                     ->schema([
                         Grid::make(1)->schema([
                             Select::make('employee_code')
@@ -91,13 +91,13 @@ class ManualAttendanceEmployeeForm
                         ]),
 
                         Toggle::make('is_active')
-                            ->label('Active for Manual Attendance')
+                            ->label('Active for Manual Rosters')
                             ->default(true)
                             ->helperText('When enabled, this employee will be automatically populated into new monthly manual roster checklists.'),
 
                         Textarea::make('notes')
                             ->label('Notes / Remarks')
-                            ->placeholder('e.g. Special schedule, kitchen staff, remote manual attendance')
+                            ->placeholder('e.g. Special schedule, kitchen staff, remote manual roster')
                             ->rows(3),
                     ]),
                 ActionLogSection::make(),

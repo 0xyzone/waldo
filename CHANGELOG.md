@@ -4,6 +4,18 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.47.4] - 2026-12-26
+
+### Changed
+- **Roster Management Naming & Toggle Column (`ManualAttendanceEmployeeResource`, `ManualAttendanceStaffResource`, `ViewMonthlyManualRoster`)**:
+  - Updated navigation and resource labels under **Roster Management** to:
+    1. `Manual Rosters Employees`
+    2. `Monthly Manual Rosters`
+    3. `Manual Attendance Employees`
+    4. `Monthly Manual Attendances`
+    with matching internal form, table, and sync prompt wording.
+  - Replaced `CheckboxColumn` with `ToggleColumn` (`onColor('success')`, `offColor('gray')`) on the `Roster Done` column in `ViewMonthlyManualRoster`.
+
 ## [2.47.3] - 2026-12-24
 
 ### Fixed & Improved

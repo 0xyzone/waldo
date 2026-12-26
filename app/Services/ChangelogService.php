@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.47.3';
+    public const CURRENT_VERSION = '2.47.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.47.4',
+                'date' => '2026-12-26',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Standardize Roster Management Resource Names & Use Toggle for Roster Done',
+                'summary' => 'Renamed Roster Management sidebar and UI labels to clearly distinguish Manual Rosters Employees from Manual Attendance Employees, and converted the Monthly Manual Rosters Roster Done column from a checkbox to a toggle switch.',
+                'sections' => [
+                    'Roster Management Naming & Toggle Switch (`ManualAttendanceEmployeeResource`, `ManualAttendanceStaffResource`, `ViewMonthlyManualRoster`)' => [
+                        'Renamed navigation and plural labels under Roster Management to: 1. Manual Rosters Employees, 2. Monthly Manual Rosters, 3. Manual Attendance Employees, 4. Monthly Manual Attendances, along with aligned form, table, and checklist copy.',
+                        'Replaced CheckboxColumn::make(\'is_roster_updated\') in ViewMonthlyManualRoster with ToggleColumn::make(\'is_roster_updated\') styled with success/gray on/off colors.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.47.3',
                 'date' => '2026-12-24',

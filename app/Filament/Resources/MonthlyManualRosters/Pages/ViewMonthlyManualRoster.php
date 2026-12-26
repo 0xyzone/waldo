@@ -18,8 +18,8 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Set;
-use Filament\Tables\Columns\CheckboxColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -133,8 +133,10 @@ class ViewMonthlyManualRoster extends ViewRecord implements HasTable
                     ->orderByNumericCode();
             })
             ->columns([
-                CheckboxColumn::make('is_roster_updated')
+                ToggleColumn::make('is_roster_updated')
                     ->label('Roster Done')
+                    ->onColor('success')
+                    ->offColor('gray')
                     ->alignCenter()
                     ->afterStateUpdated(function (MonthlyManualRosterItem $record, bool $state): void {
                         $record->update([
@@ -207,7 +209,7 @@ class ViewMonthlyManualRoster extends ViewRecord implements HasTable
                     ->label('Sync Active Employees')
                     ->icon('heroicon-m-arrow-path')
                     ->color('primary')
-                    ->tooltip('Import any newly added active manual attendance employees into this checklist')
+                    ->tooltip('Import any newly added active manual roster employees into this checklist')
                     ->action(function (): void {
                         $existingCodes = MonthlyManualRosterItem::where('monthly_manual_roster_id', $this->record->id)
                             ->pluck('employee_code')
@@ -221,7 +223,7 @@ class ViewMonthlyManualRoster extends ViewRecord implements HasTable
                         if ($missingEmployees->isEmpty()) {
                             Notification::make()
                                 ->title('Roster Up to Date')
-                                ->body('All active manual attendance employees are already in this checklist.')
+                                ->body('All active manual roster employees are already in this checklist.')
                                 ->info()
                                 ->send();
 
@@ -339,7 +341,7 @@ class ViewMonthlyManualRoster extends ViewRecord implements HasTable
                     ->color('success')
                     ->requiresConfirmation()
                     ->modalHeading('Mark All as Done')
-                    ->modalDescription('Are you sure you want to mark all manual attendance employees as roster updated in HRMS?')
+                    ->modalDescription('Are you sure you want to mark all manual roster employees as roster updated in HRMS?')
                     ->action(function (): void {
                         MonthlyManualRosterItem::where('monthly_manual_roster_id', $this->record->id)
                             ->update([

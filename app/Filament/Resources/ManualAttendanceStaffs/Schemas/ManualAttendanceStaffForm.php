@@ -20,7 +20,7 @@ class ManualAttendanceStaffForm
     {
         return $schema
             ->components([
-                Section::make('Manual Attendance Staff')
+                Section::make('Manual Attendance Employee')
                     ->description('Designate employees whose attendance is manually entered into HRMS instead of biometric punches.')
                     ->schema([
                         Grid::make(1)->schema([

@@ -14,7 +14,7 @@ class EditManualAttendanceEmployee extends EditRecord
     {
         return [
             DeleteAction::make()
-                ->label('Remove from Manual Attendance'),
+                ->label('Remove from Manual Rosters'),
         ];
     }
 

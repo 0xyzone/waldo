@@ -109,7 +109,7 @@ class ManualAttendanceStaffsTable
                         ->action(function (Collection $records): void {
                             $records->each->update(['is_active' => true]);
                             Notification::make()
-                                ->title('Staff Marked Active')
+                                ->title('Employees Marked Active')
                                 ->body(count($records).' employee(s) marked as active for manual attendance.')
                                 ->success()
                                 ->send();
@@ -122,7 +122,7 @@ class ManualAttendanceStaffsTable
                         ->action(function (Collection $records): void {
                             $records->each->update(['is_active' => false]);
                             Notification::make()
-                                ->title('Staff Marked Inactive')
+                                ->title('Employees Marked Inactive')
                                 ->body(count($records).' employee(s) marked as inactive for manual attendance.')
                                 ->warning()
                                 ->send();

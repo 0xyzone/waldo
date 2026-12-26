@@ -69,8 +69,8 @@ class MonthlyManualAttendanceForm
                         ]),
 
                         Placeholder::make('info_notice')
-                            ->label('Automatic Staff Import')
-                            ->content('When you create this record, all currently active Manual Attendance Staff will be automatically populated into this monthly attendance checklist.')
+                            ->label('Automatic Employee Import')
+                            ->content('When you create this record, all currently active Manual Attendance Employees will be automatically populated into this monthly attendance checklist.')
                             ->hidden(fn (string $operation): bool => $operation === 'edit'),
 
                         Textarea::make('notes')

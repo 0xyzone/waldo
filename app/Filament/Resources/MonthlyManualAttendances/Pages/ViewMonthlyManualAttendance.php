@@ -204,10 +204,10 @@ class ViewMonthlyManualAttendance extends ViewRecord implements HasTable
             ])
             ->headerActions([
                 Action::make('syncEmployees')
-                    ->label('Sync Active Staff')
+                    ->label('Sync Active Employees')
                     ->icon('heroicon-m-arrow-path')
                     ->color('primary')
-                    ->tooltip('Import any newly designated active manual attendance staff into this checklist')
+                    ->tooltip('Import any newly added active manual attendance employees into this checklist')
                     ->action(function (): void {
                         $existingCodes = MonthlyManualAttendanceItem::where('monthly_manual_attendance_id', $this->record->id)
                             ->pluck('employee_code')
@@ -221,7 +221,7 @@ class ViewMonthlyManualAttendance extends ViewRecord implements HasTable
                         if ($missingStaff->isEmpty()) {
                             Notification::make()
                                 ->title('Checklist Up to Date')
-                                ->body('All active manual attendance staff are already in this checklist.')
+                                ->body('All active manual attendance employees are already in this checklist.')
                                 ->info()
                                 ->send();
 
@@ -245,8 +245,8 @@ class ViewMonthlyManualAttendance extends ViewRecord implements HasTable
                         $this->record->refreshStatistics();
 
                         Notification::make()
-                            ->title('Staff Synced')
-                            ->body("Added {$count} newly designated employee(s) to this monthly attendance checklist.")
+                            ->title('Employees Synced')
+                            ->body("Added {$count} newly added employee(s) to this monthly attendance checklist.")
                             ->success()
                             ->send();
 
@@ -254,7 +254,7 @@ class ViewMonthlyManualAttendance extends ViewRecord implements HasTable
                     }),
 
                 Action::make('addSingleEmployee')
-                    ->label('Add Staff')
+                    ->label('Add Employee')
                     ->icon('heroicon-m-user-plus')
                     ->color('gray')
                     ->modalHeading('Add Employee to This Monthly Attendance Checklist')

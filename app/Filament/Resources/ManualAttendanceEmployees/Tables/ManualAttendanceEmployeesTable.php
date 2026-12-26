@@ -99,8 +99,8 @@ class ManualAttendanceEmployeesTable
                     ->label('Bulk Add Employees')
                     ->icon('heroicon-m-user-plus')
                     ->color('primary')
-                    ->modalHeading('Add Multiple Employees to Manual Attendance')
-                    ->modalDescription('Select one or more employees to mark them as manual attendance employees.')
+                    ->modalHeading('Add Multiple Employees to Manual Rosters')
+                    ->modalDescription('Select one or more employees to include them in manual rosters.')
                     ->schema([
                         Select::make('employee_codes')
                             ->label('Select Employees')
@@ -182,7 +182,7 @@ class ManualAttendanceEmployeesTable
 
                         Textarea::make('notes')
                             ->label('Notes for Selected Employees (Optional)')
-                            ->placeholder('e.g. Added in batch for manual attendance')
+                            ->placeholder('e.g. Added in batch for manual rosters')
                             ->rows(2),
                     ])
                     ->action(function (array $data): void {
@@ -205,7 +205,7 @@ class ManualAttendanceEmployeesTable
 
                         Notification::make()
                             ->title('Employees Added')
-                            ->body("Successfully added {$count} employee(s) as manual attendance employees.")
+                            ->body("Successfully added {$count} employee(s) to manual rosters.")
                             ->success()
                             ->send();
                     }),
@@ -214,8 +214,8 @@ class ManualAttendanceEmployeesTable
                 EditAction::make(),
                 DeleteAction::make()
                     ->label('Remove')
-                    ->modalHeading('Remove from Manual Attendance')
-                    ->modalDescription('Are you sure you want to remove this employee from manual attendance tracking?'),
+                    ->modalHeading('Remove from Manual Rosters')
+                    ->modalDescription('Are you sure you want to remove this employee from manual roster tracking?'),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

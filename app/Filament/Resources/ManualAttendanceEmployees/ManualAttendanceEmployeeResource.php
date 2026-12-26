@@ -19,11 +19,11 @@ class ManualAttendanceEmployeeResource extends Resource
 {
     protected static ?string $model = ManualAttendanceEmployee::class;
 
-    protected static ?string $modelLabel = 'Manual Attendance Employee';
+    protected static ?string $modelLabel = 'Manual Roster Employee';
 
-    protected static ?string $pluralModelLabel = 'Manual Attendance Employees';
+    protected static ?string $pluralModelLabel = 'Manual Rosters Employees';
 
-    protected static ?string $navigationLabel = 'Manual Attendance Employees';
+    protected static ?string $navigationLabel = 'Manual Rosters Employees';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 

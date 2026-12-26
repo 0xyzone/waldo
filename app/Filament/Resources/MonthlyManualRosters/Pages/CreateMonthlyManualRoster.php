@@ -57,7 +57,7 @@ class CreateMonthlyManualRoster extends CreateRecord
 
         Notification::make()
             ->title('Roster Checklist Initialized')
-            ->body("{$record->period} created with {$count} manual attendance employee(s).")
+            ->body("{$record->period} created with {$count} manual roster employee(s).")
             ->success()
             ->send();
 

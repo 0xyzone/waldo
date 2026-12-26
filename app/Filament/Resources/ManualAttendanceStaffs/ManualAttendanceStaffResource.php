@@ -21,11 +21,11 @@ class ManualAttendanceStaffResource extends Resource
 
     protected static ?string $slug = 'manual-attendance-staff';
 
-    protected static ?string $modelLabel = 'Manual Attendance Staff';
+    protected static ?string $modelLabel = 'Manual Attendance Employee';
 
-    protected static ?string $pluralModelLabel = 'Manual Attendance Staff';
+    protected static ?string $pluralModelLabel = 'Manual Attendance Employees';
 
-    protected static ?string $navigationLabel = 'Manual Attendance Staff';
+    protected static ?string $navigationLabel = 'Manual Attendance Employees';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 

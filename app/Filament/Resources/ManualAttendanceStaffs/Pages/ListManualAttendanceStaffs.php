@@ -16,7 +16,7 @@ class ListManualAttendanceStaffs extends ListRecords
     public function getTabs(): array
     {
         return [
-            'all' => Tab::make('All Staff')
+            'all' => Tab::make('All Employees')
                 ->badge(ManualAttendanceStaff::count()),
             'active' => Tab::make('Active')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('is_active', true))
@@ -31,7 +31,7 @@ class ListManualAttendanceStaffs extends ListRecords
     {
         return [
             CreateAction::make()
-                ->label('Designate Staff')
+                ->label('Add Employee')
                 ->icon('heroicon-m-user-plus'),
         ];
     }
