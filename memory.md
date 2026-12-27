@@ -1164,6 +1164,9 @@
 - **Sidebar & Copy Standardization (`ManualAttendanceEmployeeResource`, `ManualAttendanceStaffResource`)**: Kept class names, slugs, and Shield policies intact while renaming UI labels under `Roster Management` to: `1. Manual Rosters Employees` (`sort 9`), `2. Monthly Manual Rosters` (`sort 10`), `3. Manual Attendance Employees` (`sort 11`), `4. Monthly Manual Attendances` (`sort 12`), and aligned form/table/checklist copy across both resources.
 - **Roster Done Switch (`ViewMonthlyManualRoster.php`)**: Converted `is_roster_updated` (`Roster Done`) from `CheckboxColumn` to `ToggleColumn` (`onColor('success')`, `offColor('gray')`).
 
+### 130. Filtered & Scoped OT Monthly Excel Downloads (`v2.48.0`)
+- **Unified Export Modal (`ViewOvertimeReport.php`, `OvertimeReportService.php`, `OvertimeReportPrintController.php`)**: Replaced static `Download Excel` GET links with a single `downloadExcel` modal supporting **Full OT Report (.xlsx)** and **Totals Only (.xlsx)** scoped by `Respect Applied Sheet Filters` (auto-selected when filters are active, previewing Search/Department/Block/OT/Statuses), `Specific Departments Only`, `Specific Employees Only`, or `All Employees`. Unified query logic via `OvertimeReportService::buildFilteredEmployeesQuery()`, `resolveScopedBlockIds()`, `buildFilteredExportPayload()`, and `streamXlsxPayload()` so Full OT Report includes all visible employee statuses matching the OT Sheet, active Block filters sum OT hours from that Block only, and `Totals Only` skips 0-hour rows unless `Specific Employees Only` or `Without OT Only` is chosen.
+
 
 
 

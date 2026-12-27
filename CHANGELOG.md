@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.48.0] - 2026-12-27
+
+### Added & Improved
+- **Scoped & Filtered OT Monthly Excel Downloads (`ViewOvertimeReport`, `OvertimeReportService`, `OvertimeReportPrintController`)**:
+  - Replaced static `Download Excel` links with a unified **Download Excel** modal supporting both **Full OT Report (.xlsx)** and **Totals Only (.xlsx)** across four scopes: **Respect Applied Sheet Filters**, **Specific Departments Only**, **Specific Employees Only**, and **All Employees**.
+  - Unified filtering in `OvertimeReportService::buildFilteredEmployeesQuery()` and `buildFilteredExportPayload()` so Full OT Report matches OT Sheet employee status visibility (instead of restricting to `Active` only), `Totals Only` hides 0-hour rows unless specific employees are picked or `Without OT Only` is filtered, and an active Block filter limits exported OT hours strictly to that Block.
+
 ## [2.47.4] - 2026-12-26
 
 ### Changed

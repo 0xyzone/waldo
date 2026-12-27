@@ -12,15 +12,20 @@ use App\Models\OvertimeAdjustment;
 use App\Models\OvertimeEntry;
 use App\Models\OvertimeReport;
 use App\Models\User;
+use App\Services\OvertimeReportService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Renderless;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ViewOvertimeReport extends ViewRecord
 {
@@ -465,6 +470,68 @@ class ViewOvertimeReport extends ViewRecord
         $this->page++;
     }
 
+    public function hasActiveSheetFilters(): bool
+    {
+        return trim($this->search) !== ''
+            || filled($this->departmentId)
+            || filled($this->blockId)
+            || $this->otFilter !== 'all'
+            || ! empty($this->employeeStatuses);
+    }
+
+    public function describeActiveSheetFilters(): string
+    {
+        $parts = [];
+
+        if (filled($this->search)) {
+            $parts[] = 'Search: "'.trim($this->search).'"';
+        }
+        if (filled($this->departmentId)) {
+            $deptName = $this->getDepartments()->firstWhere('id', (int) $this->departmentId)?->name ?? "Dept #{$this->departmentId}";
+            $parts[] = "Department: {$deptName}";
+        }
+        if (filled($this->blockId)) {
+            $blockName = $this->getBlockNamesById()[(int) $this->blockId] ?? "Block #{$this->blockId}";
+            $parts[] = "Block: {$blockName} (hours summed from this block only)";
+        }
+        if ($this->otFilter === 'with_ot') {
+            $parts[] = 'With OT Only';
+        } elseif ($this->otFilter === 'without_ot') {
+            $parts[] = 'Without OT Only';
+        }
+        if (! empty($this->employeeStatuses)) {
+            $parts[] = 'Statuses: '.implode(', ', $this->employeeStatuses);
+        }
+
+        if ($parts === []) {
+            return 'No sheet filters currently active — includes all visible employees.';
+        }
+
+        return implode(' • ', $parts);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getExportEmployeeOptions(): array
+    {
+        return Employee::query()
+            ->with('department:id,name')
+            ->visibleForOtUser($this->currentUser())
+            ->orderByRaw("CAST(REPLACE(UPPER(employee_code), 'CWD', '') AS UNSIGNED) ASC")
+            ->orderBy('employee_code')
+            ->get(['employee_code', 'name', 'department_id', 'employee_status'])
+            ->mapWithKeys(function (Employee $emp): array {
+                $dept = $emp->department?->name ? " ({$emp->department->name})" : '';
+                $status = ($emp->employee_status && strcasecmp($emp->employee_status, 'Active') !== 0)
+                    ? " [{$emp->employee_status}]"
+                    : '';
+
+                return [$emp->employee_code => "{$emp->employee_code} — {$emp->name}{$dept}{$status}"];
+            })
+            ->all();
+    }
+
     public function getTitle(): string
     {
         return 'OT Sheet — '.Carbon::create($this->record->year, $this->record->month, 1)->format('F Y');
@@ -648,21 +715,122 @@ class ViewOvertimeReport extends ViewRecord
                 ->color('info')
                 ->url(fn () => route('overtime.reports.print-blockwise', $this->record), shouldOpenInNewTab: true)
                 ->visible(fn (): bool => $this->currentUser()?->hasRole(['super_admin', 'HR', 'Finance']) ?? false),
-            ActionGroup::make([
-                Action::make('exportFullExcel')
-                    ->label('Full OT Report (.xlsx)')
-                    ->icon('heroicon-o-table-cells')
-                    ->url(fn (): string => route('overtime.reports.export-excel', $this->record)),
-                Action::make('exportTotalsExcel')
-                    ->label('Totals Only (.xlsx)')
-                    ->icon('heroicon-o-document-chart-bar')
-                    ->url(fn (): string => route('overtime.reports.export-totals-excel', $this->record)),
-            ])
+            Action::make('downloadExcel')
                 ->label('Download Excel')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success')
                 ->visible(fn (): bool => $this->currentUser()?->hasRole(['super_admin', 'HR', 'Finance']) ?? false)
-                ->button(),
+                ->modalHeading('Download OT Monthly Report (Excel)')
+                ->modalDescription('Export the Full Daily OT Report or Totals Only using your applied sheet filters, specific departments, specific employees, or all employees.')
+                ->modalSubmitActionLabel('Download Excel')
+                ->modalWidth('xl')
+                ->schema([
+                    Radio::make('format')
+                        ->label('Report Format')
+                        ->options([
+                            'full' => 'Full OT Report (.xlsx) — Daily hours grid, adjustments & block breakdown',
+                            'totals' => 'Totals Only (.xlsx) — Employee summary with Normal (×1.5) & Special (×2) hours',
+                        ])
+                        ->default('full')
+                        ->required(),
+                    Radio::make('scope')
+                        ->label('Employees & Filters to Include')
+                        ->options([
+                            'filtered' => 'Respect Applied Sheet Filters',
+                            'departments' => 'Specific Departments Only',
+                            'employees' => 'Specific Employees Only',
+                            'all' => 'All Employees (Ignore Sheet Filters)',
+                        ])
+                        ->default(fn (): string => $this->hasActiveSheetFilters() ? 'filtered' : 'all')
+                        ->live()
+                        ->required(),
+                    Placeholder::make('active_filters_preview')
+                        ->label('Currently Applied Sheet Filters')
+                        ->content(fn (): string => $this->describeActiveSheetFilters())
+                        ->visible(fn (Get $get): bool => $get('scope') === 'filtered'),
+                    Select::make('department_ids')
+                        ->label('Select Departments')
+                        ->placeholder('Choose one or more departments...')
+                        ->options(fn (): array => $this->getDepartments()->pluck('name', 'id')->all())
+                        ->multiple()
+                        ->searchable()
+                        ->preload()
+                        ->native(false)
+                        ->visible(fn (Get $get): bool => $get('scope') === 'departments')
+                        ->required(fn (Get $get): bool => $get('scope') === 'departments'),
+                    Select::make('employee_codes')
+                        ->label('Select Employees')
+                        ->placeholder('Search by employee code or name...')
+                        ->options(fn (): array => $this->getExportEmployeeOptions())
+                        ->multiple()
+                        ->searchable()
+                        ->preload()
+                        ->native(false)
+                        ->visible(fn (Get $get): bool => $get('scope') === 'employees')
+                        ->required(fn (Get $get): bool => $get('scope') === 'employees'),
+                ])
+                ->action(function (array $data): ?StreamedResponse {
+                    $format = ($data['format'] ?? 'full') === 'totals' ? 'totals' : 'full';
+                    $scope = (string) ($data['scope'] ?? 'all');
+
+                    $search = '';
+                    $departmentIds = [];
+                    $employeeCodes = [];
+                    $filterBlockId = null;
+                    $otFilter = 'all';
+                    $employeeStatuses = [];
+                    $includeZeroHoursInTotals = false;
+                    $suffix = '';
+
+                    if ($scope === 'filtered') {
+                        $search = $this->search;
+                        $departmentIds = filled($this->departmentId) ? [(int) $this->departmentId] : [];
+                        $filterBlockId = filled($this->blockId) ? (int) $this->blockId : null;
+                        $otFilter = $this->otFilter;
+                        $employeeStatuses = $this->employeeStatuses;
+                        $includeZeroHoursInTotals = ($this->otFilter === 'without_ot');
+                        $suffix = $this->hasActiveSheetFilters() ? 'Filtered' : '';
+                    } elseif ($scope === 'departments') {
+                        $departmentIds = array_values(array_unique(array_filter(
+                            array_map('intval', (array) ($data['department_ids'] ?? [])),
+                            static fn (int $id): bool => $id > 0,
+                        )));
+                        $suffix = 'Departments';
+                    } elseif ($scope === 'employees') {
+                        $employeeCodes = array_values(array_unique(array_filter(
+                            array_map('strval', (array) ($data['employee_codes'] ?? [])),
+                            static fn (string $code): bool => trim($code) !== '',
+                        )));
+                        $includeZeroHoursInTotals = true;
+                        $suffix = 'Selected';
+                    }
+
+                    $payload = OvertimeReportService::buildFilteredExportPayload(
+                        report: $this->getOvertimeReport(),
+                        user: $this->currentUser(),
+                        format: $format,
+                        search: $search,
+                        departmentIds: $departmentIds,
+                        employeeCodes: $employeeCodes,
+                        filterBlockId: $filterBlockId,
+                        otFilter: $otFilter,
+                        employeeStatuses: $employeeStatuses,
+                        includeZeroHoursInTotals: $includeZeroHoursInTotals,
+                        filenameSuffix: $suffix,
+                    );
+
+                    if (empty($payload['rows'])) {
+                        Notification::make()
+                            ->title('No Employees to Export')
+                            ->body('No matching employee records were found for the chosen format and filters.')
+                            ->warning()
+                            ->send();
+
+                        return null;
+                    }
+
+                    return OvertimeReportService::streamXlsxPayload($payload);
+                }),
         ];
     }
 
@@ -726,97 +894,21 @@ class ViewOvertimeReport extends ViewRecord
 
     public function getEmployeesData(): array
     {
-        $query = Employee::with('department:id,name')
-            ->select(['employee_code', 'name', 'department_id', 'join_date_formatted'])
-            ->visibleForOtUser($this->currentUser())
-            // ->where('employee_status', 'active')
-            ->orderByRaw("CAST(REPLACE(UPPER(employee_code), 'CWD', '') AS UNSIGNED) ASC")
-            ->orderBy('employee_code');
+        $filterBlockId = filled($this->blockId) ? (int) $this->blockId : null;
+        $scopedBlockIds = OvertimeReportService::resolveScopedBlockIds($this->currentUser(), $filterBlockId);
 
-        if (filled($this->search)) {
-            $raw = trim($this->search);
-            $term = '%'.$raw.'%';
-            $query->where(function ($q) use ($term, $raw): void {
-                $q->where('employee_code', 'like', $term)
-                    ->orWhere('name', 'like', $term)
-                    ->orWhereHas('department', fn ($dq) => $dq->where('name', 'like', $term));
-
-                if (ctype_digit($raw)) {
-                    $q->orWhere('employee_code', 'like', '%CWD'.$raw.'%');
-                }
-            });
-        }
-
-        if (filled($this->departmentId)) {
-            $query->where('department_id', (int) $this->departmentId);
-        }
-
-        if (! empty($this->employeeStatuses)) {
-            $statuses = [];
-            foreach ($this->employeeStatuses as $status) {
-                $statuses[] = $status;
-                if ($status === 'Resigning This Month') {
-                    $statuses[] = 'Resigning this month';
-                }
-            }
-            $query->whereIn('employee_status', array_values(array_unique($statuses)));
-        }
-
-        $visibleBlockIds = $this->getVisibleBlockIdsForReport();
-        [$monthStart, $monthEnd] = $this->getMonthDateRange();
-
-        if (filled($this->blockId)) {
-            $selectedBlockId = (int) $this->blockId;
-            if ($visibleBlockIds !== null && ! in_array($selectedBlockId, $visibleBlockIds, true)) {
-                $query->whereRaw('1 = 0');
-            } else {
-                $query->where(function ($sub) use ($monthStart, $monthEnd, $selectedBlockId): void {
-                    $sub->whereExists(function ($eq) use ($monthStart, $monthEnd, $selectedBlockId): void {
-                        $eq->selectRaw('1')
-                            ->from('overtime_entries')
-                            ->whereColumn('overtime_entries.employee_id', 'employees.employee_code')
-                            ->whereBetween('overtime_entries.ot_date', [$monthStart, $monthEnd])
-                            ->where('overtime_entries.ot_block_id', $selectedBlockId);
-                    })->orWhereExists(function ($aq) use ($selectedBlockId): void {
-                        $aq->selectRaw('1')
-                            ->from('overtime_adjustments')
-                            ->whereColumn('overtime_adjustments.employee_id', 'employees.employee_code')
-                            ->where('overtime_adjustments.overtime_report_id', $this->record->id)
-                            ->where('overtime_adjustments.ot_block_id', $selectedBlockId);
-                    });
-                });
-            }
-        }
-
-        if ($this->otFilter !== 'all') {
-            $applyOtExists = function ($sub) use ($monthStart, $monthEnd, $visibleBlockIds): void {
-                $sub->whereExists(function ($eq) use ($monthStart, $monthEnd, $visibleBlockIds): void {
-                    $eq->selectRaw('1')
-                        ->from('overtime_entries')
-                        ->whereColumn('overtime_entries.employee_id', 'employees.employee_code')
-                        ->whereBetween('overtime_entries.ot_date', [$monthStart, $monthEnd]);
-
-                    if ($visibleBlockIds !== null) {
-                        $eq->whereIn('overtime_entries.ot_block_id', $visibleBlockIds);
-                    }
-                })->orWhereExists(function ($aq) use ($visibleBlockIds): void {
-                    $aq->selectRaw('1')
-                        ->from('overtime_adjustments')
-                        ->whereColumn('overtime_adjustments.employee_id', 'employees.employee_code')
-                        ->where('overtime_adjustments.overtime_report_id', $this->record->id);
-
-                    if ($visibleBlockIds !== null) {
-                        $aq->whereIn('overtime_adjustments.ot_block_id', $visibleBlockIds);
-                    }
-                });
-            };
-
-            if ($this->otFilter === 'with_ot') {
-                $query->where($applyOtExists);
-            } elseif ($this->otFilter === 'without_ot') {
-                $query->whereNot($applyOtExists);
-            }
-        }
+        $query = OvertimeReportService::buildFilteredEmployeesQuery(
+            report: $this->getOvertimeReport(),
+            user: $this->currentUser(),
+            search: $this->search,
+            departmentIds: filled($this->departmentId) ? [(int) $this->departmentId] : [],
+            scopedBlockIds: $scopedBlockIds,
+            filterBlockId: $filterBlockId,
+            otFilter: $this->otFilter,
+            employeeStatuses: $this->employeeStatuses,
+        )
+            ->with('department:id,name')
+            ->select(['employee_code', 'name', 'department_id', 'join_date_formatted']);
 
         $total = (clone $query)->count();
         $totalPages = max(1, (int) ceil($total / $this->perPage));

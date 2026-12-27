@@ -4,14 +4,480 @@ namespace App\Services;
 
 use App\Models\Employee;
 use App\Models\OtBlock;
+use App\Models\OtSpecialDate;
 use App\Models\OvertimeAdjustment;
 use App\Models\OvertimeEntry;
 use App\Models\OvertimeReport;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\CellAlignment;
+use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Options;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OvertimeReportService
 {
+    /**
+     * Resolve effective OT block IDs visible for queries or exports.
+     * Returns null when unrestricted across all blocks, or an array of allowed block IDs.
+     *
+     * @return list<int>|null
+     */
+    public static function resolveScopedBlockIds(?User $user, ?int $filterBlockId = null): ?array
+    {
+        $visibleBlockIds = ($user && $user->canViewOtherOtBlocks())
+            ? null
+            : ($user ? OtBlock::accessibleIdsFor($user, requireActive: false) : []);
+
+        if ($filterBlockId !== null) {
+            if ($visibleBlockIds !== null && ! in_array($filterBlockId, $visibleBlockIds, true)) {
+                return [];
+            }
+
+            return [$filterBlockId];
+        }
+
+        return $visibleBlockIds;
+    }
+
+    /**
+     * Build a shared Employee query honoring OT visibility rules and optional filters.
+     *
+     * @param  list<int>  $departmentIds
+     * @param  list<string>  $employeeCodes
+     * @param  list<string>  $employeeStatuses
+     * @param  list<int>|null  $scopedBlockIds
+     */
+    public static function buildFilteredEmployeesQuery(
+        OvertimeReport $report,
+        ?User $user,
+        string $search = '',
+        array $departmentIds = [],
+        array $employeeCodes = [],
+        ?array $scopedBlockIds = null,
+        ?int $filterBlockId = null,
+        string $otFilter = 'all',
+        array $employeeStatuses = [],
+    ): Builder {
+        [$periodStart, $periodEnd] = $report->getPeriodRange();
+        $monthStart = $periodStart->toDateString();
+        $monthEnd = $periodEnd->toDateString();
+
+        $query = Employee::query()
+            ->visibleForOtUser($user)
+            ->orderByRaw("CAST(REPLACE(UPPER(employee_code), 'CWD', '') AS UNSIGNED) ASC")
+            ->orderBy('employee_code');
+
+        if (filled($search)) {
+            $raw = trim($search);
+            $term = '%'.$raw.'%';
+            $query->where(function (Builder $q) use ($term, $raw): void {
+                $q->where('employee_code', 'like', $term)
+                    ->orWhere('name', 'like', $term)
+                    ->orWhereHas('department', fn (Builder $dq): Builder => $dq->where('name', 'like', $term));
+
+                if (ctype_digit($raw)) {
+                    $q->orWhere('employee_code', 'like', '%CWD'.$raw.'%');
+                }
+            });
+        }
+
+        $cleanDepartmentIds = array_values(array_unique(array_filter(
+            array_map(static fn ($id): int => (int) $id, $departmentIds),
+            static fn (int $id): bool => $id > 0,
+        )));
+        if ($cleanDepartmentIds !== []) {
+            $query->whereIn('department_id', $cleanDepartmentIds);
+        }
+
+        $cleanEmployeeCodes = array_values(array_unique(array_filter(
+            array_map(static fn ($code): string => trim((string) $code), $employeeCodes),
+            static fn (string $code): bool => $code !== '',
+        )));
+        if ($cleanEmployeeCodes !== []) {
+            $query->whereIn('employee_code', $cleanEmployeeCodes);
+        }
+
+        if ($employeeStatuses !== []) {
+            $statuses = [];
+            foreach ($employeeStatuses as $status) {
+                $statuses[] = $status;
+                if ($status === 'Resigning This Month') {
+                    $statuses[] = 'Resigning this month';
+                }
+            }
+            $query->whereIn('employee_status', array_values(array_unique($statuses)));
+        }
+
+        $applyOtExists = function (Builder $sub) use ($report, $monthStart, $monthEnd, $scopedBlockIds): void {
+            $sub->whereExists(function ($eq) use ($monthStart, $monthEnd, $scopedBlockIds): void {
+                $eq->selectRaw('1')
+                    ->from('overtime_entries')
+                    ->whereColumn('overtime_entries.employee_id', 'employees.employee_code')
+                    ->whereBetween('overtime_entries.ot_date', [$monthStart, $monthEnd]);
+
+                if ($scopedBlockIds !== null) {
+                    if ($scopedBlockIds === []) {
+                        $eq->whereRaw('1 = 0');
+                    } else {
+                        $eq->whereIn('overtime_entries.ot_block_id', $scopedBlockIds);
+                    }
+                }
+            })->orWhereExists(function ($aq) use ($report, $scopedBlockIds): void {
+                $aq->selectRaw('1')
+                    ->from('overtime_adjustments')
+                    ->whereColumn('overtime_adjustments.employee_id', 'employees.employee_code')
+                    ->where('overtime_adjustments.overtime_report_id', $report->id);
+
+                if ($scopedBlockIds !== null) {
+                    if ($scopedBlockIds === []) {
+                        $aq->whereRaw('1 = 0');
+                    } else {
+                        $aq->whereIn('overtime_adjustments.ot_block_id', $scopedBlockIds);
+                    }
+                }
+            });
+        };
+
+        if ($filterBlockId !== null) {
+            if ($scopedBlockIds === []) {
+                $query->whereRaw('1 = 0');
+            } elseif ($otFilter === 'without_ot') {
+                $query->whereNot($applyOtExists);
+            } else {
+                // When filtering by a specific block ('all' or 'with_ot'), show staff with entries/adjustments in that block
+                $query->where($applyOtExists);
+            }
+        } elseif ($otFilter === 'with_ot') {
+            $query->where($applyOtExists);
+        } elseif ($otFilter === 'without_ot') {
+            $query->whereNot($applyOtExists);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Export either the Full Daily OT Sheet or Totals Only XLSX workbook for a report.
+     *
+     * @param  'full'|'totals'  $format
+     * @param  list<int>  $departmentIds
+     * @param  list<string>  $employeeCodes
+     * @param  list<string>  $employeeStatuses
+     */
+    public static function buildFilteredExportPayload(
+        OvertimeReport $report,
+        ?User $user,
+        string $format = 'full',
+        string $search = '',
+        array $departmentIds = [],
+        array $employeeCodes = [],
+        ?int $filterBlockId = null,
+        string $otFilter = 'all',
+        array $employeeStatuses = [],
+        bool $includeZeroHoursInTotals = false,
+        string $filenameSuffix = '',
+    ): array {
+        $scopedBlockIds = self::resolveScopedBlockIds($user, $filterBlockId);
+
+        $employees = self::buildFilteredEmployeesQuery(
+            report: $report,
+            user: $user,
+            search: $search,
+            departmentIds: $departmentIds,
+            employeeCodes: $employeeCodes,
+            scopedBlockIds: $scopedBlockIds,
+            filterBlockId: $filterBlockId,
+            otFilter: $otFilter,
+            employeeStatuses: $employeeStatuses,
+        )
+            ->with(['department:id,name', 'designation:id,name'])
+            ->get([
+                'employee_code',
+                'name',
+                'department_id',
+                'designation_id',
+            ]);
+
+        $targetCodes = $employees->pluck('employee_code')->all();
+
+        [$periodStart, $periodEnd] = $report->getPeriodRange();
+        $periodDates = $report->getPeriodDates();
+        $daysInPeriod = count($periodDates);
+
+        $entriesMap = [];
+        $adjustmentsByEmp = collect();
+        $specialDates = [];
+
+        if ($targetCodes !== [] && $scopedBlockIds !== []) {
+            $entriesQuery = OvertimeEntry::with('block:id,name')
+                ->whereBetween('ot_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+                ->whereIn('employee_id', $targetCodes);
+
+            if ($scopedBlockIds !== null) {
+                $entriesQuery->whereIn('ot_block_id', $scopedBlockIds);
+            }
+
+            foreach ($entriesQuery->get() as $entry) {
+                $dateStr = $entry->ot_date->toDateString();
+                $entriesMap[$entry->employee_id][$dateStr][] = $entry;
+            }
+
+            $adjustmentsQuery = OvertimeAdjustment::with('block:id,name')
+                ->where('overtime_report_id', $report->id)
+                ->whereIn('employee_id', $targetCodes);
+
+            if ($scopedBlockIds !== null) {
+                $adjustmentsQuery->whereIn('ot_block_id', $scopedBlockIds);
+            }
+
+            $adjustmentsByEmp = $adjustmentsQuery->get()->groupBy('employee_id');
+
+            $specialDates = OtSpecialDate::whereBetween('date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+                ->pluck('date')
+                ->map(fn ($d): string => Carbon::parse($d)->toDateString())
+                ->all();
+        }
+
+        $periodSlug = Carbon::create($report->year, $report->month, 1)->format('Y_m_F');
+        $cleanSuffix = $filenameSuffix !== '' ? '_'.Str::slug($filenameSuffix, '_') : '';
+
+        if ($format === 'totals') {
+            $headers = [
+                'Employee Code',
+                'Name',
+                'Department',
+                'Designation',
+                'Normal OT (x1.5)',
+                'Special OT (x2)',
+            ];
+
+            $rows = [];
+            foreach ($employees as $emp) {
+                $normal = 0.0;
+                $special = 0.0;
+
+                foreach ($entriesMap[$emp->employee_code] ?? [] as $dayItems) {
+                    foreach ($dayItems as $item) {
+                        $hrs = (float) $item->hours;
+                        if ($item->is_special_ot) {
+                            $special += $hrs;
+                        } else {
+                            $normal += $hrs;
+                        }
+                    }
+                }
+
+                $empAdjs = $adjustmentsByEmp->get($emp->employee_code, collect());
+                $normalAdj = (float) $empAdjs->where('ot_type', 'normal')->sum('hours');
+                $specialAdj = (float) $empAdjs->where('ot_type', 'special')->sum('hours');
+
+                $netNormal = round($normal + $normalAdj, 2);
+                $netSpecial = round($special + $specialAdj, 2);
+
+                if (! $includeZeroHoursInTotals && $netNormal == 0.0 && $netSpecial == 0.0) {
+                    continue;
+                }
+
+                $rows[] = [
+                    $emp->employee_code,
+                    $emp->name,
+                    $emp->department?->name ?? '',
+                    $emp->designation?->name ?? '',
+                    $netNormal,
+                    $netSpecial,
+                ];
+            }
+
+            return [
+                'filename' => "OT_Totals_{$periodSlug}{$cleanSuffix}.xlsx",
+                'headers' => $headers,
+                'rows' => $rows,
+                'columnWidths' => [
+                    1 => 16.0,
+                    2 => 26.0,
+                    3 => 22.0,
+                    4 => 24.0,
+                    5 => 18.0,
+                    6 => 18.0,
+                ],
+                'numericColumnIndexes' => [4, 5],
+                'boldNumericColumnIndexes' => [],
+            ];
+        }
+
+        $headers = ['Employee Code', 'Name', 'Department', 'Designation'];
+        foreach ($periodDates as $dateObj) {
+            $dateStr = $dateObj->toDateString();
+            $label = $dateObj->month !== (int) $report->month ? $dateObj->format('d M') : $dateObj->format('d');
+            if (in_array($dateStr, $specialDates, true)) {
+                $label .= ' (x2)';
+            }
+            $headers[] = $label;
+        }
+        $headers[] = 'Normal Adj.';
+        $headers[] = 'Normal OT (x1.5)';
+        $headers[] = 'Special Adj.';
+        $headers[] = 'Special OT (x2)';
+        $headers[] = 'Total OT';
+        $headers[] = 'Block Breakdown';
+
+        $rows = [];
+        foreach ($employees as $emp) {
+            $row = [
+                $emp->employee_code,
+                $emp->name,
+                $emp->department?->name ?? '',
+                $emp->designation?->name ?? '',
+            ];
+
+            $normal = 0.0;
+            $special = 0.0;
+            $blockTotals = [];
+
+            foreach ($periodDates as $dateObj) {
+                $dayItems = $entriesMap[$emp->employee_code][$dateObj->toDateString()] ?? [];
+                if ($dayItems === []) {
+                    $row[] = '';
+
+                    continue;
+                }
+
+                $parts = [];
+                foreach ($dayItems as $item) {
+                    $hrs = (float) $item->hours;
+                    $blk = $item->block?->name ?? '?';
+                    $parts[] = rtrim(rtrim(number_format($hrs, 2), '0'), '.')."({$blk})";
+                    $blockTotals[$blk] = ($blockTotals[$blk] ?? 0.0) + $hrs;
+
+                    if ($item->is_special_ot) {
+                        $special += $hrs;
+                    } else {
+                        $normal += $hrs;
+                    }
+                }
+                $row[] = implode(', ', $parts);
+            }
+
+            $empAdjs = $adjustmentsByEmp->get($emp->employee_code, collect());
+            $normalAdj = (float) $empAdjs->where('ot_type', 'normal')->sum('hours');
+            $specialAdj = (float) $empAdjs->where('ot_type', 'special')->sum('hours');
+
+            foreach ($empAdjs as $adj) {
+                if ($adj->ot_block_id) {
+                    $blk = $adj->block?->name ?? '?';
+                    $blockTotals[$blk] = ($blockTotals[$blk] ?? 0.0) + (float) $adj->hours;
+                }
+            }
+
+            $netNormal = $normal + $normalAdj;
+            $netSpecial = $special + $specialAdj;
+
+            $row[] = round($normalAdj, 2);
+            $row[] = round($netNormal, 2);
+            $row[] = round($specialAdj, 2);
+            $row[] = round($netSpecial, 2);
+            $row[] = round($netNormal + $netSpecial, 2);
+            $row[] = collect($blockTotals)
+                ->map(fn ($h, $b): string => "{$b}: ".rtrim(rtrim(number_format($h, 2), '0'), '.').'h')
+                ->implode(' | ');
+
+            $rows[] = $row;
+        }
+
+        $columnWidths = [
+            1 => 15.0,
+            2 => 24.0,
+            3 => 20.0,
+            4 => 22.0,
+        ];
+        for ($col = 5; $col <= 4 + $daysInPeriod; $col++) {
+            $columnWidths[$col] = 11.0;
+        }
+        $summaryStart = 4 + $daysInPeriod;
+        $columnWidths[$summaryStart + 1] = 13.0;
+        $columnWidths[$summaryStart + 2] = 16.0;
+        $columnWidths[$summaryStart + 3] = 13.0;
+        $columnWidths[$summaryStart + 4] = 15.0;
+        $columnWidths[$summaryStart + 5] = 13.0;
+        $columnWidths[$summaryStart + 6] = 28.0;
+
+        return [
+            'filename' => "OT_Report_{$periodSlug}{$cleanSuffix}.xlsx",
+            'headers' => $headers,
+            'rows' => $rows,
+            'columnWidths' => $columnWidths,
+            'numericColumnIndexes' => [$summaryStart, $summaryStart + 1, $summaryStart + 2, $summaryStart + 3],
+            'boldNumericColumnIndexes' => [$summaryStart + 4],
+        ];
+    }
+
+    /**
+     * Stream an already-built XLSX payload array to the browser using OpenSpout.
+     *
+     * @param  array{
+     *     filename: string,
+     *     headers: list<string>,
+     *     rows: list<list<int|float|string|null>>,
+     *     columnWidths: array<positive-int, float>,
+     *     numericColumnIndexes: list<int>,
+     *     boldNumericColumnIndexes: list<int>
+     * }  $payload
+     */
+    public static function streamXlsxPayload(array $payload): StreamedResponse
+    {
+        $numericStyle = (new Style)
+            ->setFormat('0.00')
+            ->setCellAlignment(CellAlignment::RIGHT);
+
+        $boldNumericStyle = (new Style)
+            ->setFormat('0.00')
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setFontBold();
+
+        $columnStyles = [];
+        foreach ($payload['numericColumnIndexes'] as $idx) {
+            $columnStyles[$idx] = $numericStyle;
+        }
+        foreach ($payload['boldNumericColumnIndexes'] as $idx) {
+            $columnStyles[$idx] = $boldNumericStyle;
+        }
+
+        $headers = $payload['headers'];
+        $rows = $payload['rows'];
+        $columnWidths = $payload['columnWidths'];
+
+        return response()->streamDownload(function () use ($headers, $rows, $columnWidths, $columnStyles): void {
+            $options = new Options;
+            foreach ($columnWidths as $colIndex => $width) {
+                $options->setColumnWidth($width, $colIndex);
+            }
+
+            $writer = new XlsxWriter($options);
+            $writer->openToFile('php://output');
+
+            $headerStyle = (new Style)
+                ->setFontBold()
+                ->setFontColor('FFFFFF')
+                ->setBackgroundColor('0F172A');
+
+            $writer->addRow(Row::fromValues($headers, $headerStyle));
+
+            foreach ($rows as $row) {
+                $writer->addRow(Row::fromValuesWithStyles($row, null, $columnStyles));
+            }
+
+            $writer->close();
+        }, $payload['filename'], [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
     /**
      * Build block-wise and employee-wise OT summary (including adjustments) for a month/year.
      *

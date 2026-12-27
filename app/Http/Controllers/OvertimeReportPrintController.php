@@ -8,10 +8,13 @@ use App\Models\OtSpecialDate;
 use App\Models\OvertimeAdjustment;
 use App\Models\OvertimeEntry;
 use App\Models\OvertimeReport;
+use App\Models\User;
 use App\Services\OvertimeReportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\CellAlignment;
 use OpenSpout\Common\Entity\Style\Style;
@@ -26,18 +29,39 @@ class OvertimeReportPrintController extends Controller
         return $this->renderBlockwiseForPeriod($report->month, $report->year);
     }
 
+    private function currentUser(): ?User
+    {
+        $user = Auth::user();
+
+        return $user instanceof User ? $user : null;
+    }
+
     public function exportExcel(OvertimeReport $report): StreamedResponse
     {
-        abort_unless(auth()->user()?->can('view', $report) ?? false, 403);
+        $user = $this->currentUser();
+        abort_unless($user !== null && Gate::forUser($user)->allows('view', $report), 403);
 
-        return $this->streamDailyExcelForPeriod($report->month, $report->year);
+        return OvertimeReportService::streamXlsxPayload(
+            OvertimeReportService::buildFilteredExportPayload(
+                report: $report,
+                user: $user,
+                format: 'full',
+            )
+        );
     }
 
     public function exportTotalsExcel(OvertimeReport $report): StreamedResponse
     {
-        abort_unless(auth()->user()?->can('view', $report) ?? false, 403);
+        $user = $this->currentUser();
+        abort_unless($user !== null && Gate::forUser($user)->allows('view', $report), 403);
 
-        return $this->streamTotalsExcelForPeriod($report->month, $report->year);
+        return OvertimeReportService::streamXlsxPayload(
+            OvertimeReportService::buildFilteredExportPayload(
+                report: $report,
+                user: $user,
+                format: 'totals',
+            )
+        );
     }
 
     public function printSummaryBlockwise(Request $request): Response
@@ -86,7 +110,7 @@ class OvertimeReportPrintController extends Controller
 
     private function renderBlockwiseForPeriod(int $month, int $year): Response
     {
-        $excludedCodes = auth()->user()?->getEffectiveOtExcludedEmployeeCodes() ?? [];
+        $excludedCodes = $this->currentUser()?->getEffectiveOtExcludedEmployeeCodes() ?? [];
         $data = OvertimeReportService::buildPeriodSummaryData($month, $year, $excludedCodes);
 
         return response()->view('overtime.print-blockwise', $data);
@@ -152,61 +176,19 @@ class OvertimeReportPrintController extends Controller
         ]);
     }
 
-    private function streamTotalsExcelForPeriod(int $month, int $year): StreamedResponse
-    {
-        $periodSlug = Carbon::create($year, $month, 1)->format('Y_m_F');
-        $filename = "OT_Totals_{$periodSlug}.xlsx";
-
-        $excludedCodes = auth()->user()?->getEffectiveOtExcludedEmployeeCodes() ?? [];
-        $data = OvertimeReportService::buildPeriodSummaryData($month, $year, $excludedCodes);
-
-        $headers = [
-            'Employee Code',
-            'Name',
-            'Department',
-            'Designation',
-            'Normal OT (x1.5)',
-            'Special OT (x2)',
-        ];
-
-        $rows = $data['employeeBlockSummary']
-            ->filter(fn (array $emp): bool => round((float) $emp['normal_hours'], 2) != 0.0
-                || round((float) $emp['special_hours'], 2) != 0.0)
-            ->map(fn (array $emp): array => [
-                $emp['employee_code'],
-                $emp['name'],
-                $emp['department'] === '—' ? '' : $emp['department'],
-                $emp['designation'] === '—' ? '' : $emp['designation'],
-                round((float) $emp['normal_hours'], 2),
-                round((float) $emp['special_hours'], 2),
-            ])
-            ->values()
-            ->all();
-
-        $numericStyle = $this->numericStyle();
-
-        return $this->streamXlsxDownload(
-            filename: $filename,
-            headers: $headers,
-            rows: $rows,
-            columnWidths: [
-                1 => 16.0,
-                2 => 26.0,
-                3 => 22.0,
-                4 => 24.0,
-                5 => 18.0,
-                6 => 18.0,
-            ],
-            columnStyles: [
-                4 => $numericStyle,
-                5 => $numericStyle,
-            ],
-        );
-    }
-
     private function streamDailyExcelForPeriod(int $month, int $year): StreamedResponse
     {
         $report = OvertimeReport::where('month', $month)->where('year', $year)->first();
+        if ($report instanceof OvertimeReport) {
+            return OvertimeReportService::streamXlsxPayload(
+                OvertimeReportService::buildFilteredExportPayload(
+                    report: $report,
+                    user: $this->currentUser(),
+                    format: 'full',
+                )
+            );
+        }
+
         [$periodStart, $periodEnd] = OvertimeReport::resolvePeriodRange($month, $year, $report);
 
         $periodDates = [];
@@ -220,7 +202,7 @@ class OvertimeReportPrintController extends Controller
         $periodSlug = Carbon::create($year, $month, 1)->format('Y_m_F');
         $filename = "OT_Report_{$periodSlug}.xlsx";
 
-        $excludedCodes = auth()->user()?->getEffectiveOtExcludedEmployeeCodes() ?? [];
+        $excludedCodes = $this->currentUser()?->getEffectiveOtExcludedEmployeeCodes() ?? [];
 
         $entriesQuery = OvertimeEntry::with('block')
             ->whereBetween('ot_date', [$periodStart->toDateString(), $periodEnd->toDateString()]);
@@ -251,8 +233,7 @@ class OvertimeReportPrintController extends Controller
         }
 
         $employees = Employee::with(['department', 'designation'])
-            ->visibleForOtUser(auth()->user())
-            ->where('employee_status', 'active')
+            ->visibleForOtUser($this->currentUser())
             ->orderByRaw("CAST(REPLACE(UPPER(employee_code), 'CWD', '') AS UNSIGNED) ASC")
             ->orderBy('employee_code')
             ->get();

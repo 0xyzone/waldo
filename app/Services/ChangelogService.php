@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.47.4';
+    public const CURRENT_VERSION = '2.48.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.48.0',
+                'date' => '2026-12-27',
+                'type' => 'Minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'title' => 'Filtered & Custom Scoped OT Monthly Excel Downloads',
+                'summary' => 'Unified the OT Monthly Report Excel downloader into a single modal supporting Full OT Report (.xlsx) and Totals Only (.xlsx) scoped by Applied Sheet Filters, Specific Departments, Specific Employees, or All Employees.',
+                'sections' => [
+                    'OT Monthly Report Export Filters (`ViewOvertimeReport`, `OvertimeReportService`, `OvertimeReportPrintController`)' => [
+                        'Replaced the two static Download Excel links in ViewOvertimeReport with a unified Download Excel modal letting users pick Report Format (Full OT Report vs Totals Only) and Scope (Respect Applied Sheet Filters, Specific Departments Only, Specific Employees Only, or All Employees).',
+                        'Extracted shared OvertimeReportService::buildFilteredEmployeesQuery(), resolveScopedBlockIds(), buildFilteredExportPayload(), and streamXlsxPayload() so UI sheets and both Excel exports share exact filtering rules.',
+                        'Matched OT Sheet employee status handling across Full OT Report and Totals Only exports (including all statuses unless filtered, while Totals Only skips 0-hour rows unless Without OT Only is filtered or Specific Employees are selected) and scoped block OT calculations strictly to the selected Block filter when applied.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.47.4',
                 'date' => '2026-12-26',
