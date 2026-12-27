@@ -16,7 +16,6 @@ use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\CellAlignment;
 use OpenSpout\Common\Entity\Style\Style;
-use OpenSpout\Writer\XLSX\Options;
 use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -247,6 +246,19 @@ class OvertimeReportService
         $periodSlug = Carbon::create($report->year, $report->month, 1)->format('Y_m_F');
         $cleanSuffix = $filenameSuffix !== '' ? '_'.Str::slug($filenameSuffix, '_') : '';
 
+        if ($format === 'blockwise') {
+            return self::buildBlockwiseExportPayload(
+                report: $report,
+                employees: $employees,
+                entriesMap: $entriesMap,
+                adjustmentsByEmp: $adjustmentsByEmp,
+                scopedBlockIds: $scopedBlockIds,
+                includeZeroHours: $includeZeroHoursInTotals,
+                periodSlug: $periodSlug,
+                cleanSuffix: $cleanSuffix,
+            );
+        }
+
         if ($format === 'totals') {
             $headers = [
                 'Employee Code',
@@ -418,16 +430,285 @@ class OvertimeReportService
     }
 
     /**
-     * Stream an already-built XLSX payload array to the browser using OpenSpout.
+     * Build a two-sheet Block-wise OT XLSX payload (Block-wise Totals + Employee Breakdown).
      *
-     * @param  array{
-     *     filename: string,
-     *     headers: list<string>,
-     *     rows: list<list<int|float|string|null>>,
-     *     columnWidths: array<positive-int, float>,
-     *     numericColumnIndexes: list<int>,
-     *     boldNumericColumnIndexes: list<int>
-     * }  $payload
+     * @param  Collection<int, Employee>  $employees
+     * @param  array<string, array<string, list<OvertimeEntry>>>  $entriesMap
+     * @param  Collection<string, Collection<int, OvertimeAdjustment>>  $adjustmentsByEmp
+     * @param  list<int>|null  $scopedBlockIds
+     * @return array<string, mixed>
+     */
+    protected static function buildBlockwiseExportPayload(
+        OvertimeReport $report,
+        Collection $employees,
+        array $entriesMap,
+        Collection $adjustmentsByEmp,
+        ?array $scopedBlockIds,
+        bool $includeZeroHours,
+        string $periodSlug,
+        string $cleanSuffix,
+    ): array {
+        $referencedBlockIds = [];
+        foreach ($entriesMap as $byDate) {
+            foreach ($byDate as $dayItems) {
+                foreach ($dayItems as $item) {
+                    if ($item->ot_block_id) {
+                        $referencedBlockIds[(int) $item->ot_block_id] = true;
+                    }
+                }
+            }
+        }
+        foreach ($adjustmentsByEmp as $empAdjs) {
+            foreach ($empAdjs as $adj) {
+                if ($adj->ot_block_id) {
+                    $referencedBlockIds[(int) $adj->ot_block_id] = true;
+                }
+            }
+        }
+
+        $blocksQuery = OtBlock::query()
+            ->orderBy('sort_order')
+            ->orderBy('name');
+
+        if ($scopedBlockIds !== null) {
+            if ($scopedBlockIds === []) {
+                $blocksQuery->whereRaw('1 = 0');
+            } else {
+                $blocksQuery->whereIn('id', $scopedBlockIds);
+            }
+        } else {
+            $refIds = array_keys($referencedBlockIds);
+            $blocksQuery->where(function (Builder $q) use ($refIds): void {
+                $q->where('is_active', true);
+                if ($refIds !== []) {
+                    $q->orWhereIn('id', $refIds);
+                }
+            });
+        }
+
+        $orderedBlocks = $blocksQuery->get(['id', 'name']);
+        $blockNamesById = $orderedBlocks->pluck('name', 'id')->all();
+
+        $blockMap = [];
+        $uniqueBlockEmployeeCodes = [];
+        $employeeRows = [];
+
+        foreach ($employees as $emp) {
+            $empCode = (string) $emp->employee_code;
+            $rawNormal = 0.0;
+            $rawSpecial = 0.0;
+            $empBlockTotals = [];
+
+            foreach ($entriesMap[$empCode] ?? [] as $dayItems) {
+                foreach ($dayItems as $item) {
+                    $hrs = (float) $item->hours;
+                    $bId = (int) $item->ot_block_id;
+                    $bName = $blockNamesById[$bId] ?? $item->block?->name ?? 'Unknown';
+
+                    if (! isset($blockMap[$bId])) {
+                        $blockMap[$bId] = [
+                            'block' => $bName,
+                            'normal_hours' => 0.0,
+                            'special_hours' => 0.0,
+                            'employees' => [],
+                        ];
+                    }
+
+                    if ($item->is_special_ot) {
+                        $rawSpecial += $hrs;
+                        $blockMap[$bId]['special_hours'] += $hrs;
+                    } else {
+                        $rawNormal += $hrs;
+                        $blockMap[$bId]['normal_hours'] += $hrs;
+                    }
+
+                    $blockMap[$bId]['employees'][$empCode] = true;
+                    $uniqueBlockEmployeeCodes[$empCode] = true;
+                    $empBlockTotals[$bName] = ($empBlockTotals[$bName] ?? 0.0) + $hrs;
+                }
+            }
+
+            $empAdjs = $adjustmentsByEmp->get($empCode, collect());
+            $normalAdj = (float) $empAdjs->where('ot_type', 'normal')->sum('hours');
+            $specialAdj = (float) $empAdjs->where('ot_type', 'special')->sum('hours');
+
+            foreach ($empAdjs as $adj) {
+                if (! $adj->ot_block_id) {
+                    continue;
+                }
+                $hrs = (float) $adj->hours;
+                $bId = (int) $adj->ot_block_id;
+                $bName = $blockNamesById[$bId] ?? $adj->block?->name ?? 'Unknown';
+
+                if (! isset($blockMap[$bId])) {
+                    $blockMap[$bId] = [
+                        'block' => $bName,
+                        'normal_hours' => 0.0,
+                        'special_hours' => 0.0,
+                        'employees' => [],
+                    ];
+                }
+
+                if ($adj->ot_type === 'special') {
+                    $blockMap[$bId]['special_hours'] += $hrs;
+                } else {
+                    $blockMap[$bId]['normal_hours'] += $hrs;
+                }
+
+                $blockMap[$bId]['employees'][$empCode] = true;
+                $uniqueBlockEmployeeCodes[$empCode] = true;
+                $empBlockTotals[$bName] = ($empBlockTotals[$bName] ?? 0.0) + $hrs;
+            }
+
+            $netNormal = round($rawNormal + $normalAdj, 2);
+            $netSpecial = round($rawSpecial + $specialAdj, 2);
+            $netTotal = round($netNormal + $netSpecial, 2);
+
+            if (! $includeZeroHours && $netNormal == 0.0 && $netSpecial == 0.0 && $empBlockTotals === []) {
+                continue;
+            }
+
+            $remarks = $empAdjs
+                ->map(function (OvertimeAdjustment $a): ?string {
+                    $typeLabel = $a->ot_type === 'special' ? 'Special' : 'Normal';
+                    $hrsLabel = ($a->hours > 0 ? '+' : '').number_format((float) $a->hours, 2).'h';
+                    $dateLabel = $a->adjustment_date?->format('d M, Y');
+                    $prefix = $dateLabel ? "{$typeLabel} {$hrsLabel} ({$dateLabel})" : "{$typeLabel} {$hrsLabel}";
+
+                    return filled($a->remarks) ? "{$prefix}: {$a->remarks}" : $prefix;
+                })
+                ->filter()
+                ->implode(' | ');
+
+            $row = [
+                $empCode,
+                $emp->name,
+                $emp->department?->name ?? '',
+                $emp->designation?->name ?? '',
+            ];
+            foreach ($orderedBlocks as $blk) {
+                $row[] = round((float) ($empBlockTotals[$blk->name] ?? 0.0), 2);
+            }
+            $row[] = round($normalAdj, 2);
+            $row[] = $netNormal;
+            $row[] = round($specialAdj, 2);
+            $row[] = $netSpecial;
+            $row[] = $netTotal;
+            $row[] = $remarks;
+
+            $employeeRows[] = $row;
+        }
+
+        // Build Sheet 1: Block-wise Totals in block sort order
+        $blockSummaryRows = [];
+        $sumBlockNormal = 0.0;
+        $sumBlockSpecial = 0.0;
+        foreach ($orderedBlocks as $blk) {
+            if (! isset($blockMap[$blk->id])) {
+                continue;
+            }
+            $stats = $blockMap[$blk->id];
+            $bNormal = round((float) $stats['normal_hours'], 2);
+            $bSpecial = round((float) $stats['special_hours'], 2);
+            $bTotal = round($bNormal + $bSpecial, 2);
+
+            $sumBlockNormal += $bNormal;
+            $sumBlockSpecial += $bSpecial;
+
+            $blockSummaryRows[] = [
+                (string) $blk->name,
+                count($stats['employees']),
+                $bNormal,
+                $bSpecial,
+                $bTotal,
+            ];
+        }
+
+        $totalRowIndexesSheet1 = [];
+        if ($blockSummaryRows !== []) {
+            $totalRowIndexesSheet1[] = count($blockSummaryRows);
+            $blockSummaryRows[] = [
+                'TOTAL',
+                count($uniqueBlockEmployeeCodes),
+                round($sumBlockNormal, 2),
+                round($sumBlockSpecial, 2),
+                round($sumBlockNormal + $sumBlockSpecial, 2),
+            ];
+        }
+
+        $empHeaders = ['Employee Code', 'Name', 'Department', 'Designation'];
+        foreach ($orderedBlocks as $blk) {
+            $empHeaders[] = (string) $blk->name;
+        }
+        $empHeaders[] = 'Normal Adj.';
+        $empHeaders[] = 'Normal OT (x1.5)';
+        $empHeaders[] = 'Special Adj.';
+        $empHeaders[] = 'Special OT (x2)';
+        $empHeaders[] = 'Total OT';
+        $empHeaders[] = 'Adjustment Details';
+
+        $empColumnWidths = [
+            1 => 15.0,
+            2 => 24.0,
+            3 => 20.0,
+            4 => 22.0,
+        ];
+        $blockCount = $orderedBlocks->count();
+        $empNumericCols = [];
+        for ($i = 0; $i < $blockCount; $i++) {
+            $empColumnWidths[5 + $i] = 13.0;
+            $empNumericCols[] = 4 + $i;
+        }
+        $summaryStart = 4 + $blockCount;
+        $empNumericCols[] = $summaryStart;
+        $empNumericCols[] = $summaryStart + 1;
+        $empNumericCols[] = $summaryStart + 2;
+        $empNumericCols[] = $summaryStart + 3;
+
+        $empColumnWidths[$summaryStart + 1] = 13.0;
+        $empColumnWidths[$summaryStart + 2] = 16.0;
+        $empColumnWidths[$summaryStart + 3] = 13.0;
+        $empColumnWidths[$summaryStart + 4] = 15.0;
+        $empColumnWidths[$summaryStart + 5] = 13.0;
+        $empColumnWidths[$summaryStart + 6] = 30.0;
+
+        return [
+            'filename' => "OT_Blockwise_{$periodSlug}{$cleanSuffix}.xlsx",
+            'rows' => $employeeRows,
+            'sheets' => [
+                [
+                    'name' => 'Block-wise Totals',
+                    'headers' => ['Block', 'Staff Count', 'Normal OT (x1.5)', 'Special OT (x2)', 'Total OT'],
+                    'rows' => $blockSummaryRows,
+                    'columnWidths' => [
+                        1 => 22.0,
+                        2 => 14.0,
+                        3 => 18.0,
+                        4 => 18.0,
+                        5 => 18.0,
+                    ],
+                    'numericColumnIndexes' => [2, 3],
+                    'boldNumericColumnIndexes' => [4],
+                    'boldRowIndexes' => $totalRowIndexesSheet1,
+                ],
+                [
+                    'name' => 'Employee Breakdown',
+                    'headers' => $empHeaders,
+                    'rows' => $employeeRows,
+                    'columnWidths' => $empColumnWidths,
+                    'numericColumnIndexes' => $empNumericCols,
+                    'boldNumericColumnIndexes' => [$summaryStart + 4],
+                    'boldRowIndexes' => [],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Stream an already-built XLSX payload array to the browser using OpenSpout.
+     * Supports single-sheet and multi-sheet ('sheets') payloads.
+     *
+     * @param  array<string, mixed>  $payload
      */
     public static function streamXlsxPayload(array $payload): StreamedResponse
     {
@@ -440,25 +721,20 @@ class OvertimeReportService
             ->setCellAlignment(CellAlignment::RIGHT)
             ->setFontBold();
 
-        $columnStyles = [];
-        foreach ($payload['numericColumnIndexes'] as $idx) {
-            $columnStyles[$idx] = $numericStyle;
-        }
-        foreach ($payload['boldNumericColumnIndexes'] as $idx) {
-            $columnStyles[$idx] = $boldNumericStyle;
-        }
+        $boldTextStyle = (new Style)->setFontBold();
 
-        $headers = $payload['headers'];
-        $rows = $payload['rows'];
-        $columnWidths = $payload['columnWidths'];
+        $sheets = $payload['sheets'] ?? [[
+            'name' => 'OT Report',
+            'headers' => $payload['headers'] ?? [],
+            'rows' => $payload['rows'] ?? [],
+            'columnWidths' => $payload['columnWidths'] ?? [],
+            'numericColumnIndexes' => $payload['numericColumnIndexes'] ?? [],
+            'boldNumericColumnIndexes' => $payload['boldNumericColumnIndexes'] ?? [],
+            'boldRowIndexes' => [],
+        ]];
 
-        return response()->streamDownload(function () use ($headers, $rows, $columnWidths, $columnStyles): void {
-            $options = new Options;
-            foreach ($columnWidths as $colIndex => $width) {
-                $options->setColumnWidth($width, $colIndex);
-            }
-
-            $writer = new XlsxWriter($options);
+        return response()->streamDownload(function () use ($sheets, $numericStyle, $boldNumericStyle, $boldTextStyle): void {
+            $writer = new XlsxWriter;
             $writer->openToFile('php://output');
 
             $headerStyle = (new Style)
@@ -466,14 +742,49 @@ class OvertimeReportService
                 ->setFontColor('FFFFFF')
                 ->setBackgroundColor('0F172A');
 
-            $writer->addRow(Row::fromValues($headers, $headerStyle));
+            foreach ($sheets as $sheetIdx => $sheetCfg) {
+                $sheet = $sheetIdx === 0
+                    ? $writer->getCurrentSheet()
+                    : $writer->addNewSheetAndMakeItCurrent();
 
-            foreach ($rows as $row) {
-                $writer->addRow(Row::fromValuesWithStyles($row, null, $columnStyles));
+                if (filled($sheetCfg['name'] ?? null)) {
+                    $sheet->setName(substr((string) $sheetCfg['name'], 0, 31));
+                }
+
+                foreach (($sheetCfg['columnWidths'] ?? []) as $colIndex => $width) {
+                    $sheet->setColumnWidth((float) $width, (int) $colIndex);
+                }
+
+                $columnStyles = [];
+                foreach (($sheetCfg['numericColumnIndexes'] ?? []) as $idx) {
+                    $columnStyles[(int) $idx] = $numericStyle;
+                }
+                foreach (($sheetCfg['boldNumericColumnIndexes'] ?? []) as $idx) {
+                    $columnStyles[(int) $idx] = $boldNumericStyle;
+                }
+
+                $boldRowSet = array_flip($sheetCfg['boldRowIndexes'] ?? []);
+
+                $writer->addRow(Row::fromValues($sheetCfg['headers'] ?? [], $headerStyle));
+
+                foreach (($sheetCfg['rows'] ?? []) as $rowIndex => $row) {
+                    if (isset($boldRowSet[$rowIndex])) {
+                        $rowStyles = [];
+                        foreach ($row as $colPos => $val) {
+                            $rowStyles[(int) $colPos] = (in_array((int) $colPos, $sheetCfg['numericColumnIndexes'] ?? [], true)
+                                || in_array((int) $colPos, $sheetCfg['boldNumericColumnIndexes'] ?? [], true))
+                                ? $boldNumericStyle
+                                : $boldTextStyle;
+                        }
+                        $writer->addRow(Row::fromValuesWithStyles($row, null, $rowStyles));
+                    } else {
+                        $writer->addRow(Row::fromValuesWithStyles($row, null, $columnStyles));
+                    }
+                }
             }
 
             $writer->close();
-        }, $payload['filename'], [
+        }, (string) $payload['filename'], [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }

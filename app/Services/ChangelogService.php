@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.48.0';
+    public const CURRENT_VERSION = '2.48.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.48.1',
+                'date' => '2026-12-27',
+                'type' => 'Patch',
+                'badge' => 'Enhancement',
+                'badge_color' => 'success',
+                'title' => 'Add Block-wise OT Excel Export Option to Download Modal',
+                'summary' => 'Added a Block-wise OT (.xlsx) option inside the unified Download Excel modal on OT Monthly Reports, generating a two-sheet workbook with Block-wise Totals and Employee Breakdown honoring all filter and selection scopes.',
+                'sections' => [
+                    'Block-wise OT Excel Export (`OvertimeReportService`, `ViewOvertimeReport`)' => [
+                        'Added Block-wise OT (.xlsx) to the Download Excel format selector alongside Full OT Report and Totals Only.',
+                        'Extended OvertimeReportService with buildBlockwiseExportPayload() and multi-sheet streamXlsxPayload() output featuring Sheet 1 (Block-wise Totals with GRAND TOTAL) and Sheet 2 (per-employee Block columns, adjustments, net hours, and remarks).',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.48.0',
                 'date' => '2026-12-27',

@@ -4,6 +4,11 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.48.1] - 2026-12-27
+
+### Added
+- **Block-wise OT Excel Export Option (`ViewOvertimeReport`, `OvertimeReportService`)**: Added `Block-wise OT (.xlsx)` to the **Download Excel** modal options, exporting a two-sheet workbook (`Block-wise Totals` and `Employee Breakdown`) that honors active sheet filters, selected departments, selected employees, or all employees.
+
 ## [2.48.0] - 2026-12-27
 
 ### Added & Improved

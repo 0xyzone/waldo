@@ -721,7 +721,7 @@ class ViewOvertimeReport extends ViewRecord
                 ->color('success')
                 ->visible(fn (): bool => $this->currentUser()?->hasRole(['super_admin', 'HR', 'Finance']) ?? false)
                 ->modalHeading('Download OT Monthly Report (Excel)')
-                ->modalDescription('Export the Full Daily OT Report or Totals Only using your applied sheet filters, specific departments, specific employees, or all employees.')
+                ->modalDescription('Export the Full Daily OT Report, Block-wise OT Breakdown, or Totals Only using your applied sheet filters, specific departments, specific employees, or all employees.')
                 ->modalSubmitActionLabel('Download Excel')
                 ->modalWidth('xl')
                 ->schema([
@@ -729,6 +729,7 @@ class ViewOvertimeReport extends ViewRecord
                         ->label('Report Format')
                         ->options([
                             'full' => 'Full OT Report (.xlsx) — Daily hours grid, adjustments & block breakdown',
+                            'blockwise' => 'Block-wise OT (.xlsx) — Block totals & employee block-by-block breakdown',
                             'totals' => 'Totals Only (.xlsx) — Employee summary with Normal (×1.5) & Special (×2) hours',
                         ])
                         ->default('full')
@@ -770,7 +771,9 @@ class ViewOvertimeReport extends ViewRecord
                         ->required(fn (Get $get): bool => $get('scope') === 'employees'),
                 ])
                 ->action(function (array $data): ?StreamedResponse {
-                    $format = ($data['format'] ?? 'full') === 'totals' ? 'totals' : 'full';
+                    $format = in_array($data['format'] ?? 'full', ['full', 'totals', 'blockwise'], true)
+                        ? (string) $data['format']
+                        : 'full';
                     $scope = (string) ($data['scope'] ?? 'all');
 
                     $search = '';
