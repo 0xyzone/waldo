@@ -1,4 +1,4 @@
-<div x-data="{}" wire:poll.60s="checkStatus" class="relative inline-flex items-center">
+<div x-data="{}" wire:poll.180s="checkStatus" class="relative inline-flex items-center">
     <!-- Topbar Pill -->
     <div class="flex items-center gap-1.5">
         @if($isRunning)

@@ -7,6 +7,7 @@ use App\Models\EmployeeSuspension;
 use App\Models\SalaryIncrementRequest;
 use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Facades\Cache;
 
 class PendingOperationsWidget extends Widget
 {
@@ -28,17 +29,21 @@ class PendingOperationsWidget extends Widget
      */
     public function getQueuesProperty(): array
     {
-        $pendingAdjustments = Adjustment::where('status', 'pending')->count();
-        $activeSuspensions = EmployeeSuspension::where('status', 'active')->count();
-        $pendingIncrements = SalaryIncrementRequest::where('status', 'pending')->count();
+        $ver = (int) Cache::get('waldo:widgets:version', 1);
 
-        $totalActionRequired = $pendingAdjustments + $activeSuspensions + $pendingIncrements;
+        return Cache::remember("waldo:widgets:v{$ver}:pending_ops", 120, static function (): array {
+            $pendingAdjustments = Adjustment::where('status', 'pending')->count();
+            $activeSuspensions = EmployeeSuspension::where('status', 'active')->count();
+            $pendingIncrements = SalaryIncrementRequest::where('status', 'pending')->count();
 
-        return [
-            'total' => $totalActionRequired,
-            'adjustments' => $pendingAdjustments,
-            'suspensions' => $activeSuspensions,
-            'increments' => $pendingIncrements,
-        ];
+            $totalActionRequired = $pendingAdjustments + $activeSuspensions + $pendingIncrements;
+
+            return [
+                'total' => $totalActionRequired,
+                'adjustments' => $pendingAdjustments,
+                'suspensions' => $activeSuspensions,
+                'increments' => $pendingIncrements,
+            ];
+        });
     }
 }

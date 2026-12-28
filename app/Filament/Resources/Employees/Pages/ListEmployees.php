@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Services\EmployeeExportService;
 use App\Services\EmployeeSyncService;
+use App\Support\TabCountCache;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Radio;
@@ -24,48 +25,93 @@ class ListEmployees extends ListRecords
 
     public function getTabs(): array
     {
+        $counts = TabCountCache::remember('employees', function (): array {
+            $agg = Employee::query()->selectRaw("
+                COUNT(*) as total_cnt,
+                SUM(CASE WHEN employee_status = 'Active' THEN 1 ELSE 0 END) as active_cnt,
+                SUM(CASE WHEN employee_status = 'Inactive' THEN 1 ELSE 0 END) as inactive_cnt,
+                SUM(CASE WHEN employee_status IN ('Resigning this month', 'Resigning This Month') THEN 1 ELSE 0 END) as resigning_cnt,
+                SUM(CASE WHEN employee_status = 'Resigned' THEN 1 ELSE 0 END) as resigned_cnt,
+                SUM(CASE WHEN employee_status = 'Terminated' THEN 1 ELSE 0 END) as terminated_cnt,
+                SUM(CASE WHEN employee_status = 'Active' AND onboarded = 'no' THEN 1 ELSE 0 END) as not_boarded_cnt,
+                SUM(CASE WHEN employee_status = 'Active' AND (ssid IS NULL OR ssid = '') THEN 1 ELSE 0 END) as no_ssf_cnt,
+                SUM(CASE WHEN employee_status = 'Active' AND (
+                    designation_id IS NULL OR name IS NULL OR gender IS NULL OR join_date_formatted IS NULL OR
+                    contact_number IS NULL OR email IS NULL OR citizenship_number IS NULL OR
+                    citizenship_issue_date IS NULL OR citizenship_issue_place IS NULL OR dob_ad IS NULL OR
+                    marital_status IS NULL OR tips_amount IS NULL OR point_value IS NULL
+                ) THEN 1 ELSE 0 END) as incomplete_cnt
+            ")->first();
+
+            $sixMonths = Employee::query()->completedSixMonths()->count();
+
+            $contractCounts = [
+                EmployeeContract::STAGE_NOT_STARTED => EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_NOT_STARTED)->count(),
+                EmployeeContract::STAGE_PRINTED => EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_PRINTED)->count(),
+                EmployeeContract::STAGE_SIGNED => EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_SIGNED)->count(),
+                EmployeeContract::STAGE_COMPLETED => EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_COMPLETED)->count(),
+            ];
+
+            return [
+                'all' => (int) ($agg->total_cnt ?? 0),
+                'incomplete' => (int) ($agg->incomplete_cnt ?? 0),
+                'active' => (int) ($agg->active_cnt ?? 0),
+                'six_months' => $sixMonths,
+                'inactive' => (int) ($agg->inactive_cnt ?? 0),
+                'resigning' => (int) ($agg->resigning_cnt ?? 0),
+                'resigned' => (int) ($agg->resigned_cnt ?? 0),
+                'terminated' => (int) ($agg->terminated_cnt ?? 0),
+                'not_boarded' => (int) ($agg->not_boarded_cnt ?? 0),
+                'no_ssf' => (int) ($agg->no_ssf_cnt ?? 0),
+                'contract_pending' => $contractCounts[EmployeeContract::STAGE_NOT_STARTED],
+                'contract_printed' => $contractCounts[EmployeeContract::STAGE_PRINTED],
+                'contract_signed' => $contractCounts[EmployeeContract::STAGE_SIGNED],
+                'contract_completed' => $contractCounts[EmployeeContract::STAGE_COMPLETED],
+            ];
+        });
+
         return [
             'all' => Tab::make('All Employees')
-                ->badge(Employee::count()),
+                ->badge($counts['all']),
             'incomplete' => Tab::make('Incomplete')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('employee_status', 'Active')->isIncomplete())
-                ->badge(Employee::query()->where('employee_status', 'Active')->isIncomplete()->count()),
+                ->badge($counts['incomplete']),
             'active' => Tab::make('Active')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('employee_status', 'Active'))
-                ->badge(Employee::where('employee_status', 'Active')->count()),
+                ->badge($counts['active']),
             'completed_six_months' => Tab::make('6 Months Completed')
                 ->modifyQueryUsing(fn (Builder $query) => $query->completedSixMonths())
-                ->badge(Employee::query()->completedSixMonths()->count()),
+                ->badge($counts['six_months']),
             'inactive' => Tab::make('Inactive')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('employee_status', 'Inactive'))
-                ->badge(Employee::where('employee_status', 'Inactive')->count()),
+                ->badge($counts['inactive']),
             'resigning_this_month' => Tab::make('Resigning This Month')
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('employee_status', ['Resigning this month', 'Resigning This Month']))
-                ->badge(Employee::whereIn('employee_status', ['Resigning this month', 'Resigning This Month'])->count()),
+                ->badge($counts['resigning']),
             'resigned' => Tab::make('Resigned')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('employee_status', 'Resigned'))
-                ->badge(Employee::where('employee_status', 'Resigned')->count()),
+                ->badge($counts['resigned']),
             'terminated' => Tab::make('Terminated')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('employee_status', 'Terminated'))
-                ->badge(Employee::where('employee_status', 'Terminated')->count()),
+                ->badge($counts['terminated']),
             'not_boarded' => Tab::make('Not Boarded')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('onboarded', 'no')->where('employee_status', 'Active'))
-                ->badge(Employee::where('onboarded', 'no')->where('employee_status', 'Active')->count()),
+                ->badge($counts['not_boarded']),
             'no_ssf' => Tab::make('No SSF')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('employee_status', 'Active')->where(fn (Builder $q) => $q->where('ssid', '')->orWhereNull('ssid')))
-                ->badge(Employee::where('employee_status', 'Active')->where(fn (Builder $q) => $q->where('ssid', '')->orWhereNull('ssid'))->count()),
+                ->badge($counts['no_ssf']),
             'contract_pending' => Tab::make('Contract Pending')
                 ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::scopeEmployeesForStage($query->where('employee_status', 'Active'), EmployeeContract::STAGE_NOT_STARTED))
-                ->badge(EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_NOT_STARTED)->count()),
+                ->badge($counts['contract_pending']),
             'contract_printed' => Tab::make('Contract Printed')
                 ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::scopeEmployeesForStage($query->where('employee_status', 'Active'), EmployeeContract::STAGE_PRINTED))
-                ->badge(EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_PRINTED)->count()),
+                ->badge($counts['contract_printed']),
             'contract_signed' => Tab::make('Contract Signed')
                 ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::scopeEmployeesForStage($query->where('employee_status', 'Active'), EmployeeContract::STAGE_SIGNED))
-                ->badge(EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_SIGNED)->count()),
+                ->badge($counts['contract_signed']),
             'contract_completed' => Tab::make('Contract Completed')
                 ->modifyQueryUsing(fn (Builder $query): Builder => EmployeeContract::scopeEmployeesForStage($query->where('employee_status', 'Active'), EmployeeContract::STAGE_COMPLETED))
-                ->badge(EmployeeContract::scopeEmployeesForStage(Employee::query()->where('employee_status', 'Active'), EmployeeContract::STAGE_COMPLETED)->count()),
+                ->badge($counts['contract_completed']),
         ];
     }
 
@@ -83,6 +129,7 @@ class ListEmployees extends ListRecords
     {
         parent::afterActionCalled($action);
 
+        TabCountCache::flush();
         unset($this->cachedTabs, $this->cachedSchemas['content']);
         $this->flushCachedTableRecords();
     }

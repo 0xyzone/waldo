@@ -8,6 +8,7 @@ use App\Filament\Resources\Adjustments\Pages\ListAdjustments;
 use App\Filament\Resources\Adjustments\Schemas\AdjustmentForm;
 use App\Filament\Resources\Adjustments\Tables\AdjustmentsTable;
 use App\Models\Adjustment;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -27,11 +28,7 @@ class AdjustmentResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = Adjustment::query()
-            ->where('status', 'pending')
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('adjustment');
     }
 
     public static function getNavigationBadgeColor(): ?string

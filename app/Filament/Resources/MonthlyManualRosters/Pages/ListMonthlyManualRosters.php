@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MonthlyManualRosters\Pages;
 
 use App\Filament\Resources\MonthlyManualRosters\MonthlyManualRosterResource;
 use App\Models\MonthlyManualRoster;
+use App\Support\TabCountCache;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -15,15 +16,30 @@ class ListMonthlyManualRosters extends ListRecords
 
     public function getTabs(): array
     {
+        $counts = TabCountCache::remember('monthly_manual_rosters', function (): array {
+            $byStatus = MonthlyManualRoster::query()
+                ->selectRaw('status, COUNT(*) as cnt')
+                ->groupBy('status')
+                ->pluck('cnt', 'status')
+                ->all();
+
+            return [
+                'all' => array_sum($byStatus),
+                'by_status' => $byStatus,
+            ];
+        });
+
+        $s = $counts['by_status'];
+
         return [
             'all' => Tab::make('All Rosters')
-                ->badge(MonthlyManualRoster::count()),
+                ->badge((int) $counts['all']),
             'in_progress' => Tab::make('In Progress')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', 'in_progress'))
-                ->badge(MonthlyManualRoster::where('status', 'in_progress')->count()),
+                ->badge((int) ($s['in_progress'] ?? 0)),
             'completed' => Tab::make('Completed')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('status', 'completed'))
-                ->badge(MonthlyManualRoster::where('status', 'completed')->count()),
+                ->badge((int) ($s['completed'] ?? 0)),
         ];
     }
 

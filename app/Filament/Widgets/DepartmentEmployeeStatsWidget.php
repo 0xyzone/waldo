@@ -6,6 +6,7 @@ use App\Models\Department;
 use App\Models\Employee;
 use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Facades\Cache;
 
 class DepartmentEmployeeStatsWidget extends Widget
 {
@@ -23,52 +24,58 @@ class DepartmentEmployeeStatsWidget extends Widget
      */
     public function getStatsProperty(): array
     {
-        return Department::where('is_active', true)
-            ->with(['designations' => function ($query) {
-                $query->where('is_active', true);
-            }])
-            ->get()
-            ->map(function ($department) {
-                $departmentActiveCount = Employee::where('department_id', $department->id)
-                    ->where('employee_status', 'Active')
-                    ->count();
+        $ver = (int) Cache::get('waldo:widgets:version', 1);
 
-                $designations = $department->designations->map(function ($designation) {
-                    $designationActiveCount = Employee::where('designation_id', $designation->id)
-                        ->where('employee_status', 'Active')
-                        ->count();
+        return Cache::remember("waldo:widgets:v{$ver}:department_stats", 120, static function (): array {
+            $deptModels = Department::where('is_active', true)
+                ->with(['designations' => fn ($query) => $query->where('is_active', true)])
+                ->get();
 
+            $activeEmployees = Employee::with('designation:id,name')
+                ->select([
+                    'employee_code',
+                    'name',
+                    'department_id',
+                    'designation_id',
+                    'gender',
+                    'join_date_formatted',
+                    'employee_status',
+                    'tips_status',
+                    'onboarded',
+                ])
+                ->where('employee_status', 'Active')
+                ->get();
+
+            $employeesByDept = $activeEmployees->groupBy('department_id');
+            $desigCounts = $activeEmployees->groupBy('designation_id')->map->count();
+
+            return $deptModels->map(function ($department) use ($employeesByDept, $desigCounts) {
+                $deptEmployees = $employeesByDept->get($department->id, collect());
+
+                $designations = $department->designations->map(function ($designation) use ($desigCounts) {
                     return [
                         'name' => $designation->name,
-                        'count' => $designationActiveCount,
+                        'count' => (int) ($desigCounts[$designation->id] ?? 0),
                     ];
                 });
 
-                // Fetch active employees with their designations
-                $employees = Employee::with('designation')
-                    ->where('department_id', $department->id)
-                    ->where('employee_status', 'Active')
-                    ->get()
-                    ->map(function ($emp) {
-                        return [
-                            'code' => $emp->employee_code,
-                            'name' => $emp->name,
-                            'gender' => $emp->gender ?? 'N/A',
-                            'join_date' => $emp->join_date_formatted ?? 'N/A',
-                            'status' => $emp->employee_status,
-                            'designation' => $emp->designation ? $emp->designation->name : 'N/A',
-                            'tips_status' => $emp->tips_status ?? 'N/A',
-                            'onboarded' => strtolower($emp->onboarded ?? '') === 'yes',
-                            'on_boarded' => $emp->onboarded ?? 'no',
-                            'join_years' => (function () use ($emp): float|int {
-                                $joinDate = $emp->getJoinDate();
+                $employees = $deptEmployees->map(function ($emp) {
+                    $joinDate = $emp->getJoinDate();
 
-                                return $joinDate ? max(0, $joinDate->diffInYears(now())) : 0;
-                            })(),
-                        ];
-                    });
+                    return [
+                        'code' => $emp->employee_code,
+                        'name' => $emp->name,
+                        'gender' => $emp->gender ?? 'N/A',
+                        'join_date' => $emp->join_date_formatted ?? 'N/A',
+                        'status' => $emp->employee_status,
+                        'designation' => $emp->designation ? $emp->designation->name : 'N/A',
+                        'tips_status' => $emp->tips_status ?? 'N/A',
+                        'onboarded' => strtolower($emp->onboarded ?? '') === 'yes',
+                        'on_boarded' => $emp->onboarded ?? 'no',
+                        'join_years' => $joinDate ? max(0, $joinDate->diffInYears(now())) : 0,
+                    ];
+                });
 
-                // Precompute statistics for the interactive detail view modal
                 $totalEmp = $employees->count();
                 $males = $employees->where('gender', 'Male')->count();
                 $females = $employees->where('gender', 'Female')->count();
@@ -83,19 +90,19 @@ class DepartmentEmployeeStatsWidget extends Widget
                 ];
 
                 $avgTenure = $employees->avg('join_years') ?? 0;
-                $avgTenureFormatted = round($avgTenure, 1);
 
                 return [
                     'id' => $department->id,
                     'name' => $department->name,
-                    'count' => $departmentActiveCount,
+                    'count' => $totalEmp,
                     'designations' => $designations->toArray(),
                     'employees' => $employees->toArray(),
                     'stats' => [
                         'gender' => $genderStats,
-                        'avg_tenure' => $avgTenureFormatted,
+                        'avg_tenure' => round($avgTenure, 1),
                     ],
                 ];
             })->toArray();
+        });
     }
 }

@@ -6,16 +6,27 @@ use App\Models\Employee;
 use App\Models\TipsAdjustment;
 use App\Models\TipsDepartmentMapping;
 use App\Models\TipsReport;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 
 class TipsReportPrintController extends Controller
 {
+    protected function authorizeTipsReport(TipsReport $report): void
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User && Gate::forUser($user)->allows('view', $report), 403);
+    }
+
     /**
      * Print department payout sheet.
      */
     public function printDepartment(Request $request, TipsReport $report, string $department): Response
     {
+        $this->authorizeTipsReport($report);
+
         $query = $report->items();
 
         if (in_array(strtolower(trim($department)), ['none employee', 'non employee', 'none-employee'])) {
@@ -80,6 +91,8 @@ class TipsReportPrintController extends Controller
      */
     public function printSummary(Request $request, TipsReport $report): Response
     {
+        $this->authorizeTipsReport($report);
+
         $collections = collect($report->collection_summary ?? []);
 
         // Helper to sum by department keywords
@@ -204,6 +217,8 @@ class TipsReportPrintController extends Controller
      */
     public function printCollectionsSummary(Request $request, TipsReport $report): Response
     {
+        $this->authorizeTipsReport($report);
+
         $rawCollections = collect($report->collection_summary ?? []);
 
         $rows = $rawCollections->map(function ($item) {
@@ -235,6 +250,8 @@ class TipsReportPrintController extends Controller
      */
     public function printTotals(Request $request, TipsReport $report): Response
     {
+        $this->authorizeTipsReport($report);
+
         $collections = collect($report->collection_summary ?? []);
         $actualTotalCollection = (float) $collections->sum('total_amount');
 
@@ -298,6 +315,8 @@ class TipsReportPrintController extends Controller
      */
     public function printAdjustmentsErrors(Request $request, TipsReport $report): Response
     {
+        $this->authorizeTipsReport($report);
+
         $month = strtolower((string) ($report->month ?? ''));
         $year = (string) ($report->year ?? '');
 

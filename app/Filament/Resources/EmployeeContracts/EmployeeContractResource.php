@@ -6,12 +6,12 @@ use App\Filament\Resources\EmployeeContracts\Pages\ListEmployeeContracts;
 use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Filament\Resources\EmployeeContracts\Tables\EmployeeContractsTable;
 use App\Models\EmployeeContract;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class EmployeeContractResource extends Resource
@@ -36,17 +36,7 @@ class EmployeeContractResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $pendingCount = EmployeeContract::query()
-            ->where('is_current', true)
-            ->whereHas('employee', fn (Builder $query): Builder => EmployeeContract::scopeActiveEmployeesForContract($query))
-            ->where(function ($query): void {
-                $query->whereNull('printed_date')
-                    ->orWhereNull('signed_date')
-                    ->orWhereNull('copy_provided_date');
-            })
-            ->count();
-
-        return $pendingCount > 0 ? (string) $pendingCount : null;
+        return NavigationBadgeCache::get('employee_contract');
     }
 
     public static function getNavigationBadgeColor(): ?string

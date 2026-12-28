@@ -8,6 +8,7 @@ use App\Filament\Resources\NametagDistributions\Pages\ListNametagDistributions;
 use App\Filament\Resources\NametagDistributions\Schemas\NametagDistributionForm;
 use App\Filament\Resources\NametagDistributions\Tables\NametagDistributionsTable;
 use App\Models\NametagDistribution;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -37,11 +38,7 @@ class NametagDistributionResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = NametagDistribution::query()
-            ->where('status', 'Pending')
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('nametag_distribution');
     }
 
     public static function getNavigationBadgeColor(): ?string

@@ -114,7 +114,7 @@ class FloatingChatWidget extends Component
 
     public function mount(): void
     {
-        $this->markPendingConversationsDelivered();
+        // Defer pending delivery check until idle or chat open so initial page loads stay fast.
     }
 
     public function toggleWidget(): void

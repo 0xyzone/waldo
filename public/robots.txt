@@ -1,2 +1,28 @@
 User-agent: *
-Disallow:
+Allow: /$
+Allow: /salary-calculator$
+Allow: /api-docs$
+Disallow: /kamkaj
+Disallow: /employees
+Disallow: /employee-ssids
+Disallow: /reports
+Disallow: /letters
+Disallow: /verify
+Disallow: /overtime-
+Disallow: /tips-
+Disallow: /candidates
+Disallow: /salary-increment-requests
+Disallow: /employee-promotions
+Disallow: /id-card-print-reports
+Disallow: /account-deactivated
+Disallow: /server-migration
+Disallow: /deploy-maintenance-status
+Disallow: /panel-notices
+Disallow: /filament-impersonate
+Disallow: /push-subscriptions
+Disallow: /employee-id-photos
+Disallow: /livewire
+Disallow: /api
+Disallow: /storage
+
+Sitemap: https://waldo.suminshrestha.com.np/sitemap.xml

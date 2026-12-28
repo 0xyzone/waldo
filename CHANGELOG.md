@@ -4,6 +4,24 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.50.0] - 2026-12-28
+
+### Added & Improved
+- **Google Search Indexing & SEO (`public/robots.txt`, `routes/web.php`, `config/services.php`, `welcome.blade.php`, `salary-calculator/index.blade.php`, `docs/api-docs.blade.php`)**:
+  - Updated `public/robots.txt` and added dynamic `/sitemap.xml` exposing only public non-employee pages (`/`, `/salary-calculator`, `/api-docs`) while disallowing all `/kamkaj`, `/employees`, `/reports`, `/api`, and internal routes.
+  - Added canonical `<link>` tags, `index, follow` robots meta tags, OpenGraph metadata, JSON-LD (`WebApplication`) schema, optional `GOOGLE_SITE_VERIFICATION` meta tag support, and internal footer navigation links on `/`.
+- **Privacy-Safe Logged-Out Employee Profile Previews (`ShowEmployeeProfilePreview`, `Employee::profileShareMeta()`, `profile-preview.blade.php`, `profile-meta-tags.blade.php`, `ssid-list.blade.php`)**:
+  - Updated unauthenticated `/employees/{employee}/profile` cards and share metadata to expose Name and Profile Photo only — removing department, designation, and internal details — while enforcing `noindex, nofollow, noarchive` meta tags, `X-Robots-Tag`, and `Cache-Control: private, no-store, max-age=0`.
+- **Security Hardening & API Token Management (`SecurityHeadersMiddleware`, `ApiTokens`, `routes/api.php`, `EmployeeApiController`, `HtmlSanitizer`, RBAC)**:
+  - Registered global `SecurityHeadersMiddleware` setting `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Content-Security-Policy`, HTTPS `Strict-Transport-Security`, and automatic `X-Robots-Tag: noindex, nofollow, noarchive` on non-public paths.
+  - Protected `/api/employees` and `/api/v1/employees` behind `auth:sanctum` bearer tokens, active-account + `EmployeeResource::canView` authorization, and `throttle:api` / `throttle:public-lookup` rate limiters; added a super-admin **API Tokens** page (`System Settings`) and Bearer Token authentication tester in `/api-docs` (`ApiDocsController`, `api-docs.blade.php`).
+  - Locked `/reports/*` behind `auth` and added explicit permission checks across `ReportController`, `CandidatePrintController`, `EmployeePromotionPrintController`, `IdCardPrintReportPrintController`, `SalaryIncrementRequestPrintController`, `TipsReportPrintController`, and `TipsEomGomReportPrintController`.
+  - Restricted `WebsocketStatusIndicator::startWebsocket()` to local super admins, added `#[Locked]` and `hydrate()` access checks to `EmployeeProfilePage`, sanitized stored letter HTML via `App\Support\HtmlSanitizer`, and escaped verification URLs in `verify-email.blade.php`.
+- **System-Wide Performance Optimization & Indexes (`NavigationBadgeCache`, `TabCountCache`, Widgets, `FloatingChatWidget`, `2026_12_28_181902_add_performance_indexes_to_core_tables`, `.htaccess`)**:
+  - Consolidated 20 resource navigation badge counts into one cached/request-memoized `NavigationBadgeCache` query batch with automatic Eloquent model event invalidation in `AppServiceProvider`.
+  - Replaced repeated multi-tab count queries across 20 Filament list pages with grouped/conditional-sum queries cached via `TabCountCache`, eliminated N+1 queries across `EmployeesTable`, `DesignationsTable`, `ReportController`, and all 9 dashboard widgets.
+  - Deferred `FloatingChatWidget::markPendingConversationsDelivered()` off `mount()`, gated closed drawer markup behind `@if ($isOpen)`, cached `User::unreadMessagesCount()` with event invalidation, shortened `WebsocketStatusIndicator` socket checks (`0.03s`, 90s cache, 180s poll), added composite MySQL indexes across 22 core tables, and enabled Apache gzip compression + immutable caching on Vite `/build/assets` and `/fonts`.
+
 ## [2.49.1] - 2026-12-28
 
 ### Fixed & Improved

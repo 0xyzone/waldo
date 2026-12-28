@@ -7,6 +7,7 @@ use App\Filament\Resources\EmployeePromotions\Pages\ManageEmployeePromotions;
 use App\Filament\Resources\EmployeePromotions\Schemas\EmployeePromotionForm;
 use App\Filament\Resources\EmployeePromotions\Tables\EmployeePromotionsTable;
 use App\Models\EmployeePromotion;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -44,12 +45,7 @@ class EmployeePromotionResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = EmployeePromotion::query()
-            ->where('acknowledged', false)
-            ->orWhere('hrms_synced', false)
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('employee_promotion');
     }
 
     public static function getNavigationBadgeColor(): ?string

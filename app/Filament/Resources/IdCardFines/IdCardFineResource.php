@@ -7,6 +7,7 @@ use App\Filament\Resources\IdCardFines\Pages\ListIdCardFines;
 use App\Filament\Resources\IdCardFines\Schemas\IdCardFineForm;
 use App\Filament\Resources\IdCardFines\Tables\IdCardFinesTable;
 use App\Models\IdCardFine;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -49,12 +50,7 @@ class IdCardFineResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = IdCardFine::query()
-            ->where('acknowledged', false)
-            ->orWhere('finance_acknowledged', false)
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('id_card_fine');
     }
 
     public static function getNavigationBadgeColor(): ?string

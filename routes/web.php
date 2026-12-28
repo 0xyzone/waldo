@@ -32,6 +32,34 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/sitemap.xml', function () {
+    $pages = [
+        ['loc' => url('/'), 'changefreq' => 'weekly', 'priority' => '1.0'],
+        ['loc' => route('salary-calculator.index'), 'changefreq' => 'monthly', 'priority' => '0.8'],
+        ['loc' => route('api.docs'), 'changefreq' => 'monthly', 'priority' => '0.8'],
+    ];
+
+    $lastmod = now()->toDateString();
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+    $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+
+    foreach ($pages as $page) {
+        $xml .= "  <url>\n";
+        $xml .= '    <loc>'.e($page['loc'])."</loc>\n";
+        $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+        $xml .= "    <changefreq>{$page['changefreq']}</changefreq>\n";
+        $xml .= "    <priority>{$page['priority']}</priority>\n";
+        $xml .= "  </url>\n";
+    }
+
+    $xml .= '</urlset>';
+
+    return response($xml, 200, [
+        'Content-Type' => 'application/xml; charset=utf-8',
+        'Cache-Control' => 'public, max-age=3600',
+    ]);
+})->name('sitemap');
+
 // Account Deactivated Notice & Status Verification
 Route::get('/account-deactivated', [AccountDeactivatedController::class, 'index'])
     ->name('account.deactivated');
@@ -51,14 +79,16 @@ Route::get('/candidates/{candidate}/print', [CandidatePrintController::class, 'p
     ->name('candidates.print')
     ->middleware('auth');
 
-// Employee Public SSID Search & Directory
-Route::get('/employee-ssids', [EmployeeSsidController::class, 'index'])->name('employees.ssid-list');
-Route::get('/employee-ssids/export', [EmployeeSsidController::class, 'exportExcel'])->name('employees.ssid-list.export');
+// Employee Public SSID Search & Directory (intentionally accessible without login; rate-limited + noindex)
+Route::middleware('throttle:public-lookup')->group(function () {
+    Route::get('/employee-ssids', [EmployeeSsidController::class, 'index'])->name('employees.ssid-list');
+    Route::get('/employee-ssids/export', [EmployeeSsidController::class, 'exportExcel'])->name('employees.ssid-list.export');
+});
 
 // Standalone Employee Profile Page (outside Filament panel)
 Route::get('/employees/{employee}/profile', EmployeeProfilePage::class)
     ->name('employees.profile')
-    ->middleware(ShowEmployeeProfilePreview::class);
+    ->middleware([ShowEmployeeProfilePreview::class, 'throttle:public-lookup']);
 
 Route::prefix('/letters')->middleware('auth')->group(function () {
     Route::middleware('role_or_permission:super_admin|HR|HR Assist|HR Admin|AccessLettersAndTemplates|access_letters_and_templates|ManageContract:Employee|Create:EmployeeContract|Update:EmployeeContract')->group(function () {
@@ -100,7 +130,7 @@ Route::prefix('/letters')->middleware('auth')->group(function () {
 });
 
 // Department & Birthday Reports
-Route::prefix('/reports')->group(function () {
+Route::prefix('/reports')->middleware('auth')->group(function () {
     Route::get('/birthdays', [ReportController::class, 'birthdays'])->name('reports.birthdays');
     Route::get('/departments', [ReportController::class, 'departments'])->name('reports.departments');
     Route::get('/departments/view', [ReportController::class, 'viewDepartments'])->name('reports.departments.view');

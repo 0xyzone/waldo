@@ -9,6 +9,7 @@ use App\Filament\Resources\UnofficialNametagRequests\Pages\ListUnofficialNametag
 use App\Filament\Resources\UnofficialNametagRequests\Schemas\UnofficialNametagRequestForm;
 use App\Filament\Resources\UnofficialNametagRequests\Tables\UnofficialNametagRequestsTable;
 use App\Models\UnofficialNametagRequest;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -40,11 +41,7 @@ class UnofficialNametagRequestResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = UnofficialNametagRequest::query()
-            ->where('status', 'pending')
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('unofficial_nametag_request');
     }
 
     public static function getNavigationBadgeColor(): ?string

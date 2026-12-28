@@ -8,6 +8,7 @@ use App\Filament\Resources\Leavers\Pages\ListLeavers;
 use App\Filament\Resources\Leavers\Schemas\LeaverForm;
 use App\Filament\Resources\Leavers\Tables\LeaversTable;
 use App\Models\Leaver;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -29,11 +30,7 @@ class LeaverResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = Leaver::query()
-            ->where('offboarded', false)
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('leaver');
     }
 
     public static function getNavigationBadgeColor(): ?string

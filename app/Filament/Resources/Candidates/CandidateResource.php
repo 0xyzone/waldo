@@ -8,6 +8,7 @@ use App\Filament\Resources\Candidates\Pages\ListCandidates;
 use App\Filament\Resources\Candidates\Schemas\CandidateForm;
 use App\Filament\Resources\Candidates\Tables\CandidatesTable;
 use App\Models\Candidate;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -32,11 +33,7 @@ class CandidateResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = Candidate::query()
-            ->where('status', 'pending')
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('candidate');
     }
 
     public static function getNavigationBadgeColor(): ?string

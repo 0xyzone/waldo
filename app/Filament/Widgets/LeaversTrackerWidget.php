@@ -7,6 +7,7 @@ use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Carbon\Carbon;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class LeaversTrackerWidget extends Widget
 {
@@ -28,19 +29,24 @@ class LeaversTrackerWidget extends Widget
      */
     public function getStatsProperty(): array
     {
-        $totalLeavers = Leaver::count();
-        $thisMonth = Leaver::whereMonth('leaving_date', Carbon::today()->month)
-            ->whereYear('leaving_date', Carbon::today()->year)
-            ->count();
-        $salaryHolds = Leaver::where('hold_salary', true)->count();
-        $tipsHolds = Leaver::where('hold_tips', true)->count();
+        $ver = (int) Cache::get('waldo:widgets:version', 1);
 
-        return [
-            'total' => $totalLeavers,
-            'this_month' => $thisMonth,
-            'salary_holds' => $salaryHolds,
-            'tips_holds' => $tipsHolds,
-        ];
+        return Cache::remember("waldo:widgets:v{$ver}:leavers", 120, static function (): array {
+            $today = Carbon::today();
+            $agg = Leaver::query()->selectRaw('
+                COUNT(*) as total_cnt,
+                SUM(CASE WHEN MONTH(leaving_date) = ? AND YEAR(leaving_date) = ? THEN 1 ELSE 0 END) as month_cnt,
+                SUM(CASE WHEN hold_salary = 1 THEN 1 ELSE 0 END) as salary_cnt,
+                SUM(CASE WHEN hold_tips = 1 THEN 1 ELSE 0 END) as tips_cnt
+            ', [$today->month, $today->year])->first();
+
+            return [
+                'total' => (int) ($agg->total_cnt ?? 0),
+                'this_month' => (int) ($agg->month_cnt ?? 0),
+                'salary_holds' => (int) ($agg->salary_cnt ?? 0),
+                'tips_holds' => (int) ($agg->tips_cnt ?? 0),
+            ];
+        });
     }
 
     /**

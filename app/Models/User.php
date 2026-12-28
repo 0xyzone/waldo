@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\HasApiTokens;
@@ -215,17 +216,25 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
 
     public function unreadMessagesCount(): int
     {
-        return (int) Message::query()
-            ->join('conversation_participants as cp', function ($join) {
-                $join->on('cp.conversation_id', '=', 'messages.conversation_id')
-                    ->where('cp.user_id', '=', $this->id);
-            })
-            ->where('messages.sender_id', '!=', $this->id)
-            ->where(function ($q) {
-                $q->whereNull('cp.last_read_at')
-                    ->orWhereColumn('messages.created_at', '>', 'cp.last_read_at');
-            })
-            ->count();
+        $version = (int) Cache::get('waldo:chat_unread_v', 1);
+
+        return (int) Cache::remember(
+            "waldo:unread_count:v{$version}:u{$this->id}",
+            30,
+            function (): int {
+                return (int) Message::query()
+                    ->join('conversation_participants as cp', function ($join) {
+                        $join->on('cp.conversation_id', '=', 'messages.conversation_id')
+                            ->where('cp.user_id', '=', $this->id);
+                    })
+                    ->where('messages.sender_id', '!=', $this->id)
+                    ->where(function ($q) {
+                        $q->whereNull('cp.last_read_at')
+                            ->orWhereColumn('messages.created_at', '>', 'cp.last_read_at');
+                    })
+                    ->count();
+            }
+        );
     }
 
     public function isSuperAdmin(): bool

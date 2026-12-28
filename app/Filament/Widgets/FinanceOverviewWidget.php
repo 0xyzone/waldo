@@ -10,6 +10,7 @@ use App\Models\TerminatedEmployee;
 use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Carbon\Carbon;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Facades\Cache;
 
 class FinanceOverviewWidget extends Widget
 {
@@ -31,29 +32,36 @@ class FinanceOverviewWidget extends Widget
      */
     public function getMetricsProperty(): array
     {
-        $pendingAdjustmentsCount = Adjustment::where('status', 'pending')->count();
-        $approvedAdjustmentsCount = Adjustment::where('status', 'approved')->count();
-        $totalAdjustments = Adjustment::count();
+        $ver = (int) Cache::get('waldo:widgets:version', 1);
 
-        $salaryHolds = Leaver::where('hold_salary', true)->count();
-        $tipsHolds = Leaver::where('hold_tips', true)->count();
-        $thisMonthLeavers = Leaver::whereMonth('leaving_date', Carbon::today()->month)
-            ->whereYear('leaving_date', Carbon::today()->year)
-            ->count();
+        return Cache::remember("waldo:widgets:v{$ver}:finance_overview", 120, static function (): array {
+            $adjAgg = Adjustment::query()->selectRaw("
+                COUNT(*) as total_cnt,
+                SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_cnt,
+                SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved_cnt
+            ")->first();
 
-        $totalTerminations = TerminatedEmployee::count();
-        $pendingPromotionsHrms = EmployeePromotion::where('hrms_synced', false)->count();
-        $pendingTransfersHrms = EmployeeTransfer::where('hrms_synced', false)->count();
+            $today = Carbon::today();
+            $leaverAgg = Leaver::query()->selectRaw('
+                SUM(CASE WHEN hold_salary = 1 THEN 1 ELSE 0 END) as salary_holds_cnt,
+                SUM(CASE WHEN hold_tips = 1 THEN 1 ELSE 0 END) as tips_holds_cnt,
+                SUM(CASE WHEN MONTH(leaving_date) = ? AND YEAR(leaving_date) = ? THEN 1 ELSE 0 END) as month_cnt
+            ', [$today->month, $today->year])->first();
 
-        return [
-            'adjustments_pending' => $pendingAdjustmentsCount,
-            'adjustments_approved' => $approvedAdjustmentsCount,
-            'adjustments_total' => $totalAdjustments,
-            'salary_holds' => $salaryHolds,
-            'tips_holds' => $tipsHolds,
-            'leavers_this_month' => $thisMonthLeavers,
-            'total_terminations' => $totalTerminations,
-            'pending_hrms_sync' => $pendingPromotionsHrms + $pendingTransfersHrms,
-        ];
+            $totalTerminations = TerminatedEmployee::count();
+            $pendingPromotionsHrms = EmployeePromotion::where('hrms_synced', false)->count();
+            $pendingTransfersHrms = EmployeeTransfer::where('hrms_synced', false)->count();
+
+            return [
+                'adjustments_pending' => (int) ($adjAgg->pending_cnt ?? 0),
+                'adjustments_approved' => (int) ($adjAgg->approved_cnt ?? 0),
+                'adjustments_total' => (int) ($adjAgg->total_cnt ?? 0),
+                'salary_holds' => (int) ($leaverAgg->salary_holds_cnt ?? 0),
+                'tips_holds' => (int) ($leaverAgg->tips_holds_cnt ?? 0),
+                'leavers_this_month' => (int) ($leaverAgg->month_cnt ?? 0),
+                'total_terminations' => $totalTerminations,
+                'pending_hrms_sync' => $pendingPromotionsHrms + $pendingTransfersHrms,
+            ];
+        });
     }
 }

@@ -25,7 +25,7 @@ class ShowEmployeeProfilePreview
         $routeEmployee = $request->route('employee');
         $employee = $routeEmployee instanceof Employee
             ? $routeEmployee
-            : Employee::query()->find($routeEmployee);
+            : Employee::query()->where('employee_code', (string) $routeEmployee)->first();
 
         if (! $employee instanceof Employee) {
             abort(404);
@@ -38,8 +38,11 @@ class ShowEmployeeProfilePreview
             );
         }
 
-        return response()->view('employees.profile-preview', [
-            'meta' => $employee->profileShareMeta(),
-        ]);
+        return response()
+            ->view('employees.profile-preview', [
+                'meta' => $employee->profileShareMeta(publicMinimal: true),
+            ])
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->header('Cache-Control', 'private, no-store, max-age=0');
     }
 }

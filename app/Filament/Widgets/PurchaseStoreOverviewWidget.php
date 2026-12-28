@@ -11,6 +11,7 @@ use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Carbon\Carbon;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class PurchaseStoreOverviewWidget extends Widget
 {
@@ -32,43 +33,55 @@ class PurchaseStoreOverviewWidget extends Widget
      */
     public function getMetricsProperty(): array
     {
-        $distributedTotal = NametagDistribution::count();
-        $distributedThisMonth = NametagDistribution::whereMonth('date', Carbon::today()->month)
-            ->whereYear('date', Carbon::today()->year)
-            ->count();
+        $ver = (int) Cache::get('waldo:widgets:version', 1);
 
-        $finesTotalCount = NametagFine::count();
-        $finesTotalAmount = NametagFine::sum('amount');
-        $finesPendingAck = NametagFine::where('acknowledged', false)->count();
+        return Cache::remember("waldo:widgets:v{$ver}:purchase_store", 120, static function (): array {
+            $today = Carbon::today();
+            $m = $today->month;
+            $y = $today->year;
 
-        $tagRequestsPending = UnofficialNametagRequest::where('status', 'pending')->count();
-        $tagRequestsActive = UnofficialNametagRequest::where('status', '!=', 'done')->count();
+            $distAgg = NametagDistribution::query()->selectRaw('
+                COUNT(*) as total_cnt,
+                SUM(CASE WHEN MONTH(date) = ? AND YEAR(date) = ? THEN 1 ELSE 0 END) as month_cnt
+            ', [$m, $y])->first();
 
-        $returnsTotal = NametagReturn::count();
-        $returnsThisMonth = NametagReturn::whereMonth('return_date', Carbon::today()->month)
-            ->whereYear('return_date', Carbon::today()->year)
-            ->count();
+            $fineAgg = NametagFine::query()->selectRaw('
+                COUNT(*) as total_cnt,
+                COALESCE(SUM(amount), 0) as total_amount,
+                SUM(CASE WHEN acknowledged = 0 THEN 1 ELSE 0 END) as pending_ack_cnt
+            ')->first();
 
-        $holderUnitsTotal = (int) IdCardHolderDistribution::sum('quantity');
-        $holderUnitsThisMonth = (int) IdCardHolderDistribution::whereMonth('distribution_date', Carbon::today()->month)
-            ->whereYear('distribution_date', Carbon::today()->year)
-            ->sum('quantity');
-        $holderEntriesTotal = IdCardHolderDistribution::count();
+            $reqAgg = UnofficialNametagRequest::query()->selectRaw("
+                SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_cnt,
+                SUM(CASE WHEN status != 'done' THEN 1 ELSE 0 END) as active_cnt
+            ")->first();
 
-        return [
-            'distributed_total' => $distributedTotal,
-            'distributed_this_month' => $distributedThisMonth,
-            'fines_count' => $finesTotalCount,
-            'fines_amount' => $finesTotalAmount,
-            'fines_pending_ack' => $finesPendingAck,
-            'requests_pending' => $tagRequestsPending,
-            'requests_active' => $tagRequestsActive,
-            'returns_total' => $returnsTotal,
-            'returns_this_month' => $returnsThisMonth,
-            'holder_units_total' => $holderUnitsTotal,
-            'holder_units_this_month' => $holderUnitsThisMonth,
-            'holder_entries_total' => $holderEntriesTotal,
-        ];
+            $retAgg = NametagReturn::query()->selectRaw('
+                COUNT(*) as total_cnt,
+                SUM(CASE WHEN MONTH(return_date) = ? AND YEAR(return_date) = ? THEN 1 ELSE 0 END) as month_cnt
+            ', [$m, $y])->first();
+
+            $holderAgg = IdCardHolderDistribution::query()->selectRaw('
+                COUNT(*) as entries_cnt,
+                COALESCE(SUM(quantity), 0) as units_total,
+                COALESCE(SUM(CASE WHEN MONTH(distribution_date) = ? AND YEAR(distribution_date) = ? THEN quantity ELSE 0 END), 0) as units_month
+            ', [$m, $y])->first();
+
+            return [
+                'distributed_total' => (int) ($distAgg->total_cnt ?? 0),
+                'distributed_this_month' => (int) ($distAgg->month_cnt ?? 0),
+                'fines_count' => (int) ($fineAgg->total_cnt ?? 0),
+                'fines_amount' => (float) ($fineAgg->total_amount ?? 0),
+                'fines_pending_ack' => (int) ($fineAgg->pending_ack_cnt ?? 0),
+                'requests_pending' => (int) ($reqAgg->pending_cnt ?? 0),
+                'requests_active' => (int) ($reqAgg->active_cnt ?? 0),
+                'returns_total' => (int) ($retAgg->total_cnt ?? 0),
+                'returns_this_month' => (int) ($retAgg->month_cnt ?? 0),
+                'holder_units_total' => (int) ($holderAgg->units_total ?? 0),
+                'holder_units_this_month' => (int) ($holderAgg->units_month ?? 0),
+                'holder_entries_total' => (int) ($holderAgg->entries_cnt ?? 0),
+            ];
+        });
     }
 
     /**

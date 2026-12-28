@@ -6,6 +6,7 @@
     $metaUrl = $meta['url'] ?? url()->current();
 @endphp
 <title>{{ $metaTitle }}</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="description" content="{{ $metaDescription }}">
 <meta property="og:type" content="profile">
 <meta property="og:site_name" content="Waldo Kamkaj">

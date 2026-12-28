@@ -455,7 +455,7 @@
                          --mr: ${(differentFirstPageMargins ? firstPageMargins.right : margins.right)}mm;
                      `">
                     <div id="page-content-editor" contenteditable="true" class="doc-page-content">
-                        {!! $letter->content !!}
+                        {!! \App\Support\HtmlSanitizer::cleanLetterHtml($letter->content) !!}
                     </div>
                 </div>
             </div>

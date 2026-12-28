@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\TipsYearlyEomGomReport;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 
 class TipsEomGomReportPrintController extends Controller
@@ -13,6 +16,9 @@ class TipsEomGomReportPrintController extends Controller
      */
     public function printMonthly(Request $request, TipsYearlyEomGomReport $report, int $month): Response
     {
+        $user = Auth::user();
+        abort_unless($user instanceof User && Gate::forUser($user)->allows('view', $report), 403);
+
         $period = $report->getPeriodForMonth($month);
 
         $entries = $report->entries()
@@ -46,6 +52,9 @@ class TipsEomGomReportPrintController extends Controller
      */
     public function hrmsCard(Request $request, TipsYearlyEomGomReport $report, int $month): Response
     {
+        $user = Auth::user();
+        abort_unless($user instanceof User && Gate::forUser($user)->allows('view', $report), 403);
+
         $period = $report->getPeriodForMonth($month);
         $monthName = $period['evaluated_month'];
 

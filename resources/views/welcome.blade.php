@@ -79,8 +79,31 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Waldo Kamkaj — Enterprise Operations</title>
-    <meta name="description" content="Private internal command center for workforce, documents, attendance, and operations.">
+    <title>Waldo Kamkaj — Enterprise Operations &amp; Workforce Platform</title>
+    <meta name="description" content="Waldo Kamkaj enterprise operations platform for workforce profiles, biometrics, overtime sheets, document templates, ID cards, and payroll utilities.">
+    <meta name="robots" content="index, follow">
+    @if (filled(config('services.google.site_verification')))
+        <meta name="google-site-verification" content="{{ config('services.google.site_verification') }}">
+    @endif
+    <link rel="canonical" href="{{ url('/') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Waldo Kamkaj">
+    <meta property="og:url" content="{{ url('/') }}">
+    <meta property="og:title" content="Waldo Kamkaj — Enterprise Operations &amp; Workforce Platform">
+    <meta property="og:description" content="Enterprise operations command center for workforce profiles, biometric attendance, overtime management, document workflows, and payroll tools.">
+    <meta property="og:image" content="{{ asset('pwa-icons/icon-512x512.png') }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Waldo Kamkaj — Enterprise Operations">
+    <meta name="twitter:description" content="Enterprise operations platform and public salary &amp; API developer utilities.">
+    <script type="application/ld+json">{!! json_encode([
+        '@context' => 'https://schema.org',
+        '@type' => 'WebApplication',
+        'name' => 'Waldo Kamkaj',
+        'url' => url('/'),
+        'description' => 'Enterprise operations platform and workforce tools.',
+        'applicationCategory' => 'BusinessApplication',
+        'operatingSystem' => 'Web',
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     <x-favicon />
 
     <script>
@@ -905,6 +928,10 @@
     <footer class="relative z-10 border-t py-8 sm:py-10" style="border-color: var(--wk-hairline); background-color: var(--wk-bg);">
         <div class="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 px-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 lg:px-12">
             <x-animated-logo size="sm" />
+            <nav class="flex flex-wrap items-center gap-5 text-xs font-light" aria-label="Public tools">
+                <a href="{{ route('salary-calculator.index') }}" class="transition hover:underline" style="color: var(--wk-ink-soft);">Salary &amp; OT Calculator</a>
+                <a href="{{ route('api.docs') }}" class="transition hover:underline" style="color: var(--wk-ink-soft);">REST API Docs</a>
+            </nav>
             <p class="text-xs font-light tracking-wide" style="color: var(--wk-ink-soft);">
                 &copy; {{ date('Y') }} Waldo Dynasty. Internal operations portal.
             </p>

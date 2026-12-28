@@ -4,14 +4,28 @@ namespace App\Http\Controllers;
 
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\User;
 use App\Services\EmployeeExportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class ReportController extends Controller
 {
+    protected function authorizeReportsAccess(): void
+    {
+        $user = Auth::user();
+        abort_unless(
+            $user instanceof User && ($user->hasRole(['super_admin', 'HR', 'HR Admin']) || Gate::forUser($user)->allows('viewAny', Employee::class)),
+            403
+        );
+    }
+
     public function birthdays(Request $request)
     {
+        $this->authorizeReportsAccess();
+
         $request->validate([
             'month' => 'required|integer|min:1|max:12',
             'year' => 'required|integer|min:1900|max:2100',
@@ -69,6 +83,8 @@ class ReportController extends Controller
      */
     public function departments(Request $request)
     {
+        $this->authorizeReportsAccess();
+
         $departmentIds = $request->input('department_ids');
         $departmentId = $request->input('department_id');
 
@@ -83,51 +99,47 @@ class ReportController extends Controller
             $departmentIds = null;
         }
 
-        $departments = Department::where('is_active', true)
+        $deptModels = Department::where('is_active', true)
             ->when(! empty($departmentIds), fn ($query) => $query->whereIn('id', $departmentIds))
             ->with([
                 'parent',
-                'designations' => function ($query) {
-                    $query->where('is_active', true)->orderBy('rank', 'asc');
-                },
+                'designations' => fn ($query) => $query->where('is_active', true)->orderBy('rank', 'asc'),
             ])
-            ->get()
-            ->map(function ($department) {
-                $departmentActiveCount = Employee::where('department_id', $department->id)
-                    ->where('employee_status', 'Active')
-                    ->count();
+            ->get();
 
-                // Sort designations by rank and build designation list with counts
-                $designations = $department->designations->map(function ($designation) {
-                    $designationActiveCount = Employee::where('designation_id', $designation->id)
-                        ->where('employee_status', 'Active')
-                        ->count();
+        $activeEmployees = Employee::query()
+            ->select(['employee_code', 'name', 'contact_number', 'department_id', 'designation_id', 'is_manager'])
+            ->where('employee_status', 'Active')
+            ->get();
 
-                    return [
-                        'name' => $designation->name,
-                        'rank' => $designation->rank,
-                        'count' => $designationActiveCount,
-                    ];
-                })->sortBy('rank')->values();
+        $deptCounts = $activeEmployees->groupBy('department_id')->map->count();
+        $desigCounts = $activeEmployees->groupBy('designation_id')->map->count();
+        $managersByDept = $activeEmployees->where('is_manager', true)->groupBy('department_id');
 
-                // Find the manager: active employee marked as manager in this department or inherited from parent
-                $managerEmployee = $department->getEffectiveManager();
-
-                $manager = null;
-                if ($managerEmployee) {
-                    $manager = [
-                        'name' => $managerEmployee->name,
-                        'mobile' => $managerEmployee->contact_number ?? 'N/A',
-                    ];
-                }
-
+        $departments = $deptModels->map(function ($department) use ($deptCounts, $desigCounts, $managersByDept) {
+            $designations = $department->designations->map(function ($designation) use ($desigCounts) {
                 return [
-                    'name' => $department->name,
-                    'count' => $departmentActiveCount,
-                    'designations' => $designations,
-                    'manager' => $manager,
+                    'name' => $designation->name,
+                    'rank' => $designation->rank,
+                    'count' => (int) ($desigCounts[$designation->id] ?? 0),
                 ];
-            });
+            })->sortBy('rank')->values();
+
+            $managerEmployee = $managersByDept->get($department->id)?->first()
+                ?? ($department->parent_id ? $managersByDept->get($department->parent_id)?->first() : null);
+
+            $manager = $managerEmployee ? [
+                'name' => $managerEmployee->name,
+                'mobile' => $managerEmployee->contact_number ?? 'N/A',
+            ] : null;
+
+            return [
+                'name' => $department->name,
+                'count' => (int) ($deptCounts[$department->id] ?? 0),
+                'designations' => $designations,
+                'manager' => $manager,
+            ];
+        });
 
         return view('reports.departments', [
             'departments' => $departments,
@@ -139,85 +151,88 @@ class ReportController extends Controller
      */
     public function viewDepartments(Request $request)
     {
-        $departments = Department::where('is_active', true)
-            ->with(['designations' => function ($query) {
-                $query->where('is_active', true);
-            }])
-            ->get()
-            ->map(function ($department) {
-                $departmentActiveCount = Employee::where('department_id', $department->id)
-                    ->where('employee_status', 'Active')
-                    ->count();
+        $this->authorizeReportsAccess();
 
-                $designations = $department->designations->map(function ($designation) {
-                    $designationActiveCount = Employee::where('designation_id', $designation->id)
-                        ->where('employee_status', 'Active')
-                        ->count();
+        $deptModels = Department::where('is_active', true)
+            ->with(['designations' => fn ($query) => $query->where('is_active', true)])
+            ->get();
 
-                    return [
-                        'name' => $designation->name,
-                        'count' => $designationActiveCount,
-                    ];
-                });
+        $allActiveEmployees = Employee::with('designation:id,name')
+            ->select([
+                'employee_code',
+                'name',
+                'department_id',
+                'designation_id',
+                'gender',
+                'join_date_formatted',
+                'employee_status',
+                'tips_status',
+                'onboarded',
+            ])
+            ->where('employee_status', 'Active')
+            ->get();
 
-                // Fetch active employees with their designations
-                $employees = Employee::with('designation')
-                    ->where('department_id', $department->id)
-                    ->where('employee_status', 'Active')
-                    ->get()
-                    ->map(function ($emp) {
-                        return [
-                            'code' => $emp->employee_code,
-                            'name' => $emp->name,
-                            'gender' => $emp->gender ?? 'N/A',
-                            'join_date' => $emp->join_date_formatted ?? 'N/A',
-                            'status' => $emp->employee_status,
-                            'designation' => $emp->designation ? $emp->designation->name : 'N/A',
-                            'tips_status' => $emp->tips_status ?? 'N/A',
-                            'onboarded' => strtolower($emp->onboarded ?? '') === 'yes',
-                            'on_boarded' => $emp->onboarded ?? 'no',
-                            'join_years' => (function () use ($emp): float|int {
-                                $joinDate = $emp->getJoinDate();
+        $employeesByDept = $allActiveEmployees->groupBy('department_id');
+        $desigCounts = $allActiveEmployees->groupBy('designation_id')->map->count();
 
-                                return $joinDate ? max(0, $joinDate->diffInYears(now())) : 0;
-                            })(),
-                        ];
-                    });
+        $departments = $deptModels->map(function ($department) use ($employeesByDept, $desigCounts) {
+            $deptEmployees = $employeesByDept->get($department->id, collect());
 
-                // Precompute statistics for the interactive detail view modal
-                $totalEmp = $employees->count();
-                $males = $employees->where('gender', 'Male')->count();
-                $females = $employees->where('gender', 'Female')->count();
-                $others = $totalEmp - $males - $females;
-
-                $genderStats = [
-                    'male_percent' => $totalEmp > 0 ? round(($males / $totalEmp) * 100) : 0,
-                    'female_percent' => $totalEmp > 0 ? round(($females / $totalEmp) * 100) : 0,
-                    'other_percent' => $totalEmp > 0 ? round(($others / $totalEmp) * 100) : 0,
-                    'male_count' => $males,
-                    'female_count' => $females,
-                ];
-
-                $avgTenure = $employees->avg('join_years') ?? 0;
-                $avgTenureFormatted = round($avgTenure, 1);
-
-                $tipsStats = $employees->groupBy('tips_status')->map(fn ($group) => $group->count())->toArray();
-
+            $designations = $department->designations->map(function ($designation) use ($desigCounts) {
                 return [
-                    'id' => $department->id,
-                    'name' => $department->name,
-                    'count' => $departmentActiveCount,
-                    'designations' => $designations,
-                    'employees' => $employees->toArray(),
-                    'stats' => [
-                        'gender' => $genderStats,
-                        'avg_tenure' => $avgTenureFormatted,
-                        'tips' => $tipsStats,
-                    ],
+                    'name' => $designation->name,
+                    'count' => (int) ($desigCounts[$designation->id] ?? 0),
                 ];
             });
 
-        $totalEmployees = Employee::where('employee_status', 'Active')->count();
+            $employees = $deptEmployees->map(function ($emp) {
+                $joinDate = $emp->getJoinDate();
+
+                return [
+                    'code' => $emp->employee_code,
+                    'name' => $emp->name,
+                    'gender' => $emp->gender ?? 'N/A',
+                    'join_date' => $emp->join_date_formatted ?? 'N/A',
+                    'status' => $emp->employee_status,
+                    'designation' => $emp->designation ? $emp->designation->name : 'N/A',
+                    'tips_status' => $emp->tips_status ?? 'N/A',
+                    'onboarded' => strtolower($emp->onboarded ?? '') === 'yes',
+                    'on_boarded' => $emp->onboarded ?? 'no',
+                    'join_years' => $joinDate ? max(0, $joinDate->diffInYears(now())) : 0,
+                ];
+            });
+
+            $totalEmp = $employees->count();
+            $males = $employees->where('gender', 'Male')->count();
+            $females = $employees->where('gender', 'Female')->count();
+            $others = $totalEmp - $males - $females;
+
+            $genderStats = [
+                'male_percent' => $totalEmp > 0 ? round(($males / $totalEmp) * 100) : 0,
+                'female_percent' => $totalEmp > 0 ? round(($females / $totalEmp) * 100) : 0,
+                'other_percent' => $totalEmp > 0 ? round(($others / $totalEmp) * 100) : 0,
+                'male_count' => $males,
+                'female_count' => $females,
+            ];
+
+            $avgTenure = $employees->avg('join_years') ?? 0;
+            $tipsStats = $employees->groupBy('tips_status')->map(fn ($group) => $group->count())->toArray();
+
+            return [
+                'id' => $department->id,
+                'name' => $department->name,
+                'count' => $totalEmp,
+                'designations' => $designations,
+                'employees' => $employees->toArray(),
+                'stats' => [
+                    'gender' => $genderStats,
+                    'avg_tenure' => round($avgTenure, 1),
+                    'tips' => $tipsStats,
+                ],
+            ];
+        });
+
+        $totalEmployees = $allActiveEmployees->count();
         $totalDepartments = $departments->count();
 
         $totalActiveDesignations = 0;
@@ -247,6 +262,8 @@ class ReportController extends Controller
      */
     public function exportDepartmentEmployees(Department $department, EmployeeExportService $service)
     {
+        $this->authorizeReportsAccess();
+
         $employees = Employee::with('designation')
             ->where('department_id', $department->id)
             ->where('employee_status', 'Active')
@@ -260,6 +277,8 @@ class ReportController extends Controller
      */
     public function printDepartmentEmployees(Department $department)
     {
+        $this->authorizeReportsAccess();
+
         $employees = Employee::with('designation')
             ->where('department_id', $department->id)
             ->where('employee_status', 'Active')

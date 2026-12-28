@@ -7,10 +7,42 @@ use App\Http\Middleware\CheckServerMigrationMaintenance;
 use App\Http\Requests\Auth\CustomEmailVerificationRequest;
 use App\Listeners\SendWebPushOnChatMessage;
 use App\Listeners\SendWebPushOnDatabaseNotification;
+use App\Models\Adjustment;
 use App\Models\BiometricAllotment;
+use App\Models\Candidate;
+use App\Models\ConversationParticipant;
+use App\Models\Department;
+use App\Models\Designation;
 use App\Models\Employee;
+use App\Models\EmployeeContract;
+use App\Models\EmployeeIdPhoto;
+use App\Models\EmployeePromotion;
+use App\Models\EmployeeSuspension;
+use App\Models\EmployeeTransfer;
+use App\Models\IdCardFine;
+use App\Models\IdCardHolderDistribution;
+use App\Models\IdCardPrintReport;
+use App\Models\IdCardRequest;
+use App\Models\Leaver;
+use App\Models\ManualAttendanceEmployee;
+use App\Models\ManualAttendanceStaff;
+use App\Models\Message;
+use App\Models\MonthlyManualAttendance;
+use App\Models\MonthlyManualRoster;
+use App\Models\NametagDistribution;
+use App\Models\NametagFine;
+use App\Models\NametagReturn;
+use App\Models\PanelNotice;
+use App\Models\PotentialTransfer;
+use App\Models\SalaryIncrementRequest;
+use App\Models\ScheduleRun;
+use App\Models\TerminatedEmployee;
+use App\Models\TipsAdjustment;
+use App\Models\UnofficialNametagRequest;
 use App\Observers\BiometricAllotmentObserver;
 use App\Observers\EmployeeObserver;
+use App\Support\NavigationBadgeCache;
+use App\Support\TabCountCache;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
@@ -23,11 +55,15 @@ use Filament\Forms\Components\Select;
 use Filament\Support\Enums\Width;
 use Filament\Support\Facades\FilamentView;
 use Filament\Tables\Table;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\ServiceProvider;
@@ -77,6 +113,96 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(NotificationSent::class, SendWebPushOnDatabaseNotification::class);
         Event::listen(MessageSent::class, SendWebPushOnChatMessage::class);
+
+        RateLimiter::for('api', static function (Request $request): Limit {
+            $key = $request->user()?->getAuthIdentifier() ?: $request->ip();
+
+            return Limit::perMinute(120)->by((string) $key);
+        });
+
+        RateLimiter::for('public-lookup', static function (Request $request): Limit {
+            return Limit::perMinute(60)->by((string) $request->ip());
+        });
+
+        $cacheTrackedModels = [
+            Adjustment::class => true,
+            BiometricAllotment::class => true,
+            Candidate::class => true,
+            Designation::class => true,
+            Employee::class => true,
+            EmployeeContract::class => true,
+            EmployeeIdPhoto::class => true,
+            EmployeePromotion::class => true,
+            EmployeeSuspension::class => true,
+            EmployeeTransfer::class => true,
+            IdCardFine::class => true,
+            IdCardHolderDistribution::class => true,
+            IdCardRequest::class => true,
+            Leaver::class => true,
+            ManualAttendanceEmployee::class => true,
+            ManualAttendanceStaff::class => true,
+            MonthlyManualAttendance::class => true,
+            MonthlyManualRoster::class => true,
+            NametagDistribution::class => true,
+            NametagFine::class => true,
+            NametagReturn::class => true,
+            PanelNotice::class => true,
+            PotentialTransfer::class => true,
+            SalaryIncrementRequest::class => true,
+            ScheduleRun::class => true,
+            TerminatedEmployee::class => true,
+            TipsAdjustment::class => true,
+            UnofficialNametagRequest::class => true,
+        ];
+
+        $widgetModels = [
+            Adjustment::class => true,
+            BiometricAllotment::class => true,
+            Department::class => true,
+            Designation::class => true,
+            Employee::class => true,
+            EmployeePromotion::class => true,
+            EmployeeSuspension::class => true,
+            EmployeeTransfer::class => true,
+            IdCardFine::class => true,
+            IdCardHolderDistribution::class => true,
+            IdCardPrintReport::class => true,
+            IdCardRequest::class => true,
+            Leaver::class => true,
+            NametagDistribution::class => true,
+            NametagFine::class => true,
+            NametagReturn::class => true,
+            SalaryIncrementRequest::class => true,
+            TerminatedEmployee::class => true,
+            UnofficialNametagRequest::class => true,
+        ];
+
+        Event::listen(['eloquent.saved:*', 'eloquent.deleted:*', 'eloquent.restored:*'], static function (string $eventName, array $data) use ($cacheTrackedModels, $widgetModels): void {
+            $model = $data[0] ?? null;
+            if (! $model instanceof Model) {
+                return;
+            }
+
+            $class = $model::class;
+            if (isset($cacheTrackedModels[$class])) {
+                NavigationBadgeCache::flush();
+                TabCountCache::flush();
+            }
+
+            if (isset($widgetModels[$class])) {
+                Cache::increment('waldo:widgets:version');
+            }
+
+            if ($model instanceof Message || $model instanceof ConversationParticipant) {
+                if ($model instanceof ConversationParticipant && $model->user_id) {
+                    $v = (int) Cache::get('waldo:chat_unread_v', 1);
+                    Cache::forget("waldo:unread_count:v{$v}:u{$model->user_id}");
+                } else {
+                    $next = ((int) Cache::get('waldo:chat_unread_v', 1)) + 1;
+                    Cache::forever('waldo:chat_unread_v', $next);
+                }
+            }
+        });
 
         // Transform all tables into clean, responsive mobile cards and set default record action (view or edit)
         Table::configureUsing(function (Table $table): void {

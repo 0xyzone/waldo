@@ -9,6 +9,7 @@ use App\Filament\Resources\EmployeeIdPhotos\Schemas\EmployeeIdPhotoForm;
 use App\Filament\Resources\EmployeeIdPhotos\Tables\EmployeeIdPhotosTable;
 use App\Models\EmployeeIdPhoto;
 use App\Models\User;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -66,15 +67,7 @@ class EmployeeIdPhotoResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $missingCount = EmployeeIdPhoto::query()
-            ->where(function ($query): void {
-                $query->whereNull('photo_path')
-                    ->orWhere('photo_path', '');
-            })
-            ->whereHas('employee', fn ($query) => $query->where('employee_status', 'Active'))
-            ->count();
-
-        return $missingCount > 0 ? (string) $missingCount : null;
+        return NavigationBadgeCache::get('employee_id_photo');
     }
 
     public static function getNavigationBadgeColor(): ?string

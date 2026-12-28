@@ -430,6 +430,7 @@
     
         init() {
             this.initEcho();
+            setTimeout(() => { $wire.markPendingConversationsDelivered(); }, 1800);
     
             $wire.on('floating-conversation-changed', (event) => {
                 if (this.isRecording) {
@@ -1069,6 +1070,7 @@
                     x-transition:leave="transition-all ease-in duration-200" x-transition:leave-start="translate-x-0"
                     x-transition:leave-end="translate-x-full"
                     class="relative pointer-events-auto flex h-full w-screen max-w-md sm:max-w-lg flex-col overflow-hidden border-l border-gray-200/90 bg-white shadow-2xl backdrop-blur-xl dark:border-gray-800 dark:bg-gray-900">
+                    @if ($isOpen)
                     <!-- Window Top Bar -->
                     <div
                         class="flex items-center justify-between border-b border-gray-100 bg-gray-50/90 px-3.5 py-2.5 dark:border-gray-800/80 dark:bg-gray-800/80">
@@ -3382,6 +3384,7 @@
                             </div>
                         </div>
                     </div>
+                @endif
                 @endif
             </div>
         </div>

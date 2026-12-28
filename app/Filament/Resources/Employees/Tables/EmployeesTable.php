@@ -48,14 +48,13 @@ class EmployeesTable
         return $table
             ->recordAction(ViewAction::class)
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
-                'department',
-                'designation',
+                'department:id,name',
+                'designation:id,name,rank',
                 'idPhoto',
-                'currentContract.printedBy',
-                'currentContract.signedBy',
-                'currentContract.copyProvidedBy',
-                'contracts',
-            ]))
+                'currentContract.printedBy:id,name',
+                'currentContract.signedBy:id,name',
+                'currentContract.copyProvidedBy:id,name',
+            ])->withCount('contracts'))
             ->heading('‼️ You can copy info like employee code, name, SSID and phone number by clicking on the values in employee card.')
             ->columns([
                 Stack::make([

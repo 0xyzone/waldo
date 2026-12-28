@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\EmployeePromotion;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class EmployeePromotionPrintController extends Controller
 {
@@ -13,6 +16,9 @@ class EmployeePromotionPrintController extends Controller
      */
     public function printCongratulations(Request $request): View
     {
+        $user = Auth::user();
+        abort_unless($user instanceof User && Gate::forUser($user)->allows('viewAny', EmployeePromotion::class), 403);
+
         $rawIds = $request->query('ids', '');
         $ids = [];
 
@@ -73,6 +79,9 @@ class EmployeePromotionPrintController extends Controller
      */
     public function wishCard(Request $request): View
     {
+        $user = Auth::user();
+        abort_unless($user instanceof User && Gate::forUser($user)->allows('viewAny', EmployeePromotion::class), 403);
+
         $rawIds = $request->query('ids', '');
         $ids = [];
 

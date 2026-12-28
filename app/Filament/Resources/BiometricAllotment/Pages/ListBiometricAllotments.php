@@ -5,6 +5,7 @@ namespace App\Filament\Resources\BiometricAllotment\Pages;
 use App\Filament\Resources\BiometricAllotment\BiometricAllotmentResource;
 use App\Models\BiometricAllotment;
 use App\Services\BiometricSheetsService;
+use App\Support\TabCountCache;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
@@ -19,21 +20,36 @@ class ListBiometricAllotments extends ListRecords
 
     public function getTabs(): array
     {
+        $counts = TabCountCache::remember('biometric_allotments', function (): array {
+            $byStatus = BiometricAllotment::query()
+                ->selectRaw('status, COUNT(*) as cnt')
+                ->groupBy('status')
+                ->pluck('cnt', 'status')
+                ->all();
+
+            return [
+                'all' => array_sum($byStatus),
+                'by_status' => $byStatus,
+            ];
+        });
+
+        $s = $counts['by_status'];
+
         return [
             'all' => Tab::make('All')
-                ->badge(BiometricAllotment::count()),
+                ->badge((int) $counts['all']),
             'not_done_yet' => Tab::make('Not Done Yet')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'Not Done Yet'))
-                ->badge(BiometricAllotment::where('status', 'Not Done Yet')->count()),
+                ->badge((int) ($s['Not Done Yet'] ?? 0)),
             'done' => Tab::make('Done')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'Done'))
-                ->badge(BiometricAllotment::where('status', 'Done')->count()),
+                ->badge((int) ($s['Done'] ?? 0)),
             'left_job' => Tab::make('Left Job')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'Left Job'))
-                ->badge(BiometricAllotment::where('status', 'Left Job')->count()),
+                ->badge((int) ($s['Left Job'] ?? 0)),
             'bio_not_required' => Tab::make('Bio Not Required')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'Bio Not Required'))
-                ->badge(BiometricAllotment::where('status', 'Bio Not Required')->count()),
+                ->badge((int) ($s['Bio Not Required'] ?? 0)),
         ];
     }
 

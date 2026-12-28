@@ -3,7 +3,9 @@
     $record = $getRecord();
     $contract = $record->currentContract;
     $stage = \App\Models\EmployeeContract::stageStatusFor($contract);
-    $historyCount = max(0, ($record->relationLoaded('contracts') ? $record->contracts->count() : 0) - ($contract ? 1 : 0));
+    $contractsTotal = $record->contracts_count
+        ?? ($record->relationLoaded('contracts') ? $record->contracts->count() : 0);
+    $historyCount = max(0, ((int) $contractsTotal) - ($contract ? 1 : 0));
 
     $badgeClasses = match ($stage) {
         \App\Models\EmployeeContract::STAGE_COMPLETED => 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300',

@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class UpdateUserLastActive
@@ -15,8 +17,8 @@ class UpdateUserLastActive
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (auth()->check()) {
-            $user = auth()->user();
+        $user = Auth::user();
+        if ($user instanceof User) {
             // Throttled update: update last_active_at if null or if more than 1 minute has elapsed
             if (! $user->last_active_at || $user->last_active_at->diffInMinutes(now()) >= 1) {
                 $user->timestamps = false;

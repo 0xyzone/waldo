@@ -4,6 +4,7 @@ namespace App\Filament\Resources\NametagDistributions\Pages;
 
 use App\Filament\Resources\NametagDistributions\NametagDistributionResource;
 use App\Models\NametagDistribution;
+use App\Support\TabCountCache;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -15,18 +16,33 @@ class ListNametagDistributions extends ListRecords
 
     public function getTabs(): array
     {
+        $counts = TabCountCache::remember('nametag_distributions', function (): array {
+            $byStatus = NametagDistribution::query()
+                ->selectRaw('status, COUNT(*) as cnt')
+                ->groupBy('status')
+                ->pluck('cnt', 'status')
+                ->all();
+
+            return [
+                'all' => array_sum($byStatus),
+                'by_status' => $byStatus,
+            ];
+        });
+
+        $s = $counts['by_status'];
+
         return [
             'all' => Tab::make('All')
-                ->badge(NametagDistribution::count()),
+                ->badge((int) $counts['all']),
             'pending' => Tab::make('Pending')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'Pending'))
-                ->badge(NametagDistribution::where('status', 'Pending')->count()),
+                ->badge((int) ($s['Pending'] ?? 0)),
             'printed' => Tab::make('Printed')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'Printed'))
-                ->badge(NametagDistribution::where('status', 'Printed')->count()),
+                ->badge((int) ($s['Printed'] ?? 0)),
             'released' => Tab::make('Released')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'Released'))
-                ->badge(NametagDistribution::where('status', 'Released')->count()),
+                ->badge((int) ($s['Released'] ?? 0)),
         ];
     }
 

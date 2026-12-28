@@ -53,18 +53,7 @@
                 {{ $meta['name'] }}
             </h1>
 
-            <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <span class="inline-flex items-center rounded-full border border-slate-300/80 bg-slate-100/80 px-3 py-1 text-xs font-medium text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200">
-                    {{ $meta['department'] }}
-                </span>
-                @if ($meta['designation'] !== '')
-                    <span class="inline-flex items-center rounded-full border border-orange-500/25 bg-orange-500/10 px-3 py-1 text-xs font-medium text-orange-700 dark:border-orange-400/25 dark:bg-orange-400/10 dark:text-orange-300">
-                        {{ $meta['designation'] }}
-                    </span>
-                @endif
-            </div>
-
-            <p class="mt-5 text-sm text-slate-600 dark:text-slate-400">
+            <p class="mt-4 text-sm text-slate-600 dark:text-slate-400">
                 Sign in with your Waldo Kamkaj account to view full profile details.
             </p>
 

@@ -16,14 +16,16 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::prefix('v1')->group(function () {
-    Route::get('/employees', [EmployeeApiController::class, 'index'])->name('api.v1.employees.index');
-    Route::get('/employees/{employeeCode}', [EmployeeApiController::class, 'show'])->name('api.v1.employees.show');
-});
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
+    Route::prefix('v1')->group(function () {
+        Route::get('/employees', [EmployeeApiController::class, 'index'])->name('api.v1.employees.index');
+        Route::get('/employees/{employeeCode}', [EmployeeApiController::class, 'show'])->name('api.v1.employees.show');
+    });
 
-// Default unversioned fallback / alias
-Route::get('/employees', [EmployeeApiController::class, 'index'])->name('api.employees.index');
-Route::get('/employees/{employeeCode}', [EmployeeApiController::class, 'show'])->name('api.employees.show');
+    // Default unversioned fallback / alias
+    Route::get('/employees', [EmployeeApiController::class, 'index'])->name('api.employees.index');
+    Route::get('/employees/{employeeCode}', [EmployeeApiController::class, 'show'])->name('api.employees.show');
+});
 
 // Server-to-Server Migration API (authenticated by pairing bearer token)
 Route::prefix('server-migration')

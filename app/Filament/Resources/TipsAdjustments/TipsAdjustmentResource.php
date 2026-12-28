@@ -8,6 +8,7 @@ use App\Filament\Resources\TipsAdjustments\Pages\ListTipsAdjustments;
 use App\Filament\Resources\TipsAdjustments\Schemas\TipsAdjustmentForm;
 use App\Filament\Resources\TipsAdjustments\Tables\TipsAdjustmentsTable;
 use App\Models\TipsAdjustment;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -31,11 +32,7 @@ class TipsAdjustmentResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = TipsAdjustment::query()
-            ->where('status', 'pending')
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('tips_adjustment');
     }
 
     public static function getNavigationBadgeColor(): ?string

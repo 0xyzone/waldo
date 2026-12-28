@@ -4,6 +4,7 @@ namespace App\Filament\Resources\SalaryIncrementRequests\Pages;
 
 use App\Filament\Resources\SalaryIncrementRequests\SalaryIncrementRequestResource;
 use App\Models\SalaryIncrementRequest;
+use App\Support\TabCountCache;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -17,29 +18,49 @@ class ListSalaryIncrementRequests extends ListRecords
 
     public function getTabs(): array
     {
+        $counts = TabCountCache::remember('salary_increment_requests', function (): array {
+            $agg = SalaryIncrementRequest::query()->selectRaw("
+                COUNT(*) as total_cnt,
+                SUM(CASE WHEN hr_acknowledged = 0 THEN 1 ELSE 0 END) as pending_hr_cnt,
+                SUM(CASE WHEN finance_acknowledged = 0 THEN 1 ELSE 0 END) as pending_fin_cnt,
+                SUM(CASE WHEN hr_acknowledged = 1 THEN 1 ELSE 0 END) as hr_cnt,
+                SUM(CASE WHEN finance_acknowledged = 1 THEN 1 ELSE 0 END) as fin_cnt,
+                SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved_cnt
+            ")->first();
+
+            return [
+                'all' => (int) ($agg->total_cnt ?? 0),
+                'pending_hr' => (int) ($agg->pending_hr_cnt ?? 0),
+                'pending_fin' => (int) ($agg->pending_fin_cnt ?? 0),
+                'hr' => (int) ($agg->hr_cnt ?? 0),
+                'fin' => (int) ($agg->fin_cnt ?? 0),
+                'approved' => (int) ($agg->approved_cnt ?? 0),
+            ];
+        });
+
         return [
             'all' => Tab::make('All')
-                ->badge(SalaryIncrementRequest::count()),
+                ->badge($counts['all']),
 
             'pending_hr' => Tab::make('Pending HR Ack')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('hr_acknowledged', false))
-                ->badge(SalaryIncrementRequest::where('hr_acknowledged', false)->count()),
+                ->badge($counts['pending_hr']),
 
             'pending_finance' => Tab::make('Pending Finance Ack')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('finance_acknowledged', false))
-                ->badge(SalaryIncrementRequest::where('finance_acknowledged', false)->count()),
+                ->badge($counts['pending_fin']),
 
             'hr_acknowledged' => Tab::make('HR Acknowledged')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('hr_acknowledged', true))
-                ->badge(SalaryIncrementRequest::where('hr_acknowledged', true)->count()),
+                ->badge($counts['hr']),
 
             'finance_acknowledged' => Tab::make('Finance Acknowledged')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('finance_acknowledged', true))
-                ->badge(SalaryIncrementRequest::where('finance_acknowledged', true)->count()),
+                ->badge($counts['fin']),
 
             'approved' => Tab::make('Approved')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'approved'))
-                ->badge(SalaryIncrementRequest::where('status', 'approved')->count()),
+                ->badge($counts['approved']),
         ];
     }
 

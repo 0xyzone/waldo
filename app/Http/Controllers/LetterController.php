@@ -12,6 +12,7 @@ use App\Models\Leaver;
 use App\Models\LetterGlobalVariable;
 use App\Models\LetterTemplate;
 use App\Models\TerminatedEmployee;
+use App\Support\HtmlSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -84,7 +85,7 @@ class LetterController extends Controller
                 'employee_code' => $item['employee_code'],
                 'template_title' => $item['template_title'],
                 'employee_name' => $item['employee_name'],
-                'content' => $item['content'],
+                'content' => HtmlSanitizer::cleanLetterHtml($item['content']),
                 'custom_values' => $item['custom_values'] ?? [],
                 'margins' => $item['margins'] ?? [],
             ]);
@@ -141,7 +142,7 @@ class LetterController extends Controller
         $letter->update([
             'template_title' => $validated['template_title'],
             'employee_name' => $validated['employee_name'],
-            'content' => $validated['content'],
+            'content' => HtmlSanitizer::cleanLetterHtml($validated['content']),
             'custom_values' => $validated['custom_values'] ?? $letter->custom_values,
             'margins' => [
                 'top' => (int) $validated['margin_top'],
@@ -203,7 +204,7 @@ class LetterController extends Controller
 
         LetterTemplate::create([
             'title' => $validated['title'],
-            'content' => $validated['content'],
+            'content' => HtmlSanitizer::cleanLetterHtml($validated['content']),
             'variables' => $validated['variables'] ?? [],
             'margin_top' => $validated['margin_top'],
             'margin_bottom' => $validated['margin_bottom'],
@@ -256,7 +257,7 @@ class LetterController extends Controller
 
         $template->update([
             'title' => $validated['title'],
-            'content' => $validated['content'],
+            'content' => HtmlSanitizer::cleanLetterHtml($validated['content']),
             'variables' => $validated['variables'] ?? [],
             'margin_top' => $validated['margin_top'],
             'margin_bottom' => $validated['margin_bottom'],

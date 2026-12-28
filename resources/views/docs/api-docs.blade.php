@@ -4,6 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Waldo API Documentation &amp; Testing Console</title>
+    <meta name="description" content="OpenAPI 3.0 REST API documentation, endpoint reference, and interactive bearer-authenticated testing console for Waldo Kamkaj.">
+    <meta name="robots" content="index, follow">
+    @if (filled(config('services.google.site_verification')))
+        <meta name="google-site-verification" content="{{ config('services.google.site_verification') }}">
+    @endif
+    <link rel="canonical" href="{{ route('api.docs') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Waldo Kamkaj">
+    <meta property="og:url" content="{{ route('api.docs') }}">
+    <meta property="og:title" content="Waldo API Documentation &amp; Testing Console">
+    <meta property="og:description" content="REST API documentation and interactive console for Waldo Kamkaj endpoints.">
+    <meta property="og:image" content="{{ asset('pwa-icons/icon-512x512.png') }}">
     <x-favicon />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -487,7 +499,7 @@
     <header>
         <div class="brand-container">
             <a href="{{ url('/') }}" style="text-decoration: none;" aria-label="Waldo Kamkaj">
-                <x-animated-logo size="md" theme="dark" subtitle="REST API &amp; Test Console" />
+                <x-animated-logo size="md" theme="dark" subtitle="REST API & Test Console" />
             </a>
             <span class="brand-badge">v1.0.0</span>
         </div>
@@ -533,6 +545,17 @@
                         </button>
                     </li>
                 </ul>
+            </div>
+
+            <div>
+                <div class="sidebar-section-title">Authentication (Sanctum)</div>
+                <div class="param-field" style="margin-bottom: 0.75rem;">
+                    <label style="font-size: 0.75rem;">Bearer Token</label>
+                    <input type="password" id="api-bearer-token" class="param-input" placeholder="Paste API token..." autocomplete="off">
+                </div>
+                <p style="font-size: 0.72rem; color: var(--text-muted); line-height: 1.45;">
+                    Employee endpoints require a Sanctum token from <strong>System Settings &rarr; API Tokens</strong>.
+                </p>
             </div>
 
             <div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-color);">
@@ -820,6 +843,22 @@
             time.innerText = `${duration}ms`;
         }
 
+        function getAuthHeaders() {
+            const tokenEl = document.getElementById('api-bearer-token');
+            const token = tokenEl ? tokenEl.value.trim() : '';
+            const headers = { 'Accept': 'application/json' };
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+            return headers;
+        }
+
+        function buildCurlAuthSuffix() {
+            const tokenEl = document.getElementById('api-bearer-token');
+            const token = tokenEl ? tokenEl.value.trim() : '';
+            return token ? ` -H "Authorization: Bearer ${token}"` : ' -H "Authorization: Bearer YOUR_TOKEN"';
+        }
+
         // Test Endpoint 1: List Employees
         async function testListEmployees() {
             const params = new URLSearchParams();
@@ -846,14 +885,14 @@
             const queryString = params.toString() ? `?${params.toString()}` : '';
             const url = `${baseUrl}/api/v1/employees${queryString}`;
             
-            document.getElementById('curl-box-list').innerText = `curl -X GET "${url}" -H "Accept: application/json"`;
+            document.getElementById('curl-box-list').innerText = `curl -X GET "${url}" -H "Accept: application/json"${buildCurlAuthSuffix()}`;
             const output = document.getElementById('output-list-employees');
             output.innerText = 'Sending request...';
 
             const startTime = performance.now();
             try {
                 const response = await fetch(url, {
-                    headers: { 'Accept': 'application/json' }
+                    headers: getAuthHeaders()
                 });
                 const duration = Math.round(performance.now() - startTime);
                 const data = await response.json();
@@ -875,14 +914,14 @@
             }
 
             const url = `${baseUrl}/api/v1/employees/${encodeURIComponent(code)}`;
-            document.getElementById('curl-box-get').innerText = `curl -X GET "${url}" -H "Accept: application/json"`;
+            document.getElementById('curl-box-get').innerText = `curl -X GET "${url}" -H "Accept: application/json"${buildCurlAuthSuffix()}`;
             const output = document.getElementById('output-get-employee');
             output.innerText = 'Sending request...';
 
             const startTime = performance.now();
             try {
                 const response = await fetch(url, {
-                    headers: { 'Accept': 'application/json' }
+                    headers: getAuthHeaders()
                 });
                 const duration = Math.round(performance.now() - startTime);
                 const data = await response.json();

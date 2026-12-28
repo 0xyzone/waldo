@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Designations\Tables;
 
 use App\Models\Department;
-use App\Models\Employee;
 use App\Services\DesignationExportService;
 use App\Services\DesignationImportService;
 use Filament\Actions\Action;
@@ -23,6 +22,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class DesignationsTable
@@ -30,6 +30,11 @@ class DesignationsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
+                'department:id,name',
+            ])->withCount([
+                'employees as active_employees_count' => fn (Builder $q): Builder => $q->where('employee_status', 'Active'),
+            ]))
             ->columns([
                 TextColumn::make('department.name')
                     ->label('Department')
@@ -51,9 +56,6 @@ class DesignationsTable
                     ->width('50px'),
                 TextColumn::make('active_employees_count')
                     ->label('Active Staff')
-                    ->getStateUsing(fn ($record) => Employee::where('designation_id', $record->id)
-                        ->where('employee_status', 'Active')
-                        ->count())
                     ->badge()
                     ->color('success')
                     ->alignCenter(),

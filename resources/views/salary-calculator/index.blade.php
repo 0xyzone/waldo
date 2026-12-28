@@ -4,8 +4,28 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Salary & OT Live Calculator — Waldo</title>
+    <title>Salary &amp; OT Live Calculator — Waldo</title>
     <meta name="description" content="Waldo Salary, Overtime, SSF, Adjustments, and Festival Allowance calculator with real-time live calculations.">
+    <meta name="robots" content="index, follow">
+    @if (filled(config('services.google.site_verification')))
+        <meta name="google-site-verification" content="{{ config('services.google.site_verification') }}">
+    @endif
+    <link rel="canonical" href="{{ route('salary-calculator.index') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Waldo Kamkaj">
+    <meta property="og:url" content="{{ route('salary-calculator.index') }}">
+    <meta property="og:title" content="Salary &amp; OT Live Calculator — Waldo Kamkaj">
+    <meta property="og:description" content="Interactive Salary, Overtime, SSF contribution, adjustments, and festival allowance live calculator.">
+    <meta property="og:image" content="{{ asset('pwa-icons/icon-512x512.png') }}">
+    <script type="application/ld+json">{!! json_encode([
+        '@context' => 'https://schema.org',
+        '@type' => 'WebApplication',
+        'name' => 'Waldo Salary & OT Live Calculator',
+        'url' => route('salary-calculator.index'),
+        'description' => 'Interactive Salary, Overtime, SSF, Adjustments, and Festival Allowance calculator.',
+        'applicationCategory' => 'FinanceApplication',
+        'operatingSystem' => 'Web',
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     <x-favicon />
 
     <!-- Google Fonts -->

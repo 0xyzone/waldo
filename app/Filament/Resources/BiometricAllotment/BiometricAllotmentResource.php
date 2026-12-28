@@ -6,6 +6,7 @@ use App\Filament\Resources\BiometricAllotment\Pages\ListBiometricAllotments;
 use App\Filament\Resources\BiometricAllotment\Schemas\BiometricAllotmentForm;
 use App\Filament\Resources\BiometricAllotment\Tables\BiometricAllotmentsTable;
 use App\Models\BiometricAllotment;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -29,11 +30,7 @@ class BiometricAllotmentResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = BiometricAllotment::query()
-            ->where('status', 'Not Done Yet')
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('biometric_allotment');
     }
 
     public static function getNavigationBadgeColor(): ?string

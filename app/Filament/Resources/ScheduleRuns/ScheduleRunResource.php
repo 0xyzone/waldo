@@ -6,6 +6,7 @@ use App\Filament\Resources\ScheduleRuns\Pages\ListScheduleRuns;
 use App\Filament\Resources\ScheduleRuns\Schemas\ScheduleRunForm;
 use App\Filament\Resources\ScheduleRuns\Tables\ScheduleRunsTable;
 use App\Models\ScheduleRun;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -31,11 +32,7 @@ class ScheduleRunResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = ScheduleRun::query()
-            ->where('status', 'failed')
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('schedule_run');
     }
 
     public static function getNavigationBadgeColor(): ?string

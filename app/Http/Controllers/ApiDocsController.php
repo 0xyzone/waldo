@@ -42,6 +42,9 @@ class ApiDocsController extends Controller
                     'description' => 'Current Environment Server',
                 ],
             ],
+            'security' => [
+                ['bearerAuth' => []],
+            ],
             'tags' => [
                 [
                     'name' => 'Employees',
@@ -323,6 +326,14 @@ class ApiDocsController extends Controller
                 ],
             ],
             'components' => [
+                'securitySchemes' => [
+                    'bearerAuth' => [
+                        'type' => 'http',
+                        'scheme' => 'bearer',
+                        'bearerFormat' => 'Sanctum Token',
+                        'description' => 'Generate a Bearer token under System Settings -> API Access Tokens in Kamkaj.',
+                    ],
+                ],
                 'parameters' => [
                     'SearchParam' => [
                         'name' => 'search',

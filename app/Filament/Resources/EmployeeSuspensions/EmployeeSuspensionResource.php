@@ -8,6 +8,7 @@ use App\Filament\Resources\EmployeeSuspensions\Pages\ListEmployeeSuspensions;
 use App\Filament\Resources\EmployeeSuspensions\Schemas\EmployeeSuspensionForm;
 use App\Filament\Resources\EmployeeSuspensions\Tables\EmployeeSuspensionsTable;
 use App\Models\EmployeeSuspension;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -33,11 +34,7 @@ class EmployeeSuspensionResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = EmployeeSuspension::query()
-            ->where('status', 'active')
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('employee_suspension');
     }
 
     public static function getNavigationBadgeColor(): ?string

@@ -5,17 +5,29 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EmployeeResource;
 use App\Models\Employee;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 
 class EmployeeApiController extends Controller
 {
+    protected function authorizeApiAccess(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && (bool) ($user->is_active ?? true), 403, 'Account is inactive.');
+        abort_unless($user->isSuperAdmin() || Gate::forUser($user)->allows('viewAny', Employee::class), 403, 'Not authorized to access employee records.');
+        abort_unless($user->tokenCan('employees:read') || $user->tokenCan('*'), 403, 'Token lacks employees:read scope.');
+    }
+
     /**
      * Display a listing of employees with filtering, searching, and relation includes.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        $this->authorizeApiAccess($request);
+
         $query = Employee::query()
             ->with(['department', 'designation']);
 
@@ -101,8 +113,10 @@ class EmployeeApiController extends Controller
     /**
      * Display the specified employee by employee_code with all relationships.
      */
-    public function show(string $employeeCode): EmployeeResource|JsonResponse
+    public function show(Request $request, string $employeeCode): EmployeeResource|JsonResponse
     {
+        $this->authorizeApiAccess($request);
+
         $employee = Employee::with([
             'department',
             'designation',

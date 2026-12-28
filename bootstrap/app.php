@@ -4,6 +4,7 @@ use App\Http\Middleware\CheckServerMigrationMaintenance;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\NormalizeAmpersandQueryParameters;
 use App\Http\Middleware\SanitizeSocketIdHeader;
+use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Http\Middleware\UpdateUserLastActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(NormalizeAmpersandQueryParameters::class);
         $middleware->prepend(SanitizeSocketIdHeader::class);
+        $middleware->append(SecurityHeadersMiddleware::class);
         $middleware->web(append: [
             CheckServerMigrationMaintenance::class,
             UpdateUserLastActive::class,

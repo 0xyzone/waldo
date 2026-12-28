@@ -4,6 +4,7 @@ namespace App\Filament\Resources\IdCardRequests\Pages;
 
 use App\Filament\Resources\IdCardRequests\IdCardRequestResource;
 use App\Models\IdCardRequest;
+use App\Support\TabCountCache;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -15,21 +16,36 @@ class ListIdCardRequests extends ListRecords
 
     public function getTabs(): array
     {
+        $counts = TabCountCache::remember('id_card_requests', function (): array {
+            $byStatus = IdCardRequest::query()
+                ->selectRaw('status, COUNT(*) as cnt')
+                ->groupBy('status')
+                ->pluck('cnt', 'status')
+                ->all();
+
+            return [
+                'all' => array_sum($byStatus),
+                'by_status' => $byStatus,
+            ];
+        });
+
+        $s = $counts['by_status'];
+
         return [
             'all' => Tab::make('All')
-                ->badge(IdCardRequest::count()),
+                ->badge((int) $counts['all']),
             'pending' => Tab::make('Pending')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'pending'))
-                ->badge(IdCardRequest::where('status', 'pending')->count()),
+                ->badge((int) ($s['pending'] ?? 0)),
             'designed' => Tab::make('Designed')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'designed'))
-                ->badge(IdCardRequest::where('status', 'designed')->count()),
+                ->badge((int) ($s['designed'] ?? 0)),
             'sent_for_print' => Tab::make('Sent for Print')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'sent for print'))
-                ->badge(IdCardRequest::where('status', 'sent for print')->count()),
+                ->badge((int) ($s['sent for print'] ?? 0)),
             'done' => Tab::make('Done')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'done'))
-                ->badge(IdCardRequest::where('status', 'done')->count()),
+                ->badge((int) ($s['done'] ?? 0)),
         ];
     }
 

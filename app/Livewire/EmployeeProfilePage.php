@@ -15,6 +15,7 @@ use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class EmployeeProfilePage extends Component implements HasActions, HasSchemas
@@ -22,6 +23,7 @@ class EmployeeProfilePage extends Component implements HasActions, HasSchemas
     use InteractsWithActions;
     use InteractsWithSchemas;
 
+    #[Locked]
     public Employee $employee;
 
     public function mount(Employee $employee): void
@@ -31,6 +33,12 @@ class EmployeeProfilePage extends Component implements HasActions, HasSchemas
 
         $this->employee = $employee;
         $this->refreshEmployeeRelations();
+    }
+
+    public function hydrate(): void
+    {
+        abort_unless(Auth::check(), 401);
+        abort_unless(EmployeeResource::canView($this->employee), 403);
     }
 
     public function refreshEmployeeRelations(): void

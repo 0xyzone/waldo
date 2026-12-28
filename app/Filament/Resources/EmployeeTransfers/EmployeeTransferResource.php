@@ -7,6 +7,7 @@ use App\Filament\Resources\EmployeeTransfers\Pages\ManageEmployeeTransfers;
 use App\Filament\Resources\EmployeeTransfers\Schemas\EmployeeTransferForm;
 use App\Filament\Resources\EmployeeTransfers\Tables\EmployeeTransfersTable;
 use App\Models\EmployeeTransfer;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -44,12 +45,7 @@ class EmployeeTransferResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = EmployeeTransfer::query()
-            ->where('acknowledged', false)
-            ->orWhere('hrms_synced', false)
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('employee_transfer');
     }
 
     public static function getNavigationBadgeColor(): ?string

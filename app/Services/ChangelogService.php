@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.49.1';
+    public const CURRENT_VERSION = '2.50.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,32 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.50.0',
+                'date' => '2026-12-28',
+                'type' => 'Minor',
+                'badge' => 'Security, SEO & Speed',
+                'badge_color' => 'success',
+                'title' => 'Public Search Indexing, Security Hardening, Sanctum API Tokens & Global Performance Optimization',
+                'summary' => 'Enabled Google search indexing for public utility pages (Home, Salary Calculator, API Docs), locked down unauthenticated employee profile previews and REST APIs behind Sanctum bearer tokens, hardened HTTP security headers and XSS sanitization, and dramatically reduced database queries and frontend render latency across the entire portal.',
+                'sections' => [
+                    'Public Search Indexing & SEO (`robots.txt`, `/sitemap.xml`, `welcome`, `salary-calculator`, `api-docs`)' => [
+                        'Added dynamic XML sitemap (/sitemap.xml), permissive crawl directives for /, /salary-calculator, and /api-docs in public/robots.txt (blocking admin, employee, and internal endpoints), canonical URLs, explicit robots meta tags, OpenGraph metadata, JSON-LD WebApplication schema, optional Google Search Console verification meta support (GOOGLE_SITE_VERIFICATION), and footer internal crawl links.',
+                    ],
+                    'Logged-Out Profile Privacy (`ShowEmployeeProfilePreview`, `Employee::profileShareMeta()`, `profile-preview.blade.php`)' => [
+                        'Restricted unauthenticated /employees/{employee}/profile previews and link-share metadata to Name and Profile Photo only — stripping department, designation, and internal fields — with strict X-Robots-Tag: noindex, nofollow, noarchive and no-store cache headers.',
+                    ],
+                    'Application Security Hardening & Sanctum API Tokens (`SecurityHeadersMiddleware`, `ApiTokens`, `HtmlSanitizer`, RBAC)' => [
+                        'Added global SecurityHeadersMiddleware (X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, CSP, HSTS, and default X-Robots-Tag: noindex on non-public paths).',
+                        'Protected /api/employees and /api/v1/employees behind auth:sanctum bearer authentication, active-user & EmployeeResource::canView checks, token ability scopes, and rate limiters, plus a new System Settings -> API Tokens management page and Bearer Token tester inside /api-docs.',
+                        'Locked /reports/* routes behind auth + RBAC permission checks alongside print controllers (Candidate, EmployeePromotion, IdCardPrintReport, SalaryIncrementRequest, TipsReport, TipsEomGomReport), guarded WebsocketStatusIndicator start requests to local super_admin, added #[Locked] & hydrate auth checks to EmployeeProfilePage, sanitized rendered letter HTML via HtmlSanitizer, and escaped email verification URLs.',
+                    ],
+                    'Global Performance Optimization & Database Indexes (`NavigationBadgeCache`, `TabCountCache`, Widgets, `FloatingChatWidget`)' => [
+                        'Consolidated 20 sidebar badge queries into one request-memoized & auto-invalidated cache (NavigationBadgeCache), replaced 100+ multi-tab count queries across 20 List pages with aggregated TabCountCache queries, and optimized all 9 dashboard widgets, EmployeesTable, DesignationsTable, and ReportController department summaries to eliminate N+1 queries.',
+                        'Deferred FloatingChatWidget delivery writes off mount(), gated closed chat drawer DOM behind @if ($isOpen), cached User::unreadMessagesCount() with Eloquent event invalidation, applied database indexes across 22 core tables, and enabled gzip compression & immutable cache headers for /build/assets and /fonts in public/.htaccess.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.49.1',
                 'date' => '2026-12-28',

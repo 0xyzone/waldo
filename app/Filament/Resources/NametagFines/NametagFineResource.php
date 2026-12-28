@@ -9,6 +9,7 @@ use App\Filament\Resources\NametagFines\Pages\ListNametagFines;
 use App\Filament\Resources\NametagFines\Schemas\NametagFineForm;
 use App\Filament\Resources\NametagFines\Tables\NametagFinesTable;
 use App\Models\NametagFine;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -48,12 +49,7 @@ class NametagFineResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = NametagFine::query()
-            ->where('acknowledged', false)
-            ->orWhere('finance_acknowledged', false)
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('nametag_fine');
     }
 
     public static function getNavigationBadgeColor(): ?string

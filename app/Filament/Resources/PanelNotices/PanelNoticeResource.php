@@ -9,6 +9,7 @@ use App\Filament\Resources\PanelNotices\Schemas\PanelNoticeForm;
 use App\Filament\Resources\PanelNotices\Tables\PanelNoticesTable;
 use App\Models\PanelNotice;
 use App\Models\User;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -82,9 +83,7 @@ class PanelNoticeResource extends Resource
             return null;
         }
 
-        $count = PanelNotice::query()->where('is_active', true)->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('panel_notice');
     }
 
     public static function getNavigationBadgeColor(): ?string

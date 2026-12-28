@@ -6,6 +6,7 @@ use App\Filament\Resources\IdCardHolderDistributions\Pages\ListIdCardHolderDistr
 use App\Filament\Resources\IdCardHolderDistributions\Schemas\IdCardHolderDistributionForm;
 use App\Filament\Resources\IdCardHolderDistributions\Tables\IdCardHolderDistributionsTable;
 use App\Models\IdCardHolderDistribution;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -35,11 +36,7 @@ class IdCardHolderDistributionResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = IdCardHolderDistribution::query()
-            ->where('status', IdCardHolderDistribution::STATUS_PENDING)
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('id_card_holder_distribution');
     }
 
     public static function getNavigationBadgeColor(): ?string

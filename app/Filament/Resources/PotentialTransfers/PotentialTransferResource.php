@@ -7,6 +7,7 @@ use App\Filament\Resources\PotentialTransfers\Pages\ManagePotentialTransfers;
 use App\Filament\Resources\PotentialTransfers\Schemas\PotentialTransferForm;
 use App\Filament\Resources\PotentialTransfers\Tables\PotentialTransfersTable;
 use App\Models\PotentialTransfer;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -47,14 +48,7 @@ class PotentialTransferResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = PotentialTransfer::query()
-            ->whereIn('status', [
-                PotentialTransfer::STATUS_IN_TRAINING,
-                PotentialTransfer::STATUS_ELIGIBLE,
-            ])
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('potential_transfer');
     }
 
     public static function getNavigationBadgeColor(): ?string

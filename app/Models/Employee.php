@@ -621,11 +621,31 @@ class Employee extends Model
      *     designation: string,
      * }
      */
-    public function profileShareMeta(): array
+    public function profileShareMeta(bool $publicMinimal = false): array
     {
-        $this->loadMissing(['department:id,name', 'designation:id,name', 'idPhoto']);
+        $this->loadMissing($publicMinimal ? ['idPhoto'] : ['department:id,name', 'designation:id,name', 'idPhoto']);
 
         $name = trim((string) ($this->name ?? $this->employee_code));
+        $photoPath = ltrim((string) ($this->idPhoto?->photo_path ?? ''), '/');
+        $hasCustomPhoto = $photoPath !== '' && Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->exists($photoPath);
+        $image = $hasCustomPhoto
+            ? ($this->idPhoto?->photo_url ?? asset('pwa-icons/icon-512x512.png'))
+            : asset('pwa-icons/icon-512x512.png');
+
+        if ($publicMinimal) {
+            return [
+                'title' => "{$name} — Waldo Kamkaj",
+                'description' => "Sign in to view {$name}'s profile on Waldo Kamkaj.",
+                'image' => $image,
+                'imageAlt' => $hasCustomPhoto ? "{$name} — Profile Photo" : 'Waldo Kamkaj Logo',
+                'isCustomPhoto' => $hasCustomPhoto,
+                'url' => route('employees.profile', ['employee' => $this->employee_code]),
+                'name' => $name,
+                'department' => '',
+                'designation' => '',
+            ];
+        }
+
         $department = trim((string) ($this->department?->name ?? ''));
         $designation = trim((string) ($this->designation?->name ?? ''));
 
@@ -637,12 +657,6 @@ class Employee extends Model
             $designation !== '' ? $designation : null,
         ]));
         $description = implode(' • ', $descParts);
-
-        $photoPath = ltrim((string) ($this->idPhoto?->photo_path ?? ''), '/');
-        $hasCustomPhoto = $photoPath !== '' && Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->exists($photoPath);
-        $image = $hasCustomPhoto
-            ? ($this->idPhoto?->photo_url ?? asset('pwa-icons/icon-512x512.png'))
-            : asset('pwa-icons/icon-512x512.png');
 
         return [
             'title' => $title,

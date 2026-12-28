@@ -9,6 +9,7 @@ use App\Filament\Resources\IdCardRequests\Pages\ListIdCardRequests;
 use App\Filament\Resources\IdCardRequests\Schemas\IdCardRequestForm;
 use App\Filament\Resources\IdCardRequests\Tables\IdCardRequestsTable;
 use App\Models\IdCardRequest;
+use App\Support\NavigationBadgeCache;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -45,11 +46,7 @@ class IdCardRequestResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = IdCardRequest::query()
-            ->where('status', 'pending')
-            ->count();
-
-        return $count > 0 ? (string) $count : null;
+        return NavigationBadgeCache::get('id_card_request');
     }
 
     public static function getNavigationBadgeColor(): ?string

@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Models\User;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
 
@@ -34,8 +36,8 @@ class WebsocketStatusIndicator extends Component
             Cache::forget('reverb_status_check');
         }
 
-        $this->isRunning = Cache::remember('reverb_status_check', 30, function () {
-            $fp = @fsockopen($this->host, $this->port, $errno, $errstr, 0.1);
+        $this->isRunning = Cache::remember('reverb_status_check', 90, function () {
+            $fp = @fsockopen($this->host, $this->port, $errno, $errstr, 0.03);
             if ($fp) {
                 fclose($fp);
 
@@ -50,6 +52,8 @@ class WebsocketStatusIndicator extends Component
 
     public function startWebsocket(): void
     {
+        $user = Auth::user();
+        abort_unless($this->isLocal && $user instanceof User && $user->isSuperAdmin(), 403, 'Not authorized.');
         $phpBinary = PHP_BINARY;
         $basePath = base_path();
 

@@ -219,7 +219,7 @@
             @endphp
             <div class="page-sheet mb-8 last:mb-0">
                 <div class="a4-page" style="padding-top: {{ $curTop }}mm; padding-bottom: {{ $curBottom }}mm; padding-left: {{ $curLeft }}mm; padding-right: {{ $curRight }}mm;">
-                    {!! $pContent !!}
+                    {!! \App\Support\HtmlSanitizer::cleanLetterHtml($pContent) !!}
                 </div>
             </div>
         @endforeach
