@@ -4,6 +4,17 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.49.0] - 2026-12-28
+
+### Added
+- **ID Card Fines Resource (`IdCardFine`, `IdCardFineResource`, `IdCardFineExportService`, `IdCardFinePolicy`)**:
+  - Added the **ID Card Fines** module under **IT** (`navigationSort = 6`) with fixed `NPR 500.00` fine locking, `Lost` / `Damaged` / `Other` reasons, Target Month/Year, remarks, optional linked ID Card Request (`id_card_request_id`), `ActionLogSection` audit history, and pending acknowledgement nav badge.
+  - Added two-stage **HR Ack** and **Finance Ack** row & bulk actions, five status tabs, full filters, and formatted `.xlsx` / `.csv` exports via `IdCardFineExportService`.
+  - Added Shield permissions (`IdCardFinePolicy` + `HrAcknowledge:IdCardFine`, `FinanceAcknowledge:IdCardFine`) synced via migration across existing matching roles.
+- **ID Card Requests, Employee Profile & IT Overview Integrations**:
+  - Added a quick **Log Fine** row action and **ID Fine** badge column on `ID Card Requests` (`IdCardRequestsTable`), pre-populating employee details and linking `id_card_request_id`.
+  - Integrated `Employee::idCardFines()` into `EmployeeWorkHistoryService`, employee profile & slide-over views, and `ItOverviewWidget`.
+
 ## [2.48.3] - 2026-12-28
 
 ### Fixed & Optimized

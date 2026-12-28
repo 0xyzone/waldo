@@ -32,6 +32,7 @@
             'nametagDistributions',
             'nametagReturns',
             'nametagFines',
+            'idCardFines',
             'manualAttendance',
             'manualAttendanceStaff',
         ]);

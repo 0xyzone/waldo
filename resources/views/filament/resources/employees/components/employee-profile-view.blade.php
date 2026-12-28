@@ -32,6 +32,7 @@
             'nametagDistributions',
             'nametagReturns',
             'nametagFines',
+            'idCardFines',
             'manualAttendance',
             'manualAttendanceStaff',
         ]);
@@ -89,7 +90,8 @@
 
         $hasNameTagRecords = $record->nametagDistributions->isNotEmpty()
             || $record->nametagReturns->isNotEmpty()
-            || $record->nametagFines->isNotEmpty();
+            || $record->nametagFines->isNotEmpty()
+            || $record->idCardFines->isNotEmpty();
 
         $hasAdjustments = $record->adjustments->isNotEmpty() || $record->tipsAdjustment->isNotEmpty();
         $hasSeparation = $record->leaver !== null || $record->terminatedEmployee !== null;
@@ -804,7 +806,7 @@
                     <div class="ev-bento rounded-[24px] p-6 sm:p-7">
                         <div class="mb-4 border-b border-[var(--ev-hairline)] pb-3">
                             <div class="ev-eyebrow">Equipment &amp; Badges</div>
-                            <h2 class="ev-display-section mt-1">Nametag Activity</h2>
+                            <h2 class="ev-display-section mt-1">Nametag &amp; ID Card Activity</h2>
                         </div>
                         <div class="space-y-2.5 text-xs">
                             @foreach ($record->nametagDistributions as $dist)
@@ -822,9 +824,20 @@
                             @foreach ($record->nametagFines as $fine)
                                 <div class="ev-bento-subtle flex items-center justify-between rounded-xl px-4 py-3">
                                     <span class="text-rose-600 dark:text-rose-400">
-                                        Fine: ₹{{ number_format((float) $fine->amount, 2) }} — {{ $fine->reason ?: 'Nametag fine' }}
+                                        Nametag Fine: ₹{{ number_format((float) $fine->amount, 2) }} — {{ $fine->reason ?: 'Nametag fine' }}
                                     </span>
                                     <span class="ev-mono text-[var(--ev-ink-soft)]">{{ $fine->for_month }}/{{ $fine->for_year }}</span>
+                                </div>
+                            @endforeach
+                            @foreach ($record->idCardFines as $idFine)
+                                <div class="ev-bento-subtle flex items-center justify-between rounded-xl px-4 py-3">
+                                    <span class="text-rose-600 dark:text-rose-400">
+                                        ID Card Fine: NPR {{ number_format((float) $idFine->amount, 2) }} — {{ $idFine->reason ?: 'ID card fine' }}
+                                        @if ($idFine->id_card_request_id)
+                                            <span class="ml-1 text-[10px] text-[var(--ev-ink-soft)]">(Req #{{ $idFine->id_card_request_id }})</span>
+                                        @endif
+                                    </span>
+                                    <span class="ev-mono text-[var(--ev-ink-soft)]">{{ ucfirst((string) $idFine->for_month) }}/{{ $idFine->for_year }}</span>
                                 </div>
                             @endforeach
                         </div>

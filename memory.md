@@ -1175,6 +1175,11 @@
 - **Root Cause**: Video analysis (`storage/issue vids`) and Chrome 6x-CPU CDP profiling revealed that `->sidebarCollapsibleOnDesktop()` attaches `x-show="$store.sidebar.isOpen"`, `x-transition:enter="fi-transition-enter"`, `x-collapse.duration.200ms`, and `x-tooltip.html` (Tippy.js) across ~60+ sidebar links and 10+ groups (~140 nodes), causing `11.6s` (6x CPU) / `3.83s` (mobile device) interleaved style+layout recalculations and an `opacity: 0` blank menu flash whenever the hamburger opened the drawer.
 - **Fix (`mobile-sidebar-optimize.blade.php`, `KamkajPanelProvider.php`, `theme.css`, `mobile-sidebar-gestures.blade.php`)**: Added `PanelsRenderHook::SCRIPTS_BEFORE` mobile pre-boot optimizer (< 1024px) stripping desktop rail transitions/collapse/tooltips cleanly while keeping group accordion toggling and leaving desktop >= 1024px untouched, scoped `:has()` CSS guards to `> .fi-sidebar`, disabled mobile sticky `.fi-topbar` backdrop blur, and cut 6x-CPU hamburger open latency from `11,643ms` to `~180ms`.
 
+### 133. ID Card Fines Module & ID Card Requests Integration (`v2.49.0`)
+- **Schema & Model (`2026_12_28_171527_create_id_card_fines_table`, `2026_12_28_171528_sync_id_card_fine_permissions`, `IdCardFine`, `IdCardFinePolicy`)**: Added `id_card_fines` (FKs to `employees.employee_code`, `id_card_requests.id`, `users.id`), enforcing fixed `NPR 500.00` (`IdCardFine::FIXED_AMOUNT`), `HasActionLogs` audit trail, and two-stage HR & Finance acknowledgements synced via Shield (`HrAcknowledge:IdCardFine`, `FinanceAcknowledge:IdCardFine`).
+- **IT Resource & Exports (`IdCardFineResource`, `IdCardFineForm`, `IdCardFinesTable`, `ListIdCardFines`, `IdCardFineExportService`)**: Placed under `IT` (`navigationSort = 6`) with pending-ack nav badge, live employee card preview, optional `id_card_request_id` selector, 5 tabs, filters, HR/Finance ack single & bulk actions, and `.xlsx`/`.csv` exports.
+- **Cross-Module Integration (`IdCardRequest`, `IdCardRequestsTable`, `Employee`, `EmployeeWorkHistoryService`, `employee-profile-view`, `ItOverviewWidget`)**: Added `Log Fine` row action and fine status column on `ID Card Requests`, employee work history & profile display, and pending/total ID Card Fines card + quick link inside `ItOverviewWidget`.
+
 
 
 

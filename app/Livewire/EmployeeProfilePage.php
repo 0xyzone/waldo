@@ -66,6 +66,7 @@ class EmployeeProfilePage extends Component implements HasActions, HasSchemas
             'nametagDistributions',
             'nametagReturns',
             'nametagFines',
+            'idCardFines',
             'manualAttendance',
             'manualAttendanceStaff',
         ]);

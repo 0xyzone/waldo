@@ -204,6 +204,14 @@ class Employee extends Model
     }
 
     /**
+     * Get the ID card fines associated with the Employee.
+     */
+    public function idCardFines(): HasMany
+    {
+        return $this->hasMany(IdCardFine::class, 'employee_id', 'employee_code');
+    }
+
+    /**
      * Get all promotions for the Employee.
      */
     public function promotions(): HasMany

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.48.3';
+    public const CURRENT_VERSION = '2.49.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,26 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.49.0',
+                'date' => '2026-12-28',
+                'type' => 'Minor',
+                'badge' => 'New Feature',
+                'badge_color' => 'success',
+                'title' => 'ID Card Fines Management Under IT & ID Card Requests Integration',
+                'summary' => 'Added the ID Card Fines module under the IT navigation group with fixed NPR 500 lost/damaged ID card logging, quick Log Fine workflow from ID Card Requests, two-stage HR & Finance acknowledgements, Excel/CSV exports, and Employee Profile & IT Overview integrations.',
+                'sections' => [
+                    'ID Card Fines Resource (`IdCardFine`, `IdCardFineResource`, `IdCardFineForm`, `IdCardFinesTable`)' => [
+                        'Created the id_card_fines table and IdCardFine model with HasActionLogs audit trail, fixed NPR 500.00 fee locking, Lost/Damaged/Other reasons, target pay month/year, optional ID Card Request linking, and live employee snapshot card.',
+                        'Added two-stage HR Ack and Finance Ack row/bulk actions, 5 status tabs, left-border status highlights, department/designation/month filters, pending acknowledgement nav badge, and IdCardFineExportService (.xlsx & .csv).',
+                        'Synced standard and custom Filament Shield permissions (HrAcknowledge:IdCardFine, FinanceAcknowledge:IdCardFine) cleanly across super_admin, IT, HR, and Finance roles.',
+                    ],
+                    'ID Card Requests, Employee Profile & IT Widget' => [
+                        'Added a Log Fine action button and ID Fine status badge column directly on ID Card Requests rows, pre-filling the employee, notes, and request link.',
+                        'Integrated ID card fine records into Employee::idCardFines(), EmployeeWorkHistoryService, Employee profile & slide-over views, and ItOverviewWidget.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.48.3',
                 'date' => '2026-12-28',

@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Models\BiometricAllotment;
+use App\Models\IdCardFine;
 use App\Models\IdCardPrintReport;
 use App\Models\IdCardRequest;
 use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
@@ -38,6 +39,12 @@ class ItOverviewWidget extends Widget
         $biometricEnrolled = BiometricAllotment::whereNotNull('enrolled_date')->count();
         $printReportsCount = IdCardPrintReport::count();
 
+        $idFinesTotal = IdCardFine::count();
+        $idFinesAmount = IdCardFine::sum('amount');
+        $idFinesPendingAck = IdCardFine::where('acknowledged', false)
+            ->orWhere('finance_acknowledged', false)
+            ->count();
+
         return [
             'id_pending' => $idPending,
             'id_designed' => $idDesigned,
@@ -46,6 +53,9 @@ class ItOverviewWidget extends Widget
             'biometric_total' => $biometricTotal,
             'biometric_enrolled' => $biometricEnrolled,
             'print_reports_count' => $printReportsCount,
+            'id_fines_total' => $idFinesTotal,
+            'id_fines_amount' => $idFinesAmount,
+            'id_fines_pending_ack' => $idFinesPendingAck,
             'action_required' => $idPending + $idDesigned,
         ];
     }

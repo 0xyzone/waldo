@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Auth;
 
 class IdCardRequest extends Model
@@ -21,6 +22,16 @@ class IdCardRequest extends Model
     public function actionLogs(): HasMany
     {
         return $this->hasMany(IdCardRequestLog::class, 'id_card_request_id')->orderBy('created_at', 'desc');
+    }
+
+    public function idCardFines(): HasMany
+    {
+        return $this->hasMany(IdCardFine::class, 'id_card_request_id');
+    }
+
+    public function latestIdCardFine(): HasOne
+    {
+        return $this->hasOne(IdCardFine::class, 'id_card_request_id')->latestOfMany();
     }
 
     protected static function booted(): void

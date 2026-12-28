@@ -258,6 +258,33 @@ class EmployeeWorkHistoryService
             ];
         }
 
+        foreach ($employee->idCardFines as $fine) {
+            $events[] = [
+                'id' => "id-card-fine-{$fine->id}",
+                'category' => 'pay',
+                'category_label' => 'ID Card Fine',
+                'title' => 'ID Card Fine: NPR '.number_format((float) $fine->amount, 2),
+                'subtitle' => $fine->reason ?: 'ID card fine',
+                'date_label' => ucfirst((string) $fine->for_month)."/{$fine->for_year}",
+                'sort_ts' => $fine->created_at?->timestamp ?? 0,
+                'tone' => 'rose',
+                'badges' => [
+                    $fine->acknowledged ? 'HR Ack' : 'Pending HR Ack',
+                    $fine->finance_acknowledged ? 'Finance Ack' : 'Finance Pending',
+                ],
+                'details' => array_values(array_filter([
+                    ['label' => 'Amount', 'value' => 'NPR '.number_format((float) $fine->amount, 2)],
+                    ['label' => 'Reason', 'value' => $fine->reason ?: '—'],
+                    ['label' => 'Month / Year', 'value' => ucfirst((string) $fine->for_month)." {$fine->for_year}"],
+                    $fine->id_card_request_id ? ['label' => 'ID Card Request', 'value' => "#{$fine->id_card_request_id}"] : null,
+                    ['label' => 'HR Acknowledged', 'value' => $fine->acknowledged ? 'Yes' : 'No'],
+                    ['label' => 'Finance Acknowledged', 'value' => $fine->finance_acknowledged ? 'Yes' : 'No'],
+                ])),
+                'notes' => $fine->remarks,
+                'links' => [],
+            ];
+        }
+
         foreach ($employee->adjustments as $adj) {
             $events[] = [
                 'id' => "adjustment-{$adj->id}",

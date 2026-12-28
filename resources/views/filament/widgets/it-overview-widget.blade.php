@@ -43,7 +43,7 @@
             </div>
 
             <!-- IT Metric Badges -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                 <!-- Pending ID Requests -->
                 <div class="p-3.5 rounded-2xl bg-amber-500/5 border border-amber-500/15 flex flex-col justify-between">
                     <div class="flex items-center justify-between">
@@ -91,6 +91,18 @@
                     </div>
                     <span class="text-[10px] font-medium text-slate-400 mt-0.5">Of {{ $m['biometric_total'] }} Total</span>
                 </div>
+
+                <!-- ID Card Fines -->
+                <div class="p-3.5 rounded-2xl bg-rose-500/5 border border-rose-500/15 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">ID Fines</span>
+                        <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5 text-rose-500" />
+                    </div>
+                    <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1.5">
+                        {{ $m['id_fines_pending_ack'] }} <span class="text-xs font-semibold text-slate-400">pending</span>
+                    </div>
+                    <span class="text-[10px] font-medium text-slate-400 mt-0.5">{{ $m['id_fines_total'] }} Total • NPR {{ number_format($m['id_fines_amount']) }}</span>
+                </div>
             </div>
 
             <!-- Active Print & Design Queue Preview -->
@@ -133,10 +145,14 @@
             </div>
 
             <!-- Resource Links -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-100 dark:border-white/[0.06]">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1 border-t border-slate-100 dark:border-white/[0.06]">
                 <a href="{{ url('/kamkaj/id-card-requests') }}" class="flex items-center gap-2 p-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 hover:bg-cyan-50 dark:hover:bg-cyan-950/20 border border-slate-200/50 dark:border-white/[0.04] transition-colors text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <x-filament::icon icon="heroicon-m-identification" class="h-4 w-4 text-cyan-500" />
                     <span>ID Cards</span>
+                </a>
+                <a href="{{ \App\Filament\Resources\IdCardFines\IdCardFineResource::getUrl('index') }}" class="flex items-center gap-2 p-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 hover:bg-rose-50 dark:hover:bg-rose-950/20 border border-slate-200/50 dark:border-white/[0.04] transition-colors text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-4 w-4 text-rose-500" />
+                    <span>ID Fines</span>
                 </a>
                 <a href="{{ url('/kamkaj/biometric-allotments') }}" class="flex items-center gap-2 p-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 border border-slate-200/50 dark:border-white/[0.04] transition-colors text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <x-filament::icon icon="heroicon-m-finger-print" class="h-4 w-4 text-emerald-500" />

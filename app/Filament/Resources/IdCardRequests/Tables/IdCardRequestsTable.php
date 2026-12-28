@@ -3,29 +3,39 @@
 namespace App\Filament\Resources\IdCardRequests\Tables;
 
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
+use App\Filament\Resources\IdCardFines\IdCardFineResource;
 use App\Filament\Resources\IdCardRequests\IdCardRequestResource;
 use App\Models\DiscordSetting;
+use App\Models\Employee;
+use App\Models\IdCardFine;
 use App\Models\IdCardRequest;
+use App\Models\User;
 use App\Services\DiscordService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 class IdCardRequestsTable
 {
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['latestIdCardFine']))
             ->columns([
                 SelectColumn::make('status')
                     ->label('Record Status')
@@ -70,6 +80,38 @@ class IdCardRequestsTable
                     ->label('IT Notes')
                     ->limit(30)
                     ->tooltip(fn ($state) => $state)
+                    ->placeholder('—'),
+                TextColumn::make('latestIdCardFine.amount')
+                    ->label('ID Fine')
+                    ->badge()
+                    ->formatStateUsing(function ($state, IdCardRequest $record): string {
+                        $fine = $record->latestIdCardFine;
+                        if (! $fine) {
+                            return '—';
+                        }
+
+                        $ackStatus = ($fine->acknowledged && $fine->finance_acknowledged)
+                            ? 'Ack.'
+                            : 'Pending Ack.';
+
+                        return 'NPR '.number_format((float) $fine->amount, 0)." • {$ackStatus}";
+                    })
+                    ->color(function (IdCardRequest $record): string {
+                        $fine = $record->latestIdCardFine;
+                        if (! $fine) {
+                            return 'gray';
+                        }
+
+                        return ($fine->acknowledged && $fine->finance_acknowledged) ? 'success' : 'warning';
+                    })
+                    ->tooltip(function (IdCardRequest $record): ?string {
+                        $fine = $record->latestIdCardFine;
+                        if (! $fine) {
+                            return null;
+                        }
+
+                        return "{$fine->reason} — ".ucfirst((string) $fine->for_month)." {$fine->for_year}";
+                    })
                     ->placeholder('—'),
                 TextColumn::make('created_at')
                     ->label('Created Date')
@@ -119,6 +161,111 @@ class IdCardRequestsTable
                     }),
             ])
             ->recordActions([
+                Action::make('log_fine')
+                    ->label(fn (IdCardRequest $record): string => $record->latestIdCardFine ? 'Fine Logged' : 'Log Fine')
+                    ->icon(Heroicon::OutlinedExclamationTriangle)
+                    ->color(fn (IdCardRequest $record): string => $record->latestIdCardFine ? 'gray' : 'warning')
+                    ->button()
+                    ->visible(function (): bool {
+                        $user = Auth::user();
+
+                        return $user instanceof User && $user->can('Create:IdCardFine');
+                    })
+                    ->modalHeading('Log ID Card Fine')
+                    ->modalDescription(function (IdCardRequest $record): string {
+                        if ($record->latestIdCardFine) {
+                            $existing = $record->latestIdCardFine;
+
+                            return "Note: Request #{$record->id} already has ID card fine #{$existing->id} (NPR ".number_format((float) $existing->amount, 0)." — {$existing->reason}). Submitting below will log an additional fine.";
+                        }
+
+                        return "Record an NPR 500 fine for employee reprint request #{$record->id} ({$record->employee_name}).";
+                    })
+                    ->modalSubmitActionLabel('Create ID Card Fine')
+                    ->schema([
+                        Select::make('employee_id')
+                            ->label('Employee')
+                            ->options(function (): array {
+                                return Employee::with('department')
+                                    ->orderBy('name')
+                                    ->get()
+                                    ->mapWithKeys(function (Employee $emp): array {
+                                        $dept = $emp->department?->name ? " [{$emp->department->name}]" : '';
+
+                                        return [$emp->employee_code => strtoupper($emp->employee_code).' | '.$emp->name.$dept];
+                                    })
+                                    ->toArray();
+                            })
+                            ->default(function (IdCardRequest $record): ?string {
+                                if (blank($record->employee_code)) {
+                                    return null;
+                                }
+
+                                return Employee::where('employee_code', $record->employee_code)->value('employee_code');
+                            })
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+                        Grid::make(['default' => 1, 'sm' => 2])
+                            ->schema([
+                                Select::make('reason')
+                                    ->label('Fine Reason')
+                                    ->options(IdCardFine::reasonOptions())
+                                    ->default('Lost')
+                                    ->required()
+                                    ->native(false),
+                                TextEntry::make('fixed_amount_display')
+                                    ->label('Fine Amount')
+                                    ->badge()
+                                    ->color('danger')
+                                    ->state('NPR '.number_format(IdCardFine::FIXED_AMOUNT, 2).' (Fixed)'),
+                            ]),
+                        Grid::make(['default' => 1, 'sm' => 2])
+                            ->schema([
+                                Select::make('for_month')
+                                    ->label('For Month')
+                                    ->options(IdCardFine::monthOptions())
+                                    ->default(strtolower(now()->format('F')))
+                                    ->required()
+                                    ->native(false),
+                                Select::make('for_year')
+                                    ->label('For Year')
+                                    ->options(array_combine(range(now()->year + 1, 2024), range(now()->year + 1, 2024)))
+                                    ->default(now()->year)
+                                    ->required()
+                                    ->native(false),
+                            ]),
+                        Textarea::make('remarks')
+                            ->label('Remarks / Circumstances')
+                            ->default(fn (IdCardRequest $record): string => filled($record->notes)
+                                ? "ID Card Request #{$record->id}: {$record->notes}"
+                                : "Logged from ID Card Request #{$record->id}.")
+                            ->rows(3),
+                    ])
+                    ->action(function (array $data, IdCardRequest $record): void {
+                        $fine = IdCardFine::create([
+                            'employee_id' => $data['employee_id'],
+                            'id_card_request_id' => $record->id,
+                            'created_by' => Auth::id(),
+                            'reason' => $data['reason'],
+                            'amount' => IdCardFine::FIXED_AMOUNT,
+                            'for_month' => $data['for_month'],
+                            'for_year' => (int) $data['for_year'],
+                            'remarks' => $data['remarks'] ?? null,
+                        ]);
+
+                        Notification::make()
+                            ->title('ID Card Fine Logged')
+                            ->body("Logged NPR 500 ID card fine (#{$fine->id}) for {$fine->employee_id}.")
+                            ->success()
+                            ->actions([
+                                Action::make('view_id_card_fines')
+                                    ->label('View ID Card Fines')
+                                    ->button()
+                                    ->url(IdCardFineResource::getUrl('index')),
+                            ])
+                            ->send();
+                    }),
                 EditAction::make(),
             ])
             ->headerActions([
