@@ -170,7 +170,7 @@
             </div>
             <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-3.5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
                 <div class="font-mono text-[10px] uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400">Tips &amp; Points</div>
-                <div class="mt-1.5 text-2xl font-extralight tracking-tight" style="font-family: 'Outfit', system-ui, sans-serif;">₹{{ $tipsDisplay }}</div>
+                <div class="mt-1.5 text-2xl font-extralight tracking-tight" style="font-family: 'Outfit', system-ui, sans-serif;">NPR {{ $tipsDisplay }}</div>
                 <div class="mt-0.5 text-[11px] text-gray-400">Pt {{ $record->point_value ?? 1 }} · {{ $record->tips_status ?: 'Hold' }}</div>
             </div>
             <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-3.5 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">

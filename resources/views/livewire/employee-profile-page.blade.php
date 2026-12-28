@@ -31,6 +31,19 @@
         default => 'slate',
     };
 
+    $cleanField = static function (mixed $value): ?string {
+        $trimmed = trim((string) ($value ?? ''));
+
+        return ($trimmed === '' || $trimmed === '-' || $trimmed === '—' || strcasecmp($trimmed, 'n/a') === 0) ? null : $trimmed;
+    };
+
+    $citNumber = $cleanField($record->citizenship_number);
+    $citIssueDate = $cleanField($record->citizenship_issue_date);
+    $citIssuePlace = $cleanField($record->citizenship_issue_place);
+    $ssidVal = $cleanField($record->ssid);
+    $phoneVal = $cleanField($record->contact_number);
+    $emailVal = $cleanField($record->email);
+
     $missingFields = collect([
         'designation_id' => 'Designation',
         'name' => 'Name',
@@ -45,9 +58,10 @@
         'marital_status' => 'Marital Status',
         'tips_amount' => 'Tips Amount',
         'point_value' => 'Point Value',
-    ])->filter(fn ($label, $field) => empty($record->$field))->values();
+    ])->filter(fn ($label, $field) => $cleanField($record->$field) === null)->values();
 
     $workHistory = \App\Services\EmployeeWorkHistoryService::build($record);
+    $workHistorySummary = \App\Services\EmployeeWorkHistoryService::summarize($record, $workHistory);
     $historyCategories = collect([
         ['key' => 'all', 'label' => 'All', 'count' => count($workHistory)],
         ['key' => 'contract', 'label' => 'Contracts', 'count' => collect($workHistory)->where('category', 'contract')->count()],
@@ -55,8 +69,33 @@
         ['key' => 'suspension', 'label' => 'Suspensions', 'count' => collect($workHistory)->where('category', 'suspension')->count()],
         ['key' => 'pay', 'label' => 'Nametags & Pay', 'count' => collect($workHistory)->where('category', 'pay')->count()],
         ['key' => 'exit', 'label' => 'Exit', 'count' => collect($workHistory)->where('category', 'exit')->count()],
+        ['key' => 'milestone', 'label' => 'Milestones', 'count' => collect($workHistory)->where('category', 'milestone')->count()],
     ])->filter(fn (array $c): bool => $c['key'] === 'all' || $c['count'] > 0)->values();
 
+    $historyClientIndex = collect($workHistory)->map(function (array $event): array {
+        $detailsBlob = collect($event['details'] ?? [])
+            ->map(fn (array $d): string => ($d['label'] ?? '').' '.($d['value'] ?? ''))
+            ->implode(' ');
+        $searchText = strtolower(trim(implode(' ', [
+            $event['category_label'] ?? '',
+            $event['title'] ?? '',
+            $event['subtitle'] ?? '',
+            $event['date_label'] ?? '',
+            implode(' ', $event['badges'] ?? []),
+            $event['notes'] ?? '',
+            $detailsBlob,
+        ])));
+
+        return [
+            'id' => $event['id'],
+            'category' => $event['category'],
+            'hasExtra' => ! empty($event['details']) || filled($event['notes']) || ! empty($event['links']),
+            'search' => $searchText,
+        ];
+    })->values();
+
+    $canEdit = \App\Filament\Resources\Employees\EmployeeResource::canEdit($record);
+    $canUpdateContract = $this->contractStatusAction->isVisible();
     $canOnboard = $this->onboardAction->isVisible();
     $canSuspend = $this->suspendAction->isVisible();
     $canTerminate = $this->terminateAction->isVisible();
@@ -65,22 +104,139 @@
     $hasLifecycleActions = $canOnboard || $canSuspend || $canTerminate || $canMarkManager || $canRemoveManager;
 
     $nameTokens = preg_split('/\s+/', trim((string) $record->name)) ?: [$record->name];
+    $initials = collect($nameTokens)
+        ->filter()
+        ->take(2)
+        ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('') ?: 'W';
     $nameLast = count($nameTokens) > 1 ? array_pop($nameTokens) : '';
     $nameLead = implode(' ', $nameTokens);
     $nameGradient = $isLocal
         ? 'linear-gradient(125deg, #60a5fa 0%, #38bdf8 48%, #93c5fd 100%)'
         : 'linear-gradient(125deg, #fb923c 0%, #f97316 48%, #fcd34d 100%)';
+
+    $contractSteps = (int) ($currentContract?->completed_steps_count ?? 0);
+    $contractNextStep = match ($contractSteps) {
+        0 => 'Print contract to begin',
+        1 => 'Record employee signature',
+        2 => 'Provide copy to employee',
+        default => null,
+    };
+    $contractEndCarbon = $currentContract?->end_date ? \Carbon\Carbon::parse($currentContract->end_date) : null;
+    $contractDaysLeft = $contractEndCarbon ? (int) \Carbon\Carbon::today()->diffInDays($contractEndCarbon, false) : null;
+
+    $smartAlerts = [];
+    if ($record->leaver) {
+        $holds = collect([
+            $record->leaver->hold_salary ? 'Salary on hold' : null,
+            $record->leaver->hold_tips ? 'Tips on hold' : null,
+        ])->filter()->implode(' · ');
+        $smartAlerts[] = [
+            'tone' => 'rose',
+            'label' => $record->leaver->offboarded ? 'Offboarded' : 'Offboarding Pending',
+            'text' => $holds ?: ($record->leaver->leaving_date ? 'Leaving '.\Carbon\Carbon::parse($record->leaver->leaving_date)->format('d M, Y') : 'Resignation logged'),
+            'href' => '#history',
+            'action' => null,
+        ];
+    }
+    if ($workHistorySummary['fines_count'] > 0) {
+        $pendingAck = $workHistorySummary['pending_fines_ack'];
+        $smartAlerts[] = [
+            'tone' => $pendingAck > 0 ? 'amber' : 'slate',
+            'label' => $workHistorySummary['fines_count'].' '.(\Illuminate\Support\Str::plural('Fine', $workHistorySummary['fines_count'])),
+            'text' => 'NPR '.number_format((float) $workHistorySummary['fines_total'], 2).($pendingAck > 0 ? " · {$pendingAck} pending ack" : ' · All acknowledged'),
+            'href' => '#history',
+            'action' => null,
+        ];
+    }
+    if ($contractNextStep && $canUpdateContract) {
+        $smartAlerts[] = [
+            'tone' => 'accent',
+            'label' => "Contract {$contractSteps}/3",
+            'text' => $contractNextStep,
+            'href' => null,
+            'action' => 'contractStatus',
+        ];
+    } elseif ($contractDaysLeft !== null && $contractDaysLeft <= 30) {
+        $smartAlerts[] = [
+            'tone' => $contractDaysLeft < 0 ? 'rose' : 'amber',
+            'label' => $contractDaysLeft < 0 ? 'Contract Expired' : 'Contract Ending Soon',
+            'text' => $contractDaysLeft < 0 ? abs($contractDaysLeft).' days ago' : "In {$contractDaysLeft} days",
+            'href' => null,
+            'action' => $canUpdateContract ? 'contractStatus' : '#history',
+        ];
+    }
 @endphp
 
 <div
     class="wk-ep-root relative min-h-screen overflow-x-hidden antialiased selection:bg-orange-500 selection:text-white"
     x-data="{
         historyFilter: 'all',
-        activeEventId: null,
+        historyQuery: '',
+        expandedIds: [],
+        showMissingFields: false,
+        historyMeta: @js($historyClientIndex),
         copiedKey: null,
         showPassword: false,
+        activeSection: 'top',
+        showBackToTop: false,
+        isExpanded(id) {
+            return this.expandedIds.includes(id);
+        },
+        syncTimeline() {
+            this.$nextTick(() => {
+                window.__epSyncTimeline?.();
+                setTimeout(() => window.__epSyncTimeline?.(), 140);
+                setTimeout(() => window.__epSyncTimeline?.(), 320);
+            });
+        },
         toggleEvent(id) {
-            this.activeEventId = this.activeEventId === id ? null : id;
+            if (this.expandedIds.includes(id)) {
+                this.expandedIds = this.expandedIds.filter((item) => item !== id);
+            } else {
+                this.expandedIds = [...this.expandedIds, id];
+            }
+            this.syncTimeline();
+        },
+        visibleExpandableIds() {
+            const q = this.historyQuery.trim().toLowerCase();
+            return this.historyMeta
+                .filter((item) => item.hasExtra && (this.historyFilter === 'all' || this.historyFilter === item.category) && (!q || item.search.includes(q)))
+                .map((item) => item.id);
+        },
+        allVisibleExpanded() {
+            const ids = this.visibleExpandableIds();
+            return ids.length > 0 && ids.every((id) => this.expandedIds.includes(id));
+        },
+        toggleExpandAll() {
+            const ids = this.visibleExpandableIds();
+            if (ids.length === 0) return;
+            if (this.allVisibleExpanded()) {
+                this.expandedIds = this.expandedIds.filter((id) => !ids.includes(id));
+            } else {
+                const next = new Set([...this.expandedIds, ...ids]);
+                this.expandedIds = Array.from(next);
+            }
+            this.syncTimeline();
+        },
+        isEventVisible(category, searchText) {
+            const matchesCat = this.historyFilter === 'all' || this.historyFilter === category;
+            if (!matchesCat) return false;
+            const q = this.historyQuery.trim().toLowerCase();
+            return !q || searchText.includes(q);
+        },
+        visibleHistoryCount() {
+            const q = this.historyQuery.trim().toLowerCase();
+            return this.historyMeta.filter((item) => (this.historyFilter === 'all' || this.historyFilter === item.category) && (!q || item.search.includes(q))).length;
+        },
+        setHistoryFilter(key) {
+            this.historyFilter = key;
+            this.syncTimeline();
+        },
+        resetHistoryFilters() {
+            this.historyFilter = 'all';
+            this.historyQuery = '';
+            this.syncTimeline();
         },
         copyValue(key, value) {
             if (!value) return;
@@ -88,17 +244,20 @@
                 this.copiedKey = key;
                 setTimeout(() => { if (this.copiedKey === key) this.copiedKey = null; }, 1600);
             });
+        },
+        copyProfileLink() {
+            this.copyValue('profile_url', window.location.href);
         }
     }"
 >
     <style>
         .wk-ep-root {
             --wk-bg: #f6f7fa;
-            --wk-surface: rgba(255, 255, 255, 0.88);
+            --wk-surface: rgba(255, 255, 255, 0.90);
             --wk-surface-solid: #ffffff;
             --wk-surface-2: #eef1f6;
             --wk-ink: #090d16;
-            --wk-ink-soft: #526077;
+            --wk-ink-soft: #475569;
             --wk-hairline: rgba(9, 13, 22, 0.1);
             --wk-accent: {{ $isLocal ? '#2563eb' : '#ea580c' }};
             --wk-accent-lt: {{ $isLocal ? '#38bdf8' : '#fb923c' }};
@@ -155,10 +314,16 @@
 
         .wk-metric-title {
             font-family: 'Outfit', system-ui, sans-serif;
-            font-weight: 100;
-            font-size: clamp(2rem, 4vw, 3.35rem);
-            line-height: 1;
-            letter-spacing: -0.04em;
+            font-weight: 200;
+            font-size: clamp(1.65rem, 2.55vw, 2.45rem);
+            line-height: 1.08;
+            letter-spacing: -0.035em;
+        }
+
+        html:not(.dark) .wk-hero-title,
+        html:not(.dark) .wk-section-title,
+        html:not(.dark) .wk-metric-title {
+            font-weight: 300;
         }
 
         .wk-hero-scrim {
@@ -270,9 +435,9 @@
     </div>
 
     {{-- Homepage-Style Fixed Full-Width Hairline Navigation Bar --}}
-    <header class="fixed inset-x-0 top-0 z-30 border-b backdrop-blur-xl transition-colors"
-            style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 82%, transparent);">
-        <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4 lg:px-12">
+    <header class="fixed inset-x-0 top-0 z-30 border-b shadow-sm backdrop-blur-2xl transition-colors"
+            style="border-color: var(--wk-hairline); background-color: color-mix(in srgb, var(--wk-bg) 93%, transparent);">
+        <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-3.5 lg:px-12">
             <div class="flex items-center gap-3 sm:gap-5">
                 <a href="{{ \App\Filament\Resources\Employees\EmployeeResource::getUrl('index') }}"
                    class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-normal tracking-wide transition hover:opacity-80"
@@ -285,13 +450,39 @@
                 </a>
             </div>
 
-            <nav class="hidden items-center gap-8 lg:flex" aria-label="Employee profile sections">
-                <a href="#top" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">Overview</a>
-                <a href="#details" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">Details</a>
-                <a href="#history" class="text-sm font-light tracking-wide opacity-75 transition-opacity hover:opacity-100" style="color: var(--wk-ink);">History</a>
+            <nav class="hidden items-center gap-1.5 rounded-full border p-1 lg:flex" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2);" aria-label="Employee profile sections">
+                <a href="#top"
+                   class="rounded-full px-3.5 py-1 text-xs font-medium tracking-wide transition"
+                   :style="activeSection === 'top' ? 'background-color: var(--wk-surface-solid); color: var(--wk-accent); box-shadow: 0 2px 8px rgba(0,0,0,0.08);' : 'color: var(--wk-ink-soft);'">
+                    Overview
+                </a>
+                <a href="#details"
+                   class="rounded-full px-3.5 py-1 text-xs font-medium tracking-wide transition"
+                   :style="activeSection === 'details' ? 'background-color: var(--wk-surface-solid); color: var(--wk-accent); box-shadow: 0 2px 8px rgba(0,0,0,0.08);' : 'color: var(--wk-ink-soft);'">
+                    Details
+                </a>
+                <a href="#history"
+                   class="rounded-full px-3.5 py-1 text-xs font-medium tracking-wide transition"
+                   :style="activeSection === 'history' ? 'background-color: var(--wk-surface-solid); color: var(--wk-accent); box-shadow: 0 2px 8px rgba(0,0,0,0.08);' : 'color: var(--wk-ink-soft);'">
+                    Work History
+                </a>
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-2.5">
+                <button
+                    type="button"
+                    @click="copyProfileLink()"
+                    title="Copy shareable profile link"
+                    class="inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition hover:opacity-85"
+                    style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
+                >
+                    <svg class="h-3.5 w-3.5 shrink-0 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+                    </svg>
+                    <span class="hidden sm:inline" x-text="copiedKey === 'profile_url' ? 'Link Copied ✓' : 'Share'">Share</span>
+                    <span class="sm:hidden" x-text="copiedKey === 'profile_url' ? '✓' : 'Share'">Share</span>
+                </button>
+
                 @if ($hasLifecycleActions)
                     <div class="relative" x-data="{ openMenu: false }">
                         <button
@@ -433,7 +624,20 @@
                             <div class="relative shrink-0 self-start sm:self-center">
                                 <img src="{{ $idPhotoUrl }}"
                                     alt="{{ $record->name }}"
-                                    class="h-36 w-36 rounded-full object-cover shadow-2xl ring-2 ring-orange-400/35 sm:h-44 sm:w-44 lg:h-52 lg:w-52" />
+                                    class="h-32 w-32 rounded-full object-cover shadow-2xl ring-2 ring-orange-400/35 sm:h-40 sm:w-40 lg:h-48 lg:w-48" />
+                            </div>
+                        @else
+                            <div class="relative flex shrink-0 flex-col items-center self-start sm:self-center">
+                                <div
+                                    class="font-thin-display flex h-28 w-28 items-center justify-center rounded-full border text-4xl font-light tracking-tight shadow-xl sm:h-36 sm:w-36 sm:text-5xl"
+                                    style="border-color: color-mix(in srgb, var(--wk-accent) 40%, var(--wk-hairline)); background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--wk-accent) 22%, var(--wk-surface)), var(--wk-surface-2)); color: var(--wk-accent);"
+                                >
+                                    {{ $initials }}
+                                </div>
+                                <span class="font-mono-tech mt-2 rounded-full border px-2.5 py-0.5 text-[10px] uppercase tracking-wider"
+                                      style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink-soft);">
+                                    No ID Photo
+                                </span>
                             </div>
                         @endif
                         <div class="min-w-0 flex-1">
@@ -461,57 +665,140 @@
 
                     {{-- Homepage-Style Primary CTAs --}}
                     <div class="mt-7 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:items-center sm:gap-3.5">
-                        <button
-                            type="button"
-                            wire:click="mountAction('edit')"
-                            class="inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-medium text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-sm"
-                            style="background-color: var(--wk-accent); box-shadow: 0 18px 40px -12px var(--wk-accent-glow);"
-                        >
-                            <span>Edit Profile</span>
-                        </button>
+                        @if ($canEdit)
+                            <button
+                                type="button"
+                                wire:click="mountAction('edit')"
+                                class="inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-medium text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-sm"
+                                style="background-color: var(--wk-accent); box-shadow: 0 18px 40px -12px var(--wk-accent-glow);"
+                            >
+                                <span>Edit Profile</span>
+                            </button>
+                        @endif
 
-                        <button
-                            type="button"
-                            wire:click="mountAction('contractStatus')"
-                            class="inline-flex items-center justify-center gap-2 rounded-full border px-4 py-3 text-xs font-light backdrop-blur-md transition hover:scale-[1.02] sm:px-6 sm:py-3.5 sm:text-sm"
-                            style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
-                        >
-                            <span>Contract</span>
-                        </button>
+                        @if ($canUpdateContract)
+                            <button
+                                type="button"
+                                wire:click="mountAction('contractStatus')"
+                                class="inline-flex items-center justify-center gap-2 rounded-full border px-4 py-3 text-xs font-normal backdrop-blur-md transition hover:scale-[1.02] sm:px-6 sm:py-3.5 sm:text-sm"
+                                style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
+                            >
+                                <span>Contract</span>
+                            </button>
+                        @endif
 
                         <a
                             href="#history"
-                            class="col-span-2 inline-flex items-center justify-center gap-2 rounded-full border px-6 py-3 text-xs font-light backdrop-blur-md transition hover:opacity-85 sm:col-span-1 sm:py-3.5 sm:text-sm"
+                            @class([
+                                'inline-flex items-center justify-center gap-2 rounded-full border px-6 py-3 text-xs font-normal backdrop-blur-md transition hover:opacity-85 sm:py-3.5 sm:text-sm',
+                                'col-span-2 sm:col-span-1' => $canEdit && $canUpdateContract,
+                            ])
                             style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
                         >
                             <span>Work History</span>
                             <span aria-hidden="true">↓</span>
                         </a>
                     </div>
+
+                    @if (! empty($smartAlerts))
+                        <div class="mt-5 flex flex-wrap items-center gap-2">
+                            @foreach ($smartAlerts as $alert)
+                                @php
+                                    $alertClasses = match ($alert['tone']) {
+                                        'rose' => 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+                                        'amber' => 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+                                        'accent' => 'border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300',
+                                        default => 'border-slate-500/25 bg-slate-500/10 text-slate-700 dark:text-slate-300',
+                                    };
+                                @endphp
+                                @if ($alert['action'] === 'contractStatus')
+                                    <button
+                                        type="button"
+                                        wire:click="mountAction('contractStatus')"
+                                        class="inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs transition hover:opacity-85 {{ $alertClasses }}"
+                                    >
+                                        <span class="font-mono-tech text-[10px] font-semibold uppercase tracking-wider">{{ $alert['label'] }}</span>
+                                        <span class="opacity-45">·</span>
+                                        <span class="font-medium">{{ $alert['text'] }}</span>
+                                    </button>
+                                @else
+                                    <a
+                                        href="{{ $alert['href'] ?? '#history' }}"
+                                        class="inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs transition hover:opacity-85 {{ $alertClasses }}"
+                                    >
+                                        <span class="font-mono-tech text-[10px] font-semibold uppercase tracking-wider">{{ $alert['label'] }}</span>
+                                        <span class="opacity-45">·</span>
+                                        <span class="font-medium">{{ $alert['text'] }}</span>
+                                    </a>
+                                @endif
+                            @endforeach
+                        </div>
+                    @endif
+
+                    {{-- Mobile Section Jump Strip --}}
+                    <div class="mt-5 flex flex-wrap items-center gap-2 lg:hidden">
+                        <a href="#details" class="font-mono-tech rounded-full border px-3 py-1 text-[11px]" style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink-soft);">01 · Details</a>
+                        <a href="#contracts" class="font-mono-tech rounded-full border px-3 py-1 text-[11px]" style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink-soft);">Contracts</a>
+                        <a href="#history" class="font-mono-tech rounded-full border px-3 py-1 text-[11px]" style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink-soft);">02 · History ({{ count($workHistory) }})</a>
+                    </div>
                 </div>
             </div>
         </section>
 
         {{-- DETAILS & CORE BENTO GRID --}}
-        <section id="details" class="relative scroll-mt-24 py-10 sm:scroll-mt-28 sm:py-14">
+        <section id="details" class="relative scroll-mt-28 py-10 sm:scroll-mt-32 sm:py-14">
             <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
                 <div class="mb-6" data-scroll-item>
                     @include('filament.resources.employees.components.employee-copy-kit', ['record' => $record])
                 </div>
 
-                <div class="mb-10 flex flex-wrap items-end justify-between gap-4" data-scroll-item>
-                    <div>
-                        <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent);">01 / Overview</p>
-                        <h2 class="wk-section-title mt-2">Key Details.</h2>
+                <div class="mb-10" data-scroll-item>
+                    <div class="flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                            <p class="font-mono-tech text-xs uppercase tracking-[0.2em]" style="color: var(--wk-accent);">01 / Overview</p>
+                            <h2 class="wk-section-title mt-2">Key Details.</h2>
+                        </div>
+                        @if ($missingFields->isNotEmpty())
+                            <button
+                                type="button"
+                                @click="showMissingFields = !showMissingFields"
+                                class="font-mono-tech inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-700 transition hover:bg-amber-500/15 dark:text-amber-300"
+                            >
+                                <span>{{ $missingFields->count() }} {{ \Illuminate\Support\Str::plural('field', $missingFields->count()) }} incomplete</span>
+                                <span x-text="showMissingFields ? '▴' : '▾'">▾</span>
+                            </button>
+                        @else
+                            <span class="font-mono-tech rounded-full border border-emerald-500/25 bg-emerald-500/10 px-4 py-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+                                100% Profile Complete
+                            </span>
+                        @endif
                     </div>
+
                     @if ($missingFields->isNotEmpty())
-                        <span class="font-mono-tech rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-600 dark:text-amber-300" title="Missing: {{ $missingFields->implode(', ') }}">
-                            {{ $missingFields->count() }} {{ \Illuminate\Support\Str::plural('field', $missingFields->count()) }} incomplete
-                        </span>
-                    @else
-                        <span class="font-mono-tech rounded-full border border-emerald-500/25 bg-emerald-500/10 px-4 py-1.5 text-xs text-emerald-600 dark:text-emerald-400">
-                            100% Profile Complete
-                        </span>
+                        <div
+                            x-show="showMissingFields"
+                            x-collapse
+                            x-cloak
+                            class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] px-4 py-3 text-xs"
+                        >
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-mono-tech mr-1 text-[10px] uppercase tracking-wider text-amber-700 dark:text-amber-300">Missing:</span>
+                                @foreach ($missingFields as $missingLabel)
+                                    <span class="rounded-full border border-amber-500/25 bg-white/60 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-black/25 dark:text-amber-200">
+                                        {{ $missingLabel }}
+                                    </span>
+                                @endforeach
+                            </div>
+                            @if ($canEdit)
+                                <button
+                                    type="button"
+                                    wire:click="mountAction('edit')"
+                                    class="shrink-0 rounded-full bg-amber-600 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-amber-500"
+                                >
+                                    Fill Missing Info
+                                </button>
+                            @endif
+                        </div>
                     @endif
                 </div>
 
@@ -525,11 +812,16 @@
 
                     <div class="wk-bento-card rounded-[24px] p-6 sm:p-7" data-scroll-item>
                         <div class="font-mono-tech text-[11px] uppercase tracking-[0.18em]" style="color: var(--wk-ink-soft);">Tips &amp; Points</div>
-                        <div class="wk-metric-title mt-4">₹{{ $tipsDisplay }}</div>
+                        <div class="wk-metric-title mt-4 flex items-baseline gap-1.5">
+                            @if ($tipsDisplay !== '—')
+                                <span class="font-mono-tech text-xs font-medium uppercase tracking-wider" style="color: var(--wk-ink-soft);">NPR</span>
+                            @endif
+                            <span>{{ $tipsDisplay }}</span>
+                        </div>
                         <div class="mt-3 flex flex-wrap items-center gap-2 text-xs" style="color: var(--wk-ink-soft);">
                             <span class="font-mono-tech">Pt {{ $record->point_value !== null ? rtrim(rtrim((string) $record->point_value, '0'), '.') : '1' }}</span>
                             <span>·</span>
-                            <span @class(['font-medium', 'text-emerald-500' => $record->tips_status === 'Release', 'text-rose-500' => $record->tips_status !== 'Release'])>{{ $record->tips_status ?: 'Hold' }}</span>
+                            <span @class(['font-medium', 'text-emerald-600 dark:text-emerald-400' => $record->tips_status === 'Release', 'text-rose-600 dark:text-rose-400' => $record->tips_status !== 'Release'])>{{ $record->tips_status ?: 'Hold' }}</span>
                             <span>·</span>
                             <span>{{ $record->publish_tips ? 'Published' : 'Hidden' }}</span>
                         </div>
@@ -562,7 +854,7 @@
                         <div class="flex items-center justify-between border-b pb-4" style="border-color: var(--wk-hairline);">
                             <div>
                                 <div class="font-mono-tech text-[11px] uppercase tracking-[0.16em]" style="color: var(--wk-accent);">Identity</div>
-                                <h3 class="font-thin-display mt-1 text-2xl font-extralight tracking-tight">Personal Details</h3>
+                                <h3 class="font-thin-display mt-1 text-2xl font-light tracking-tight dark:font-extralight">Personal Details</h3>
                             </div>
                             <span class="font-mono-tech text-xs" style="color: var(--wk-ink-soft);">{{ $record->gender ?: '—' }}</span>
                         </div>
@@ -575,6 +867,28 @@
                             <div>
                                 <dt class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">Marital Status</dt>
                                 <dd class="mt-1 text-sm font-medium">{{ $record->marital_status ?: '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">Contact Number</dt>
+                                <dd class="mt-1 flex items-center gap-2 text-sm font-medium">
+                                    @if ($phoneVal)
+                                        <span class="font-mono-tech">{{ $phoneVal }}</span>
+                                        <button type="button" @click="copyValue('phone', @js($phoneVal))" class="font-mono-tech text-[10px] uppercase hover:underline" style="color: var(--wk-accent);" x-text="copiedKey === 'phone' ? 'Copied ✓' : 'Copy'">Copy</button>
+                                    @else
+                                        <span style="color: var(--wk-ink-soft);">—</span>
+                                    @endif
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">Email</dt>
+                                <dd class="mt-1 flex min-w-0 items-center gap-2 text-sm font-medium">
+                                    @if ($emailVal)
+                                        <span class="truncate">{{ strtolower($emailVal) }}</span>
+                                        <button type="button" @click="copyValue('email', @js(strtolower($emailVal)))" class="font-mono-tech shrink-0 text-[10px] uppercase hover:underline" style="color: var(--wk-accent);" x-text="copiedKey === 'email' ? 'Copied ✓' : 'Copy'">Copy</button>
+                                    @else
+                                        <span style="color: var(--wk-ink-soft);">—</span>
+                                    @endif
+                                </dd>
                             </div>
                             <div>
                                 <dt class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">Date of Birth (AD)</dt>
@@ -604,24 +918,50 @@
                         <div class="flex items-center justify-between border-b pb-4" style="border-color: var(--wk-hairline);">
                             <div>
                                 <div class="font-mono-tech text-[11px] uppercase tracking-[0.16em]" style="color: var(--wk-accent);">ID &amp; Login</div>
-                                <h3 class="font-thin-display mt-1 text-2xl font-extralight tracking-tight">Citizenship &amp; HRMS</h3>
+                                <h3 class="font-thin-display mt-1 text-2xl font-light tracking-tight dark:font-extralight">Citizenship &amp; HRMS</h3>
                             </div>
-                            <span class="font-mono-tech text-xs" style="color: var(--wk-ink-soft);">{{ $record->citizenship_issue_place ?: 'Nepal' }}</span>
+                            <span class="font-mono-tech text-xs" style="color: var(--wk-ink-soft);">{{ $citIssuePlace ?: 'Nepal' }}</span>
                         </div>
 
                         <dl class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
                             <div>
                                 <dt class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">Citizenship Number</dt>
-                                <dd class="font-mono-tech mt-1 text-sm font-medium">{{ $record->citizenship_number ?: '—' }}</dd>
+                                <dd class="mt-1 flex items-center gap-2 text-sm font-medium">
+                                    @if ($citNumber)
+                                        <span class="font-mono-tech">{{ $citNumber }}</span>
+                                        <button type="button" @click="copyValue('cit_no', @js($citNumber))" class="font-mono-tech text-[10px] uppercase hover:underline" style="color: var(--wk-accent);" x-text="copiedKey === 'cit_no' ? 'Copied ✓' : 'Copy'">Copy</button>
+                                    @else
+                                        <span style="color: var(--wk-ink-soft);">—</span>
+                                    @endif
+                                </dd>
                             </div>
                             <div>
                                 <dt class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">Issue Date / Place</dt>
                                 <dd class="mt-1 text-sm font-medium">
-                                    {{ $record->citizenship_issue_date ?: '—' }}
-                                    @if ($record->citizenship_issue_place)
-                                        <span style="color: var(--wk-ink-soft);"> · {{ $record->citizenship_issue_place }}</span>
+                                    @if ($citIssueDate || $citIssuePlace)
+                                        <span>{{ $citIssueDate ?: '—' }}</span>
+                                        @if ($citIssuePlace)
+                                            <span style="color: var(--wk-ink-soft);"> · {{ $citIssuePlace }}</span>
+                                        @endif
+                                    @else
+                                        <span style="color: var(--wk-ink-soft);">—</span>
                                     @endif
                                 </dd>
+                            </div>
+                            <div>
+                                <dt class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">SSID</dt>
+                                <dd class="mt-1 flex items-center gap-2 text-sm font-medium">
+                                    @if ($ssidVal)
+                                        <span class="font-mono-tech">{{ $ssidVal }}</span>
+                                        <button type="button" @click="copyValue('ssid', @js($ssidVal))" class="font-mono-tech text-[10px] uppercase hover:underline" style="color: var(--wk-accent);" x-text="copiedKey === 'ssid' ? 'Copied ✓' : 'Copy'">Copy</button>
+                                    @else
+                                        <span style="color: var(--wk-ink-soft);">—</span>
+                                    @endif
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">Join Date</dt>
+                                <dd class="mt-1 text-sm font-medium">{{ $record->join_date_formatted ?: '—' }}</dd>
                             </div>
                             <div>
                                 <dt class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: var(--wk-ink-soft);">HRMS Username</dt>
@@ -649,7 +989,7 @@
                         <div class="mt-6 grid grid-cols-2 gap-3 rounded-2xl border p-4 sm:grid-cols-4" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2);">
                             <div>
                                 <div class="font-mono-tech text-[10px] uppercase" style="color: var(--wk-ink-soft);">Tips Adj.</div>
-                                <div class="font-mono-tech mt-1 text-xs font-medium">₹{{ $tipsAdjDisplay }}</div>
+                                <div class="font-mono-tech mt-1 text-xs font-medium">NPR {{ $tipsAdjDisplay }}</div>
                             </div>
                             <div>
                                 <div class="font-mono-tech text-[10px] uppercase" style="color: var(--wk-ink-soft);">Tips Fixed</div>
@@ -670,7 +1010,7 @@
         </section>
 
         {{-- SCROLL-ANIMATED WORK HISTORY TIMELINE --}}
-        <section id="history" class="relative scroll-mt-24 py-10 pb-20 sm:scroll-mt-28 sm:py-14 sm:pb-24">
+        <section id="history" class="relative scroll-mt-28 py-10 pb-20 sm:scroll-mt-32 sm:py-14 sm:pb-24">
             <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12">
                 <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-scroll-item>
                     <div>
@@ -678,51 +1018,117 @@
                         <h2 class="wk-section-title mt-2">Work History.</h2>
                     </div>
 
-                    <button
-                        type="button"
-                        wire:click="mountAction('contractStatus')"
-                        class="font-mono-tech rounded-full border px-4 py-2 text-xs transition hover:opacity-85"
-                        style="border-color: var(--wk-accent); background-color: var(--wk-surface); color: var(--wk-accent);"
-                    >
-                        Update Contract
-                    </button>
+                    @if ($canUpdateContract)
+                        <button
+                            type="button"
+                            wire:click="mountAction('contractStatus')"
+                            class="font-mono-tech rounded-full border px-4 py-2 text-xs transition hover:opacity-85"
+                            style="border-color: var(--wk-accent); background-color: var(--wk-surface); color: var(--wk-accent);"
+                        >
+                            Update Contract
+                        </button>
+                    @endif
                 </div>
 
                 {{-- Current Contract Milestones Summary --}}
-                <div class="mb-8" data-scroll-item>
+                <div id="contracts" class="mb-8 scroll-mt-28" data-scroll-item>
                     @include('filament.components.employee-contract-timeline', ['record' => $record])
                 </div>
 
-                {{-- Interactive Category Filter Pills --}}
-                <div class="mb-8 flex flex-wrap items-center gap-2" data-scroll-item>
-                    @foreach ($historyCategories as $cat)
+                {{-- Quick Career & Financial Summary Strip --}}
+                @if ($workHistorySummary['career_moves_count'] > 0 || $workHistorySummary['suspensions_count'] > 0 || $workHistorySummary['fines_count'] > 0)
+                    <div class="mb-6 flex flex-wrap items-center gap-2.5" data-scroll-item>
+                        <span class="font-mono-tech rounded-xl border px-3 py-1.5 text-xs" style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink-soft);">
+                            {{ $workHistorySummary['total_events'] }} {{ \Illuminate\Support\Str::plural('Record', $workHistorySummary['total_events']) }}
+                        </span>
+                        @if ($workHistorySummary['career_moves_count'] > 0)
+                            <span class="font-mono-tech rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-700 dark:text-emerald-300">
+                                {{ $workHistorySummary['promotions_count'] }} {{ \Illuminate\Support\Str::plural('Promotion', $workHistorySummary['promotions_count']) }} · {{ $workHistorySummary['transfers_count'] }} {{ \Illuminate\Support\Str::plural('Transfer', $workHistorySummary['transfers_count']) }}
+                            </span>
+                        @endif
+                        @if ($workHistorySummary['suspensions_count'] > 0)
+                            <span class="font-mono-tech rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-300">
+                                {{ $workHistorySummary['suspensions_count'] }} {{ \Illuminate\Support\Str::plural('Suspension', $workHistorySummary['suspensions_count']) }} ({{ $workHistorySummary['suspension_days'] }} days)
+                            </span>
+                        @endif
+                        @if ($workHistorySummary['fines_count'] > 0)
+                            <span class="font-mono-tech rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-700 dark:text-rose-300">
+                                Total Fines: NPR {{ number_format((float) $workHistorySummary['fines_total'], 2) }}
+                            </span>
+                        @endif
+                    </div>
+                @endif
+
+                {{-- Interactive Category Filter Pills + Live Search + Expand All --}}
+                <div class="mb-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between" data-scroll-item>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @foreach ($historyCategories as $cat)
+                            <button
+                                type="button"
+                                @click="setHistoryFilter('{{ $cat['key'] }}')"
+                                :style="historyFilter === '{{ $cat['key'] }}'
+                                    ? 'border-color: var(--wk-accent); background-color: color-mix(in srgb, var(--wk-accent) 16%, var(--wk-surface)); color: var(--wk-accent);'
+                                    : 'border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink-soft);'"
+                                class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium backdrop-blur-md transition hover:opacity-90"
+                            >
+                                <span>{{ $cat['label'] }}</span>
+                                <span class="font-mono-tech text-[10px] opacity-75">{{ $cat['count'] }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative flex-1 sm:w-56 sm:flex-initial">
+                            <input
+                                type="text"
+                                x-model.debounce.80ms="historyQuery"
+                                @input="syncTimeline()"
+                                placeholder="Search history..."
+                                class="w-full rounded-full border py-1.5 pl-8 pr-7 text-xs focus:outline-none"
+                                style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink);"
+                            />
+                            <svg class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                            </svg>
+                            <button
+                                type="button"
+                                x-show="historyQuery.length > 0"
+                                x-cloak
+                                @click="historyQuery = ''; syncTimeline();"
+                                aria-label="Clear timeline search"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs opacity-60 hover:opacity-100"
+                            >×</button>
+                        </div>
+
                         <button
                             type="button"
-                            @click="historyFilter = '{{ $cat['key'] }}'"
-                            :style="historyFilter === '{{ $cat['key'] }}'
-                                ? 'border-color: var(--wk-accent); background-color: color-mix(in srgb, var(--wk-accent) 16%, var(--wk-surface)); color: var(--wk-accent);'
-                                : 'border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink-soft);'"
-                            class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium backdrop-blur-md transition hover:opacity-90"
+                            x-show="visibleExpandableIds().length > 0"
+                            @click="toggleExpandAll()"
+                            class="font-mono-tech inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] uppercase tracking-wider transition hover:opacity-85"
+                            style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink);"
                         >
-                            <span>{{ $cat['label'] }}</span>
-                            <span class="font-mono-tech text-[10px] opacity-75">{{ $cat['count'] }}</span>
+                            <span x-text="allVisibleExpanded() ? 'Collapse All' : 'Expand All'">Expand All</span>
                         </button>
-                    @endforeach
+                    </div>
                 </div>
 
                 {{-- Chronological Vertical Spine Timeline --}}
-                <div id="ep-timeline-spine" class="relative pl-6 sm:pl-9">
-                    {{-- Static Hairline Track --}}
-                    <div class="pointer-events-none absolute bottom-2 left-2 top-2 w-[2px] rounded-full sm:left-3" style="background-color: var(--wk-hairline);"></div>
-                    {{-- Scroll-Driven Glowing Progress Fill --}}
+                <div id="ep-timeline-spine" class="relative pl-10 sm:pl-12">
+                    {{-- Continuous Track (always connects first visible node center to last visible node center) --}}
+                    <div
+                        id="ep-timeline-track"
+                        class="pointer-events-none absolute left-[15px] w-[2px] rounded-full"
+                        style="top: 30px; height: 0px; background: color-mix(in srgb, var(--wk-ink) 20%, transparent);"
+                    ></div>
+                    {{-- Scroll-Driven Glowing Accent Progress Fill --}}
                     <div
                         id="ep-timeline-progress"
-                        class="pointer-events-none absolute left-2 top-2 w-[2px] origin-top rounded-full sm:left-3"
-                        style="height: calc(100% - 1rem); transform: scaleY(0); background: linear-gradient(180deg, var(--wk-accent), var(--wk-accent-lt)); box-shadow: 0 0 14px var(--wk-accent-glow);"
+                        class="pointer-events-none absolute left-[15px] w-[2px] origin-top rounded-full"
+                        style="top: 30px; height: 0px; transform: scaleY(0); background: linear-gradient(180deg, var(--wk-accent), var(--wk-accent-lt), #10b981); box-shadow: 0 0 14px var(--wk-accent-glow);"
                     ></div>
 
                     <div class="space-y-4">
-                        @foreach ($workHistory as $event)
+                        @foreach ($workHistory as $idx => $event)
                             @php
                                 $nodeColor = match ($event['tone']) {
                                     'emerald' => '#10b981',
@@ -732,45 +1138,48 @@
                                     default => 'var(--wk-ink-soft)',
                                 };
                                 $hasExtra = ! empty($event['details']) || filled($event['notes']) || ! empty($event['links']);
+                                $eventSearch = $historyClientIndex[$idx]['search'] ?? '';
                             @endphp
                             <div
-                                x-show="historyFilter === 'all' || historyFilter === '{{ $event['category'] }}'"
-                                x-transition.opacity.duration.200ms
+                                data-timeline-item
+                                x-show="isEventVisible('{{ $event['category'] }}', @js($eventSearch))"
                                 data-scroll-item
                                 class="relative"
                             >
-                                {{-- Spine Node Dot --}}
+                                {{-- Spine Node Dot (aligned strictly to left: 16px center axis) --}}
                                 <span
-                                    class="absolute -left-[22px] top-6 h-3 w-3 rounded-full border-2 sm:-left-[30px]"
+                                    class="ep-timeline-node absolute -left-[31px] top-6 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 sm:-left-[39px]"
                                     style="background-color: var(--wk-bg); border-color: {{ $nodeColor }}; box-shadow: 0 0 12px {{ $nodeColor }};"
-                                ></span>
+                                >
+                                    <span class="h-1.5 w-1.5 rounded-full" style="background-color: {{ $nodeColor }};"></span>
+                                </span>
 
                                 {{-- Frosted Event Card --}}
                                 <div class="wk-bento-card rounded-[22px] p-4 sm:p-5">
-                                    <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                         <div class="min-w-0 flex-1">
-                                            <div class="flex flex-wrap items-center gap-2">
-                                                <span class="font-mono-tech text-[10px] uppercase tracking-[0.16em]" style="color: {{ $nodeColor }};">
+                                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                <span class="font-mono-tech whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.16em]" style="color: {{ $nodeColor }};">
                                                     {{ $event['category_label'] }}
                                                 </span>
-                                                <span class="opacity-30">·</span>
-                                                <span class="font-mono-tech text-[11px]" style="color: var(--wk-ink-soft);">
+                                                <span class="opacity-30" aria-hidden="true">·</span>
+                                                <span class="font-mono-tech whitespace-nowrap text-[11px]" style="color: var(--wk-ink-soft);">
                                                     {{ $event['date_label'] }}
                                                 </span>
                                             </div>
 
-                                            <h3 class="font-thin-display mt-1.5 text-xl font-light tracking-tight sm:text-2xl">
+                                            <h3 class="font-thin-display mt-1.5 text-xl font-normal tracking-tight sm:text-2xl dark:font-light">
                                                 {{ $event['title'] }}
                                             </h3>
 
                                             @if (filled($event['subtitle']))
-                                                <p class="mt-0.5 text-xs font-light" style="color: var(--wk-ink-soft);">
+                                                <p class="mt-0.5 text-xs" style="color: var(--wk-ink-soft);">
                                                     {{ $event['subtitle'] }}
                                                 </p>
                                             @endif
                                         </div>
 
-                                        <div class="flex flex-wrap items-center gap-1.5">
+                                        <div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
                                             @foreach ($event['badges'] as $badge)
                                                 <span class="font-mono-tech rounded-full border px-2.5 py-0.5 text-[10px]"
                                                       style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink-soft);">
@@ -785,8 +1194,8 @@
                                                     class="font-mono-tech inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] uppercase tracking-wider transition hover:opacity-85"
                                                     style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink);"
                                                 >
-                                                    <span x-text="activeEventId === '{{ $event['id'] }}' ? 'Hide' : 'Details'"></span>
-                                                    <span x-text="activeEventId === '{{ $event['id'] }}' ? '▴' : '▾'"></span>
+                                                    <span x-text="isExpanded('{{ $event['id'] }}') ? 'Hide' : 'Details'"></span>
+                                                    <span x-text="isExpanded('{{ $event['id'] }}') ? '▴' : '▾'"></span>
                                                 </button>
                                             @endif
                                         </div>
@@ -794,7 +1203,7 @@
 
                                     @if ($hasExtra)
                                         <div
-                                            x-show="activeEventId === '{{ $event['id'] }}'"
+                                            x-show="isExpanded('{{ $event['id'] }}')"
                                             x-collapse
                                             x-cloak
                                             class="mt-4 border-t pt-4"
@@ -814,9 +1223,11 @@
                                             @endif
 
                                             @if (filled($event['notes']))
-                                                <p class="mt-3 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed" style="border-color: var(--wk-hairline); background-color: var(--wk-surface-2); color: var(--wk-ink-soft);">
-                                                    <span class="font-mono-tech mr-1.5 text-[10px] uppercase" style="color: var(--wk-ink);">Notes:</span>{{ $event['notes'] }}
-                                                </p>
+                                                <div class="mt-3 rounded-xl border border-l-4 px-3.5 py-2.5 text-xs leading-relaxed"
+                                                     style="border-color: var(--wk-hairline); border-left-color: {{ $nodeColor }}; background-color: var(--wk-surface-2); color: var(--wk-ink-soft);">
+                                                    <span class="font-mono-tech mr-1.5 text-[10px] font-semibold uppercase" style="color: var(--wk-ink);">Notes:</span>
+                                                    <span>{{ $event['notes'] }}</span>
+                                                </div>
                                             @endif
 
                                             @if (! empty($event['links']))
@@ -841,10 +1252,42 @@
                             </div>
                         @endforeach
                     </div>
+
+                    {{-- Empty Filtered State --}}
+                    <div
+                        x-show="visibleHistoryCount() === 0"
+                        x-cloak
+                        class="rounded-2xl border p-8 text-center"
+                        style="border-color: var(--wk-hairline); background-color: var(--wk-surface);"
+                    >
+                        <p class="text-sm font-medium">No timeline records match your current filter.</p>
+                        <button
+                            type="button"
+                            @click="resetHistoryFilters()"
+                            class="mt-3 inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium transition hover:opacity-85"
+                            style="border-color: var(--wk-accent); color: var(--wk-accent);"
+                        >
+                            Show All History
+                        </button>
+                    </div>
                 </div>
             </div>
         </section>
     </main>
+
+    {{-- Floating Back-To-Top Button --}}
+    <a
+        href="#top"
+        x-show="showBackToTop"
+        x-transition.opacity.duration.200ms
+        x-cloak
+        aria-label="Scroll to top"
+        class="font-mono-tech fixed bottom-5 right-5 z-20 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs shadow-lg backdrop-blur-xl transition hover:scale-105"
+        style="border-color: var(--wk-hairline); background-color: var(--wk-surface); color: var(--wk-ink);"
+    >
+        <span aria-hidden="true">↑</span>
+        <span>Top</span>
+    </a>
 
     <x-filament-actions::modals />
 
@@ -883,33 +1326,106 @@
                 channel.addEventListener('message', () => setTimeout(syncIcons, 10));
             }
 
-            // Homepage-matched smooth scroll progress, 3D W dimming & card reveal motion
+            // Homepage-matched smooth scroll progress, exact dot-to-dot timeline spine & scroll-spy
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const rootEl = document.querySelector('.wk-ep-root');
             const shell3d = document.getElementById('waldo-3d-shell');
             const timelineSpine = document.getElementById('ep-timeline-spine');
+            const timelineTrack = document.getElementById('ep-timeline-track');
             const timelineProgress = document.getElementById('ep-timeline-progress');
+            const sectionDetails = document.getElementById('details');
+            const sectionHistory = document.getElementById('history');
             const scrollItems = Array.from(document.querySelectorAll('[data-scroll-item]')).map((el) => ({ el, current: 0 }));
+
+            let currentSpineFill = 0;
+
+            function syncTimelineSpine(immediate = false) {
+                if (!timelineSpine || !timelineTrack || !timelineProgress) return;
+
+                const spineRect = timelineSpine.getBoundingClientRect();
+                const visibleNodes = Array.from(timelineSpine.querySelectorAll('.ep-timeline-node')).filter((node) => {
+                    const item = node.closest('[data-timeline-item]');
+                    return item && item.offsetParent !== null && getComputedStyle(item).display !== 'none';
+                });
+
+                if (visibleNodes.length < 2) {
+                    timelineTrack.style.height = '0px';
+                    timelineProgress.style.height = '0px';
+                    currentSpineFill = 0;
+                    return;
+                }
+
+                const firstRect = visibleNodes[0].getBoundingClientRect();
+                const lastRect = visibleNodes[visibleNodes.length - 1].getBoundingClientRect();
+                const startY = (firstRect.top + firstRect.height / 2) - spineRect.top;
+                const endY = (lastRect.top + lastRect.height / 2) - spineRect.top;
+                const spanHeight = Math.max(0, endY - startY);
+
+                timelineTrack.style.top = `${startY.toFixed(1)}px`;
+                timelineTrack.style.height = `${spanHeight.toFixed(1)}px`;
+                timelineProgress.style.top = `${startY.toFixed(1)}px`;
+                timelineProgress.style.height = `${spanHeight.toFixed(1)}px`;
+
+                const vh = window.innerHeight;
+                const firstCenterVp = spineRect.top + startY;
+                const lastCenterVp = spineRect.top + endY;
+                const remainingScroll = Math.max(document.documentElement.scrollHeight - vh - window.scrollY, 0);
+
+                const triggerY = vh * 0.78;
+                const scrollRatio = spanHeight > 1
+                    ? Math.min(Math.max((triggerY - firstCenterVp) / spanHeight, 0), 1)
+                    : 1;
+                const bottomBoost = remainingScroll < 140
+                    ? Math.min(Math.max(1 - remainingScroll / 140, 0), 1)
+                    : 0;
+                const lastNodeInView = lastCenterVp <= vh - 32 ? 1 : 0;
+                const targetFill = Math.max(scrollRatio, bottomBoost, lastNodeInView);
+
+                if (immediate || reduced || remainingScroll <= 12) {
+                    currentSpineFill = targetFill;
+                } else {
+                    currentSpineFill += (targetFill - currentSpineFill) * 0.58;
+                    if (Math.abs(targetFill - currentSpineFill) < 0.004) {
+                        currentSpineFill = targetFill;
+                    }
+                }
+
+                timelineProgress.style.transform = `scaleY(${currentSpineFill.toFixed(4)})`;
+            }
+
+            window.__epSyncTimeline = () => syncTimelineSpine(true);
+
+            if (timelineSpine && typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => syncTimelineSpine(true));
+                ro.observe(timelineSpine);
+            }
+            window.addEventListener('resize', () => syncTimelineSpine(true), { passive: true });
+
+            function syncAlpineUiState() {
+                if (!rootEl || typeof Alpine === 'undefined' || !rootEl._x_dataStack) return;
+                const data = Alpine.$data(rootEl);
+                if (!data) return;
+
+                data.showBackToTop = window.scrollY > 480;
+
+                const probeY = 180;
+                const hTop = sectionHistory ? sectionHistory.getBoundingClientRect().top : Infinity;
+                const dTop = sectionDetails ? sectionDetails.getBoundingClientRect().top : Infinity;
+
+                if (hTop <= probeY) {
+                    data.activeSection = 'history';
+                } else if (dTop <= probeY) {
+                    data.activeSection = 'details';
+                } else {
+                    data.activeSection = 'top';
+                }
+            }
 
             function tickMotion() {
                 const docH = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
                 const progress = Math.min(Math.max(window.scrollY / docH, 0), 1);
                 if (scrollLine) {
                     scrollLine.style.transform = `scaleX(${progress})`;
-                }
-
-                if (timelineSpine && timelineProgress) {
-                    const spineRect = timelineSpine.getBoundingClientRect();
-                    const vh = window.innerHeight;
-                    const spineFill = Math.min(Math.max((vh * 0.65 - spineRect.top) / Math.max(spineRect.height, 1), 0), 1);
-                    timelineProgress.style.transform = `scaleY(${spineFill.toFixed(3)})`;
-                }
-
-                if (shell3d) {
-                    const heroFade = Math.min(Math.max(window.scrollY / 380, 0), 1);
-                    const isDesktop = window.innerWidth >= 1024;
-                    const maxOp = isDesktop ? 1 : 0.42;
-                    const minOp = isDesktop ? 0.18 : 0.14;
-                    shell3d.style.opacity = (maxOp - heroFade * (maxOp - minOp)).toFixed(3);
                 }
 
                 if (!reduced) {
@@ -925,6 +1441,19 @@
                         item.el.style.transform = `translate3d(0, ${((1 - item.current) * 26).toFixed(2)}px, 0)`;
                     });
                 }
+
+                // Measure AFTER scroll-item reveal transforms settle so timeline line is pixel-locked to node centers
+                syncTimelineSpine(false);
+                syncAlpineUiState();
+
+                if (shell3d) {
+                    const heroFade = Math.min(Math.max(window.scrollY / 380, 0), 1);
+                    const isDesktop = window.innerWidth >= 1024;
+                    const maxOp = isDesktop ? 1 : 0.42;
+                    const minOp = isDesktop ? 0.18 : 0.14;
+                    shell3d.style.opacity = (maxOp - heroFade * (maxOp - minOp)).toFixed(3);
+                }
+
                 requestAnimationFrame(tickMotion);
             }
 

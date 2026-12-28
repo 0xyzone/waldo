@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.49.0';
+    public const CURRENT_VERSION = '2.49.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,25 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.49.1',
+                'date' => '2026-12-28',
+                'type' => 'Patch',
+                'badge' => 'UI & UX',
+                'badge_color' => 'info',
+                'title' => 'Employee Profile Timeline Alignment Fix & Smarter UI Enhancements',
+                'summary' => 'Fixed the Work History timeline line disconnecting before the bottom event node, standardized NPR currency and period formatting, and upgraded the Employee Profile page with contextual status alerts, clickable missing-field inspection, live timeline search, expand/collapse all controls, scroll-spy header navigation, and light/mobile polish.',
+                'sections' => [
+                    'Work History Timeline & Formatting (`employee-profile-page.blade.php`, `EmployeeWorkHistoryService`)' => [
+                        'Replaced the fixed top-to-bottom height scaling on the Work History timeline with exact dot-center-to-dot-center geometry synced via ResizeObserver and post-reveal frame tracking, ensuring both the spine track and progress fill connect cleanly to the bottom node across expanded, collapsed, filtered, and mobile views (collapsing to 0px when fewer than 2 items match).',
+                        'Added the missing Milestones category pill so category totals match All, added a career/financial summary strip, live keyword search with clear/reset states, multi-card expansion with Expand All / Collapse All, and NPR + clean period/status formatting across Nametag Fines, Tips Adjustments, and Leaver badges.',
+                    ],
+                    'Smarter Profile Overview, Header & Readability (`employee-profile-page.blade.php`, `employee-contract-timeline.blade.php`, `employee-slideover-view.blade.php`)' => [
+                        'Increased header backdrop clarity and section scroll-margin offsets to prevent headings from clipping under the navbar, added scroll-spy active section highlighting, Share (copy profile URL) button, mobile section jump links without horizontal scrollbars, and a floating back-to-top button.',
+                        'Added contextual status alerts (offboarding holds, unacknowledged fines in NPR, next contract milestone step/expiry), clickable missing-fields inspection drawer filtering placeholder dashes (-), contact/email/SSID/join date copy fields, circular monogram fallback when no ID photo exists, a 3-step contract progress bar, and stronger light-mode typography weight and contrast.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.49.0',
                 'date' => '2026-12-28',

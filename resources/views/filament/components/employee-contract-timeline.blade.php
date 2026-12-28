@@ -10,10 +10,14 @@
 
 @if ($record instanceof \App\Models\Employee)
     <div class="space-y-4">
-        <div class="rounded-2xl border border-gray-200/70 bg-white/55 p-4 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
+        @php
+            $stepsCompleted = (int) ($current?->completed_steps_count ?? 0);
+            $progressPercent = (int) round(($stepsCompleted / 3) * 100);
+        @endphp
+        <div class="rounded-2xl border border-gray-200/85 bg-white/85 p-4 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-[#0d111c]/90">
             <div class="flex flex-col gap-2 border-b border-gray-100 pb-3 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-2.5">
-                    <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-500/12 text-orange-600 dark:text-orange-400">
                         <x-filament::icon icon="heroicon-o-document-check" class="h-5 w-5" />
                     </div>
                     <div>
@@ -28,10 +32,10 @@
                                 \App\Models\EmployeeContract::STAGE_PRINTED => 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
                                 default => 'bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300',
                             } }}">
-                                {{ $stage }} ({{ $current?->completed_steps_count ?? 0 }}/3)
+                                {{ $stage }} ({{ $stepsCompleted }}/3)
                             </span>
                         </div>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                        <p class="text-xs text-gray-600 dark:text-gray-400">
                             Tracks contract printing, employee signing, and employee copy handover milestones.
                         </p>
                     </div>
@@ -48,6 +52,16 @@
                         <span>View Scanned Contract</span>
                     </a>
                 @endif
+            </div>
+
+            <div class="mt-3 flex items-center gap-3">
+                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-200/80 dark:bg-white/10">
+                    <div
+                        class="h-full rounded-full transition-all duration-500 {{ $stepsCompleted >= 3 ? 'bg-emerald-500' : ($stepsCompleted > 0 ? 'bg-orange-500' : 'bg-gray-400') }}"
+                        style="width: {{ $progressPercent }}%;"
+                    ></div>
+                </div>
+                <span class="font-mono text-[11px] font-semibold text-gray-600 dark:text-gray-400">{{ $progressPercent }}%</span>
             </div>
 
             <div class="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">

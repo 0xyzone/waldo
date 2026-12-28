@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.49.1] - 2026-12-28
+
+### Fixed & Improved
+- **Employee Profile Work History Timeline Alignment & UX (`employee-profile-page.blade.php`, `EmployeeWorkHistoryService`)**:
+  - Fixed the vertical timeline spine line stopping above the final event node by dynamically measuring visible `.ep-timeline-node` center coordinates via `ResizeObserver` and post-reveal frame sync, completing smoothly to the bottom node when in view or near page bottom (and collapsing to `0px` when fewer than 2 events are shown).
+  - Added the `Milestones` filter category so category totals match `All`, a career/fines summary bar, live timeline keyword search with empty-state reset, multi-event expansion with **Expand All / Collapse All**, standardized `NPR` currency and clean month/year/status formatting (`September 2026`, `Cleared`, `Deduct`), and cleaner mobile event card headers.
+- **Smarter Profile Overview, Header & Contrast (`employee-profile-page.blade.php`, `employee-contract-timeline.blade.php`, `employee-slideover-view.blade.php`)**:
+  - Improved header backdrop contrast and section `scroll-margin-top` offsets, added scroll-spy active section highlighting, 1-click **Share** link copy, wrapped mobile quick-jump pills (zero horizontal scrollbar), and a floating **Top** button.
+  - Added contextual hero status alerts (separation holds, pending fines in NPR, next contract milestone step/expiry), clickable incomplete-fields drawer ignoring `-` placeholders, clickable copy fields for contact number, email, SSID, and join date, circular monogram avatar when no ID photo exists, a visual 3-step contract progress bar, and crisp light-mode typography weight.
+
 ## [2.49.0] - 2026-12-28
 
 ### Added

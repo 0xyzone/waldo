@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Employee;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class EmployeeWorkHistoryService
 {
@@ -193,19 +194,20 @@ class EmployeeWorkHistoryService
 
         foreach ($employee->nametagDistributions as $dist) {
             $date = $dist->date ? Carbon::parse($dist->date) : $dist->created_at;
+            $statusLabel = self::formatLabel($dist->status, 'Issued');
             $events[] = [
                 'id' => "nametag-dist-{$dist->id}",
                 'category' => 'pay',
                 'category_label' => 'Nametag Issued',
                 'title' => 'Nametag Distributed',
-                'subtitle' => 'Status: '.($dist->status ?? 'Issued'),
+                'subtitle' => "Status: {$statusLabel}",
                 'date_label' => $date ? $date->format('d M, Y') : '—',
                 'sort_ts' => $date?->timestamp ?? 0,
                 'tone' => 'slate',
-                'badges' => [$dist->status ?? 'Issued'],
+                'badges' => [$statusLabel],
                 'details' => [
                     ['label' => 'Issue Date', 'value' => $date ? $date->format('d M, Y') : '—'],
-                    ['label' => 'Status', 'value' => $dist->status ?? 'Issued'],
+                    ['label' => 'Status', 'value' => $statusLabel],
                 ],
                 'notes' => $dist->remarks,
                 'links' => [],
@@ -214,19 +216,20 @@ class EmployeeWorkHistoryService
 
         foreach ($employee->nametagReturns as $ret) {
             $date = $ret->return_date ? Carbon::parse($ret->return_date) : $ret->created_at;
+            $conditionLabel = self::formatLabel($ret->condition, 'Normal');
             $events[] = [
                 'id' => "nametag-ret-{$ret->id}",
                 'category' => 'pay',
                 'category_label' => 'Nametag Return',
                 'title' => 'Nametag Returned',
-                'subtitle' => 'Condition: '.($ret->condition ?? 'Normal'),
+                'subtitle' => "Condition: {$conditionLabel}",
                 'date_label' => $date ? $date->format('d M, Y') : '—',
                 'sort_ts' => $date?->timestamp ?? 0,
                 'tone' => 'slate',
-                'badges' => [$ret->condition ?? 'Returned'],
+                'badges' => [self::formatLabel($ret->condition, 'Returned')],
                 'details' => [
                     ['label' => 'Return Date', 'value' => $date ? $date->format('d M, Y') : '—'],
-                    ['label' => 'Condition', 'value' => $ret->condition ?? 'Normal'],
+                    ['label' => 'Condition', 'value' => $conditionLabel],
                 ],
                 'notes' => $ret->remarks,
                 'links' => [],
@@ -234,13 +237,16 @@ class EmployeeWorkHistoryService
         }
 
         foreach ($employee->nametagFines as $fine) {
+            $periodLabel = self::formatPeriod($fine->for_month, $fine->for_year);
+            $amountFormatted = 'NPR '.number_format((float) $fine->amount, 2);
+
             $events[] = [
                 'id' => "nametag-fine-{$fine->id}",
                 'category' => 'pay',
                 'category_label' => 'Nametag Fine',
-                'title' => 'Fine: ₹'.number_format((float) $fine->amount, 2),
+                'title' => "Nametag Fine: {$amountFormatted}",
                 'subtitle' => $fine->reason ?: 'Nametag fine',
-                'date_label' => "{$fine->for_month}/{$fine->for_year}",
+                'date_label' => $periodLabel,
                 'sort_ts' => $fine->created_at?->timestamp ?? 0,
                 'tone' => 'rose',
                 'badges' => [
@@ -248,8 +254,9 @@ class EmployeeWorkHistoryService
                     $fine->finance_acknowledged ? 'Finance Ack' : 'Finance Pending',
                 ],
                 'details' => [
-                    ['label' => 'Amount', 'value' => '₹'.number_format((float) $fine->amount, 2)],
-                    ['label' => 'Month / Year', 'value' => "{$fine->for_month}/{$fine->for_year}"],
+                    ['label' => 'Amount', 'value' => $amountFormatted],
+                    ['label' => 'Reason', 'value' => $fine->reason ?: '—'],
+                    ['label' => 'Month / Year', 'value' => $periodLabel],
                     ['label' => 'Staff Acknowledged', 'value' => $fine->acknowledged ? 'Yes' : 'No'],
                     ['label' => 'Finance Acknowledged', 'value' => $fine->finance_acknowledged ? 'Yes' : 'No'],
                 ],
@@ -259,13 +266,16 @@ class EmployeeWorkHistoryService
         }
 
         foreach ($employee->idCardFines as $fine) {
+            $periodLabel = self::formatPeriod($fine->for_month, $fine->for_year);
+            $amountFormatted = 'NPR '.number_format((float) $fine->amount, 2);
+
             $events[] = [
                 'id' => "id-card-fine-{$fine->id}",
                 'category' => 'pay',
                 'category_label' => 'ID Card Fine',
-                'title' => 'ID Card Fine: NPR '.number_format((float) $fine->amount, 2),
+                'title' => "ID Card Fine: {$amountFormatted}",
                 'subtitle' => $fine->reason ?: 'ID card fine',
-                'date_label' => ucfirst((string) $fine->for_month)."/{$fine->for_year}",
+                'date_label' => $periodLabel,
                 'sort_ts' => $fine->created_at?->timestamp ?? 0,
                 'tone' => 'rose',
                 'badges' => [
@@ -273,9 +283,9 @@ class EmployeeWorkHistoryService
                     $fine->finance_acknowledged ? 'Finance Ack' : 'Finance Pending',
                 ],
                 'details' => array_values(array_filter([
-                    ['label' => 'Amount', 'value' => 'NPR '.number_format((float) $fine->amount, 2)],
+                    ['label' => 'Amount', 'value' => $amountFormatted],
                     ['label' => 'Reason', 'value' => $fine->reason ?: '—'],
-                    ['label' => 'Month / Year', 'value' => ucfirst((string) $fine->for_month)." {$fine->for_year}"],
+                    ['label' => 'Month / Year', 'value' => $periodLabel],
                     $fine->id_card_request_id ? ['label' => 'ID Card Request', 'value' => "#{$fine->id_card_request_id}"] : null,
                     ['label' => 'HR Acknowledged', 'value' => $fine->acknowledged ? 'Yes' : 'No'],
                     ['label' => 'Finance Acknowledged', 'value' => $fine->finance_acknowledged ? 'Yes' : 'No'],
@@ -286,20 +296,23 @@ class EmployeeWorkHistoryService
         }
 
         foreach ($employee->adjustments as $adj) {
+            $adjStatus = self::formatLabel($adj->status, 'Recorded');
+            $adjMonth = filled($adj->for_month) ? self::formatLabel($adj->for_month) : null;
+
             $events[] = [
                 'id' => "adjustment-{$adj->id}",
                 'category' => 'pay',
                 'category_label' => 'Adjustment',
-                'title' => ($adj->type ?? 'Payroll Adjustment').($adj->for_month ? " ({$adj->for_month})" : ''),
-                'subtitle' => 'Status: '.($adj->status ?? 'Recorded'),
+                'title' => ($adj->type ?? 'Payroll Adjustment').($adjMonth ? " ({$adjMonth})" : ''),
+                'subtitle' => "Status: {$adjStatus}",
                 'date_label' => $adj->created_at?->format('d M, Y') ?? '—',
                 'sort_ts' => $adj->created_at?->timestamp ?? 0,
                 'tone' => 'accent',
-                'badges' => [$adj->status ?? 'Recorded'],
+                'badges' => [$adjStatus],
                 'details' => array_values(array_filter([
                     ['label' => 'Type', 'value' => $adj->type ?? '—'],
-                    $adj->for_month ? ['label' => 'For Month', 'value' => $adj->for_month] : null,
-                    ['label' => 'Status', 'value' => $adj->status ?? '—'],
+                    $adjMonth ? ['label' => 'For Month', 'value' => $adjMonth] : null,
+                    ['label' => 'Status', 'value' => $adjStatus],
                     filled($adj->notes_by_hr) ? ['label' => 'HR Notes', 'value' => $adj->notes_by_hr] : null,
                     filled($adj->notes_by_finance) ? ['label' => 'Finance Notes', 'value' => $adj->notes_by_finance] : null,
                 ])),
@@ -309,21 +322,26 @@ class EmployeeWorkHistoryService
         }
 
         foreach ($employee->tipsAdjustment as $tAdj) {
+            $tStatus = self::formatLabel($tAdj->status, 'Recorded');
+            $tType = filled($tAdj->type) ? self::formatLabel($tAdj->type) : null;
+            $tPeriod = self::formatPeriod($tAdj->for_month, $tAdj->year);
+            $amountFormatted = 'NPR '.number_format((float) ($tAdj->amount ?? 0), 2);
+
             $events[] = [
                 'id' => "tips-adj-{$tAdj->id}",
                 'category' => 'pay',
                 'category_label' => 'Tips Adjustment',
-                'title' => 'Tips Adjustment: ₹'.number_format((float) ($tAdj->amount ?? 0), 2),
-                'subtitle' => trim(($tAdj->type ?? '').' '.($tAdj->for_month ? "({$tAdj->for_month} {$tAdj->year})" : '')),
+                'title' => "Tips Adjustment: {$amountFormatted}",
+                'subtitle' => trim(($tType ?? '').($tPeriod !== '—' ? " ({$tPeriod})" : '')),
                 'date_label' => $tAdj->created_at?->format('d M, Y') ?? '—',
                 'sort_ts' => $tAdj->created_at?->timestamp ?? 0,
                 'tone' => 'accent',
-                'badges' => [$tAdj->status ?? 'Recorded'],
+                'badges' => [$tStatus],
                 'details' => array_values(array_filter([
-                    ['label' => 'Amount', 'value' => '₹'.number_format((float) ($tAdj->amount ?? 0), 2)],
-                    $tAdj->type ? ['label' => 'Type', 'value' => $tAdj->type] : null,
-                    ($tAdj->for_month || $tAdj->year) ? ['label' => 'Period', 'value' => trim("{$tAdj->for_month} {$tAdj->year}")] : null,
-                    ['label' => 'Status', 'value' => $tAdj->status ?? '—'],
+                    ['label' => 'Amount', 'value' => $amountFormatted],
+                    $tType ? ['label' => 'Type', 'value' => $tType] : null,
+                    $tPeriod !== '—' ? ['label' => 'Period', 'value' => $tPeriod] : null,
+                    ['label' => 'Status', 'value' => $tStatus],
                 ])),
                 'notes' => $tAdj->remarks,
                 'links' => [],
@@ -343,8 +361,10 @@ class EmployeeWorkHistoryService
                 'sort_ts' => $leaveDate?->timestamp ?? 0,
                 'tone' => 'rose',
                 'badges' => array_values(array_filter([
-                    $leaver->status ?: null,
+                    filled($leaver->status) ? self::formatLabel($leaver->status) : null,
                     $leaver->offboarded ? 'Offboarded' : 'Offboarding Pending',
+                    $leaver->hold_salary ? 'Salary Hold' : null,
+                    $leaver->hold_tips ? 'Tips Hold' : null,
                 ])),
                 'details' => array_values(array_filter([
                     $leaveDate ? ['label' => 'Leaving Date', 'value' => $leaveDate->format('d M, Y')] : null,
@@ -411,6 +431,58 @@ class EmployeeWorkHistoryService
         ];
 
         return $events;
+    }
+
+    /**
+     * Build quick plain-English career & compliance summary metrics for an employee.
+     *
+     * @param  list<array<string, mixed>>  $events
+     * @return array<string, mixed>
+     */
+    public static function summarize(Employee $employee, array $events = []): array
+    {
+        $nametagFinesTotal = (float) $employee->nametagFines->sum(fn ($f): float => (float) ($f->amount ?? 0));
+        $idCardFinesTotal = (float) $employee->idCardFines->sum(fn ($f): float => (float) ($f->amount ?? 0));
+        $pendingNametagFines = $employee->nametagFines->filter(fn ($f): bool => ! ($f->acknowledged && $f->finance_acknowledged))->count();
+        $pendingIdCardFines = $employee->idCardFines->filter(fn ($f): bool => ! ($f->acknowledged && $f->finance_acknowledged))->count();
+
+        $suspensionDays = (int) $employee->suspensions->sum(function ($suspension): int {
+            if (! $suspension->start_date || ! $suspension->end_date) {
+                return 0;
+            }
+
+            return (int) (Carbon::parse($suspension->start_date)->diffInDays(Carbon::parse($suspension->end_date)) + 1);
+        });
+
+        return [
+            'total_events' => count($events),
+            'career_moves_count' => $employee->promotions->count() + $employee->transfers->count(),
+            'promotions_count' => $employee->promotions->count(),
+            'transfers_count' => $employee->transfers->count(),
+            'suspensions_count' => $employee->suspensions->count(),
+            'suspension_days' => $suspensionDays,
+            'fines_count' => $employee->nametagFines->count() + $employee->idCardFines->count(),
+            'fines_total' => $nametagFinesTotal + $idCardFinesTotal,
+            'pending_fines_ack' => $pendingNametagFines + $pendingIdCardFines,
+        ];
+    }
+
+    protected static function formatLabel(?string $value, string $fallback = '—'): string
+    {
+        if (blank($value)) {
+            return $fallback;
+        }
+
+        return Str::headline(trim((string) $value));
+    }
+
+    protected static function formatPeriod(?string $month, mixed $year): string
+    {
+        $monthClean = filled($month) ? Str::headline(trim((string) $month)) : '';
+        $yearClean = filled($year) ? trim((string) $year) : '';
+        $combined = trim("{$monthClean} {$yearClean}");
+
+        return $combined !== '' ? $combined : '—';
     }
 
     protected static function formatActorDate(?string $date, ?string $actor): ?string

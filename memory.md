@@ -1180,6 +1180,10 @@
 - **IT Resource & Exports (`IdCardFineResource`, `IdCardFineForm`, `IdCardFinesTable`, `ListIdCardFines`, `IdCardFineExportService`)**: Placed under `IT` (`navigationSort = 6`) with pending-ack nav badge, live employee card preview, optional `id_card_request_id` selector, 5 tabs, filters, HR/Finance ack single & bulk actions, and `.xlsx`/`.csv` exports.
 - **Cross-Module Integration (`IdCardRequest`, `IdCardRequestsTable`, `Employee`, `EmployeeWorkHistoryService`, `employee-profile-view`, `ItOverviewWidget`)**: Added `Log Fine` row action and fine status column on `ID Card Requests`, employee work history & profile display, and pending/total ID Card Fines card + quick link inside `ItOverviewWidget`.
 
+### 134. Employee Profile Work History Timeline Fix & Smarter UI Upgrade (`v2.49.1`)
+- **Timeline Root Cause & Fix (`employee-profile-page.blade.php`)**: `#ep-timeline-progress` previously scaled against `(vh * 0.65 - spineRect.top) / spineRect.height`, preventing the line from reaching the bottom node near the end of the page, while static `top-2`/`bottom-2` offsets extended past the first/last dots and `var(--wk-hairline)` faded out behind the backdrop. Switched to dynamic first-visible-node to last-visible-node center geometry aligned on a strict `16px` axis (`ResizeObserver` + post-reveal frame sync), finishing cleanly to `scaleY(1)` when the last node enters view or scroll reaches page bottom.
+- **Formatting & Smart Profile Upgrades (`EmployeeWorkHistoryService.php`, `employee-profile-page.blade.php`, `employee-contract-timeline.blade.php`, `employee-slideover-view.blade.php`)**: Standardized `NPR` currency and clean TitleCase periods/statuses (`September 2026`, `Cleared`, `Deduct`), added `Milestones` category pill, live timeline search, multi-card `Expand All / Collapse All`, career/fines summary bar, contextual hero status alerts, `-` placeholder filtering for missing fields inspection drawer, header scroll-spy, `Share` link copy, contract progress bar, monogram avatar fallback, and verified desktop/mobile (`1440x900` & `390x844`) dark/light rendering in Chrome CDP (`<= 0.09px` spine delta, zero horizontal overflow).
+
 
 
 
