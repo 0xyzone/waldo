@@ -187,6 +187,8 @@
             if (e.touches && e.touches.length > 1) return;
             if (e.pointerType === 'mouse' && e.buttons !== 1) return;
 
+            suppressToggleClickUntil = 0;
+
             const target = e.target;
             const coords = getCoords(e);
             const toggleBtn = (target && typeof target.closest === 'function')
@@ -337,7 +339,7 @@
                 pendingToggleMode = null;
 
                 if (movedX < 16 && movedY < 16 && store) {
-                    suppressToggleClickUntil = Date.now() + 450;
+                    suppressToggleClickUntil = Date.now() + 1200;
                     suppressClickX = coords.x;
                     suppressClickY = coords.y;
                     if (btnMode === 'open') {
@@ -363,7 +365,7 @@
 
             // Direct tap on edge handle opens immediately
             if (!isDragging && isEdgeHandleHit && absX < 12 && absY < 12) {
-                suppressToggleClickUntil = Date.now() + 450;
+                suppressToggleClickUntil = Date.now() + 1200;
                 suppressClickX = coords.x;
                 suppressClickY = coords.y;
                 if (store) store.open();

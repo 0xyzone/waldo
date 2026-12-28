@@ -293,6 +293,10 @@ class KamkajPanelProvider extends PanelProvider
                 fn () => auth()->check() ? view('filament.chat-topbar-button') : ''
             )
             ->renderHook(
+                PanelsRenderHook::SCRIPTS_BEFORE,
+                fn () => Auth::check() ? view('filament.mobile-sidebar-optimize') : ''
+            )
+            ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn () => auth()->check() ? new HtmlString(Blade::render('@livewire(\App\Livewire\FloatingChatWidget::class)')) : ''
             )

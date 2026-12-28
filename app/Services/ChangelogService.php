@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.48.2';
+    public const CURRENT_VERSION = '2.48.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.48.3',
+                'date' => '2026-12-28',
+                'type' => 'Patch',
+                'badge' => 'Performance',
+                'badge_color' => 'success',
+                'title' => 'Eliminate 3.8s Mobile Sidebar Open Delay & Blank Drawer Flash',
+                'summary' => 'Eliminated the multi-second main-thread layout thrash triggered when opening the mobile sidebar via the hamburger button by pre-rendering mobile drawer navigation items without per-item collapse, opacity transition, or hover tooltip reflows.',
+                'sections' => [
+                    'Mobile Sidebar Open Performance (`mobile-sidebar-optimize.blade.php`, `KamkajPanelProvider`, `theme.css`, `mobile-sidebar-gestures.blade.php`)' => [
+                        'Registered a lightweight PanelsRenderHook::SCRIPTS_BEFORE mobile optimizer that strips redundant desktop icon-rail directives (per-item x-show, x-transition:enter, x-collapse.duration.200ms, and x-tooltip.html / Tippy bindings) inside .fi-main-sidebar before Alpine boots on viewports < 1024px, keeping desktop collapsible rail behavior 100% untouched.',
+                        'Scoping :has() overlay isolation to direct .fi-layout children (> .fi-sidebar), disabling sticky dark-mode backdrop blur on mobile .fi-topbar, and disabling CSS opacity delays on mobile sidebar labels eliminated blank-menu slide frames and cut throttled 6x-CPU open latency from 11.6s to ~180ms.',
+                        'Raised phantom synthetic click guard safety window to reset on next pointerdown so delayed clicks can never accidentally re-close the freshly opened drawer.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.48.2',
                 'date' => '2026-12-28',

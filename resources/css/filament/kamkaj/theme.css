@@ -274,13 +274,31 @@ a,
         transition: opacity 150ms ease !important;
     }
 
+    /* Disable expensive sticky backdrop blur during mobile scroll & drawer slide */
+    :is(.dark, :root.dark) .fi-topbar {
+        background-color: rgba(9, 12, 19, 0.94) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    /* Keep sidebar content pre-rendered with zero opacity delay when sliding open on mobile */
+    .fi-sidebar .fi-sidebar-group-btn,
+    .fi-sidebar .fi-sidebar-item-label,
+    .fi-sidebar .fi-sidebar-item-badge-ctn {
+        transition: none !important;
+    }
+
+    .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn {
+        display: none !important;
+    }
+
     /* Guarantee backdrop never dims the screen or blocks topbar/content taps when sidebar is closed */
     .fi-sidebar-close-overlay[style*="display: none"],
     .fi-sidebar-close-overlay[style*="display:none"],
-    .fi-layout:not(:has(.fi-sidebar.fi-sidebar-open)):not(
-            :has(.fi-sidebar.fi-sidebar-dragging)
+    .fi-layout:not(:has(> .fi-sidebar.fi-sidebar-open)):not(
+            :has(> .fi-sidebar.fi-sidebar-dragging)
         )
-        .fi-sidebar-close-overlay {
+        > .fi-sidebar-close-overlay {
         display: none !important;
         pointer-events: none !important;
         opacity: 0 !important;

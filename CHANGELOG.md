@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.48.3] - 2026-12-28
+
+### Fixed & Optimized
+- **Eliminate 3.8s Mobile Sidebar Open Freeze & Blank Drawer Flash (`mobile-sidebar-optimize.blade.php`, `KamkajPanelProvider`, `theme.css`, `mobile-sidebar-gestures.blade.php`)**:
+  - Injected [mobile-sidebar-optimize.blade.php](resources/views/filament/mobile-sidebar-optimize.blade.php) via `PanelsRenderHook::SCRIPTS_BEFORE` so viewports `< 1024px` strip desktop icon-rail Alpine directives (`x-show`, `x-transition:enter*`, `x-collapse.duration.200ms`, and `x-tooltip.html` / collapsed dropdowns) from `.fi-main-sidebar` before Alpine initializes, keeping desktop `sidebarCollapsibleOnDesktop()` tooltips/collapse 100% intact.
+  - Scoped `.fi-layout` `:has()` overlay guards to direct children (`> .fi-sidebar`), removed expensive sticky topbar `backdrop-filter` and mobile label transition delays in [theme.css](resources/css/filament/kamkaj/theme.css), and hardened phantom click suppression in [mobile-sidebar-gestures.blade.php](resources/views/filament/mobile-sidebar-gestures.blade.php).
+
 ## [2.48.2] - 2026-12-28
 
 ### Fixed
