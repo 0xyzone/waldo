@@ -1167,6 +1167,10 @@
 ### 130. Filtered & Scoped OT Monthly Excel Downloads (`v2.48.0`)
 - **Unified Export Modal (`ViewOvertimeReport.php`, `OvertimeReportService.php`, `OvertimeReportPrintController.php`, `v2.48.0`–`v2.48.1`)**: Replaced static `Download Excel` GET links with a single `downloadExcel` modal supporting **Full OT Report (.xlsx)**, **Block-wise OT (.xlsx)** (`v2.48.1`, two-sheet OpenSpout workbook with `Block-wise Totals` + `TOTAL` row and `Employee Breakdown`), and **Totals Only (.xlsx)** scoped by `Respect Applied Sheet Filters`, `Specific Departments Only`, `Specific Employees Only`, or `All Employees`. Unified query logic via `OvertimeReportService::buildFilteredEmployeesQuery()`, `resolveScopedBlockIds()`, `buildFilteredExportPayload()`, `buildBlockwiseExportPayload()`, and multi-sheet `streamXlsxPayload()`.
 
+### 131. Mobile Dimmed Overlay & Instant Hamburger Tap Fix (`v2.48.2`)
+- **Root Cause**: In `v2.47.3`, `cleanupStyles()` in `mobile-sidebar-gestures.blade.php` ran on `livewire:navigated` (immediately after Alpine initialization) and removed `.fi-sidebar-close-overlay`'s inline `display: none` while `_x_isShown` remained `false`. With the `.fi-layout:not(:has(.fi-sidebar.fi-sidebar-open)):not(:has(.fi-sidebar.fi-sidebar-dragging))` CSS guard removed, `.fi-sidebar-close-overlay` (`fixed inset-0 z-30`, `rgba(6, 9, 16, 0.54)`) rendered across the whole viewport and `.fi-topbar` (`z-30` earlier in DOM), dimming everything below `#mobile-edge-handle` (`z-40`) and intercepting hamburger taps.
+- **Fix (`mobile-sidebar-gestures.blade.php`, `theme.css`)**: Added store-aware `syncOverlayState()` so `cleanupStyles()` preserves `display: none` when `!isOpen`, restored strict CSS isolation on `.fi-sidebar-close-overlay`, elevated mobile `.fi-sidebar` to `z-index: 35`, added `pointer-events: none` to `.fi-topbar::before` and toggle button SVGs, and implemented `pointerup`/`touchend` toggle handling with coordinate-matched phantom click suppression on topbar/sidebar hamburger buttons so opening responds instantaneously like `#mobile-edge-handle`.
+
 
 
 

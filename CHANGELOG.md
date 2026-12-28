@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.48.2] - 2026-12-28
+
+### Fixed
+- **Mobile Dimmed Overlay & Hamburger Toggle Speed (`resources/views/filament/mobile-sidebar-gestures.blade.php`, `resources/css/filament/kamkaj/theme.css`)**:
+  - Replaced blind `display` style removal in `cleanupStyles()` with Alpine-store-aware `syncOverlayState()`, preventing `livewire:navigated` and aborted touches from leaving `.fi-sidebar-close-overlay` stuck visible (`rgba(6, 9, 16, 0.54)`) across the viewport and topbar (`z-30`).
+  - Restored strict CSS hiding on `.fi-sidebar-close-overlay` whenever the sidebar has neither `.fi-sidebar-open` nor `.fi-sidebar-dragging`, set mobile drawer `z-index: 35`, and added `pointer-events: none` to `.fi-topbar::before` and toggle button SVGs.
+  - Added instant `pointerup`/`touchend` activation for mobile hamburger/close buttons with phantom synthetic `click` suppression at tap coordinates so tapping the hamburger opens the sidebar immediately at the same speed as the edge pull button.
+
 ## [2.48.1] - 2026-12-27
 
 ### Added

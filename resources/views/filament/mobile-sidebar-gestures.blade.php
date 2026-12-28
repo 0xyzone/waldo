@@ -1,14 +1,15 @@
-{{-- Mobile Screen Gestures for Filament Sidebar Navigation --}}
+{{-- Tactile Mobile Navigation Sidebar Swipe Gestures & Edge Pull Handle --}}
 <div id="mobile-sidebar-gesture-root" class="fixed inset-0 z-40 overflow-hidden pointer-events-none lg:hidden">
     {{-- Tactile edge pull tab: gives an immediate visual affordance and easy touch target --}}
     <button id="mobile-edge-handle"
             type="button"
             x-data="{}"
+            x-cloak
             x-show="! ($store.sidebar && $store.sidebar.isOpen)"
             aria-label="Open navigation sidebar"
             style="touch-action: manipulation;"
             class="pointer-events-auto fixed left-0 top-1/2 -translate-y-1/2 w-4 h-16 rounded-r-xl bg-gradient-to-b from-orange-400/85 via-orange-500/95 to-amber-500/85 text-white shadow-md shadow-orange-500/30 flex items-center justify-center transition-opacity duration-150 active:w-5 z-40 opacity-75 hover:opacity-100 touch-none">
-        <svg class="w-2.5 h-2.5 text-white -ml-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+        <svg class="w-2.5 h-2.5 text-white -ml-0.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
         </svg>
     </button>
@@ -16,8 +17,11 @@
 
 <script>
     (function () {
-        const TOGGLE_BTN_SELECTOR = '.fi-topbar, .fi-topbar-open-sidebar-btn, .fi-topbar-close-sidebar-btn, .fi-topbar-sidebar-toggle-btn, .fi-layout-sidebar-toggle-btn, .fi-sidebar-open-sidebar-btn, .fi-sidebar-close-sidebar-btn';
-        const OUTSIDE_IGNORE_SELECTOR = '.fi-topbar-open-sidebar-btn, .fi-topbar-close-sidebar-btn, .fi-topbar-sidebar-toggle-btn, .fi-layout-sidebar-toggle-btn, .fi-sidebar-open-sidebar-btn, .fi-sidebar-close-sidebar-btn, #mobile-edge-handle';
+        if (window.__wkMobileSidebarGesturesBound) return;
+        window.__wkMobileSidebarGesturesBound = true;
+
+        const SIDEBAR_TOGGLE_BTN_SELECTOR = '.fi-topbar-open-sidebar-btn, .fi-topbar-close-sidebar-btn, .fi-topbar-sidebar-toggle-btn, .fi-layout-sidebar-toggle-btn, .fi-sidebar-open-sidebar-btn, .fi-sidebar-close-sidebar-btn';
+        const OUTSIDE_IGNORE_SELECTOR = SIDEBAR_TOGGLE_BTN_SELECTOR + ', #mobile-edge-handle';
 
         const SWIPE_MIN_TRIGGER = 10;
         const VELOCITY_THRESHOLD = 0.18;
@@ -33,11 +37,20 @@
         let isVerticalScroll = false;
         let gestureDirection = null; // 'open' | 'close' | null
         let moveListenerAttached = false;
+        let overlayMutated = false;
         let cleanupTimer = null;
         let sidebarEl = null;
         let overlayEl = null;
         let edgeHandle = null;
         let sidebarWidth = 280;
+
+        let pendingToggleBtn = null;
+        let pendingToggleMode = null; // 'open' | 'close' | 'toggle'
+        let pendingToggleX = 0;
+        let pendingToggleY = 0;
+        let suppressToggleClickUntil = 0;
+        let suppressClickX = 0;
+        let suppressClickY = 0;
 
         function getEdgeThreshold() {
             return Math.max(45, Math.min(60, Math.floor(window.innerWidth * 0.15)));
@@ -58,10 +71,7 @@
         function isModalActive() {
             const openModal = document.querySelector('.fi-modal:not([style*="display: none"]) .fi-modal-window');
             if (openModal && openModal.offsetParent !== null) return true;
-
-            const chatDrawer = document.querySelector('[x-ref="chatDrawer"]');
-            if (chatDrawer && chatDrawer.offsetParent !== null) return true;
-
+            if (document.body.classList.contains('fi-modal-open')) return true;
             return false;
         }
 
@@ -90,6 +100,37 @@
             }
         }
 
+        function syncOverlayState() {
+            if (!overlayEl || !overlayEl.isConnected) {
+                overlayEl = document.querySelector('.fi-sidebar-close-overlay');
+            }
+            if (!sidebarEl || !sidebarEl.isConnected) {
+                sidebarEl = document.querySelector('.fi-sidebar');
+            }
+            if (!overlayEl || isDragging) return;
+
+            const store = getSidebarStore();
+            const isMobile = window.innerWidth < 1024;
+            const isOpen = isMobile && (store ? !!store.isOpen : !!(sidebarEl && sidebarEl.classList.contains('fi-sidebar-open')));
+
+            const hadMutated = overlayMutated;
+            if (hadMutated) {
+                overlayEl.style.removeProperty('opacity');
+                overlayEl.style.removeProperty('pointer-events');
+                overlayEl.style.removeProperty('transition');
+                overlayEl.style.removeProperty('visibility');
+                overlayMutated = false;
+            }
+
+            if (!isOpen) {
+                overlayEl.style.setProperty('display', 'none');
+                overlayEl._x_isShown = false;
+            } else if (hadMutated || overlayEl.style.display === 'none' || overlayEl.style.display === 'block') {
+                overlayEl.style.removeProperty('display');
+                overlayEl._x_isShown = true;
+            }
+        }
+
         function cleanupStyles() {
             detachMoveListeners();
             if (cleanupTimer) {
@@ -103,29 +144,42 @@
                 sidebarEl.style.removeProperty('transition');
                 sidebarEl.style.removeProperty('pointer-events');
             }
-            if (overlayEl) {
-                overlayEl.style.removeProperty('display');
-                overlayEl.style.removeProperty('opacity');
-                overlayEl.style.removeProperty('pointer-events');
-                overlayEl.style.removeProperty('transition');
-                overlayEl.style.removeProperty('visibility');
-            }
             if (edgeHandle) {
                 edgeHandle.style.removeProperty('transform');
             }
             isDragging = false;
             isVerticalScroll = false;
             gestureDirection = null;
+            pendingToggleBtn = null;
+            pendingToggleMode = null;
+
+            syncOverlayState();
         }
 
         function getCoords(e) {
             if (e.touches && e.touches.length > 0) {
                 return { x: e.touches[0].clientX, y: e.touches[0].clientY };
             }
-            if (e.clientX !== undefined) {
-                return { x: e.clientX, y: e.clientY };
+            if (e.changedTouches && e.changedTouches.length > 0) {
+                return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
             }
-            return { x: 0, y: 0 };
+            return { x: e.clientX, y: e.clientY };
+        }
+
+        function resolveToggleMode(btn) {
+            if (
+                btn.classList.contains('fi-topbar-open-sidebar-btn') ||
+                btn.classList.contains('fi-sidebar-open-sidebar-btn')
+            ) {
+                return 'open';
+            }
+            if (
+                btn.classList.contains('fi-topbar-close-sidebar-btn') ||
+                btn.classList.contains('fi-sidebar-close-sidebar-btn')
+            ) {
+                return 'close';
+            }
+            return 'toggle';
         }
 
         function handlePointerStart(e) {
@@ -134,8 +188,23 @@
             if (e.pointerType === 'mouse' && e.buttons !== 1) return;
 
             const target = e.target;
-            // Never intercept topbar or sidebar hamburger/close taps — let native Alpine toggle handle immediately
-            if (target && typeof target.closest === 'function' && target.closest(TOGGLE_BTN_SELECTOR)) {
+            const coords = getCoords(e);
+            const toggleBtn = (target && typeof target.closest === 'function')
+                ? target.closest(SIDEBAR_TOGGLE_BTN_SELECTOR)
+                : null;
+
+            if (toggleBtn) {
+                const isTouchLike = e.type === 'touchstart' || e.pointerType === 'touch' || e.pointerType === 'pen';
+                if (isTouchLike) {
+                    pendingToggleBtn = toggleBtn;
+                    pendingToggleMode = resolveToggleMode(toggleBtn);
+                    pendingToggleX = coords.x;
+                    pendingToggleY = coords.y;
+                }
+                return;
+            }
+
+            if (target && typeof target.closest === 'function' && target.closest('.fi-topbar')) {
                 return;
             }
 
@@ -147,12 +216,10 @@
             }
             if (!sidebarEl) return;
 
-            const coords = getCoords(e);
             const store = getSidebarStore();
             const isOpen = store ? !!store.isOpen : sidebarEl.classList.contains('fi-sidebar-open');
             const isEdgeHandleHit = edgeHandle && edgeHandle.contains(target);
 
-            // Fast-exit before any DOM/layout queries when sidebar is closed and tap is outside the left edge
             if (!isOpen && !isEdgeHandleHit && coords.x > getEdgeThreshold()) {
                 return;
             }
@@ -210,45 +277,45 @@
                         cleanupStyles();
                         return;
                     }
+                } else {
+                    return;
                 }
             }
 
-            if (isDragging) {
-                if (e.cancelable) {
-                    e.preventDefault();
-                }
+            if (isDragging && sidebarEl) {
+                if (e.cancelable) e.preventDefault();
 
                 sidebarEl.classList.add('fi-sidebar-dragging');
                 sidebarEl.style.setProperty('transition', 'none', 'important');
-                if (overlayEl) overlayEl.style.setProperty('transition', 'none', 'important');
+                sidebarEl.style.setProperty('transform', 'none', 'important');
 
                 if (gestureDirection === 'open') {
-                    const clampedDelta = Math.max(0, Math.min(deltaX, sidebarWidth));
-                    const translateX = -sidebarWidth + clampedDelta;
+                    const clampedX = Math.max(0, Math.min(deltaX, sidebarWidth));
+                    const translatePercent = ((clampedX / sidebarWidth) - 1) * 100;
+                    sidebarEl.style.setProperty('translate', `${translatePercent.toFixed(2)}% 0`, 'important');
 
-                    sidebarEl.style.setProperty('translate', translateX + 'px 0', 'important');
-                    sidebarEl.style.setProperty('transform', 'none', 'important');
-                    sidebarEl.style.setProperty('pointer-events', 'none', 'important');
-
-                    if (overlayEl && clampedDelta > 8) {
-                        const progress = clampedDelta / sidebarWidth;
+                    if (overlayEl) {
+                        const progress = clampedX / sidebarWidth;
+                        overlayMutated = true;
                         overlayEl.style.setProperty('display', 'block', 'important');
                         overlayEl.style.setProperty('opacity', (progress * 0.6).toFixed(3), 'important');
                         overlayEl.style.setProperty('pointer-events', 'auto', 'important');
                     }
 
                     if (edgeHandle) {
-                        edgeHandle.style.transform = 'translate(' + Math.min(clampedDelta, 40) + 'px, -50%)';
+                        const progress = clampedX / sidebarWidth;
+                        edgeHandle.style.transform = `translateY(-50%) translateX(${(-progress * 20).toFixed(1)}px)`;
                     }
-                } else if (gestureDirection === 'close') {
-                    const clampedDelta = Math.max(-sidebarWidth, Math.min(0, deltaX));
-
-                    sidebarEl.style.setProperty('translate', clampedDelta + 'px 0', 'important');
-                    sidebarEl.style.setProperty('transform', 'none', 'important');
+                } else {
+                    const clampedX = Math.min(0, Math.max(deltaX, -sidebarWidth));
+                    const translatePercent = (clampedX / sidebarWidth) * 100;
+                    sidebarEl.style.setProperty('translate', `${translatePercent.toFixed(2)}% 0`, 'important');
 
                     if (overlayEl) {
-                        const progress = 1 - (Math.abs(clampedDelta) / sidebarWidth);
-                        overlayEl.style.setProperty('opacity', Math.max(0, progress * 0.6).toFixed(3), 'important');
+                        const remaining = 1 + (clampedX / sidebarWidth);
+                        overlayMutated = true;
+                        overlayEl.style.setProperty('display', 'block', 'important');
+                        overlayEl.style.setProperty('opacity', (remaining * 0.6).toFixed(3), 'important');
                     }
                 }
             }
@@ -256,22 +323,55 @@
 
         function handlePointerEnd(e) {
             detachMoveListeners();
-            if (window.innerWidth >= 1024 || !gestureDirection) return;
+            if (window.innerWidth >= 1024) return;
+
+            const coords = getCoords(e);
+            const store = getSidebarStore();
+
+            // Instant zero-delay touch toggle for mobile topbar hamburger / close buttons
+            if (pendingToggleBtn) {
+                const btnMode = pendingToggleMode;
+                const movedX = Math.abs(coords.x - pendingToggleX);
+                const movedY = Math.abs(coords.y - pendingToggleY);
+                pendingToggleBtn = null;
+                pendingToggleMode = null;
+
+                if (movedX < 16 && movedY < 16 && store) {
+                    suppressToggleClickUntil = Date.now() + 450;
+                    suppressClickX = coords.x;
+                    suppressClickY = coords.y;
+                    if (btnMode === 'open') {
+                        store.open();
+                    } else if (btnMode === 'close') {
+                        store.close();
+                    } else if (store.isOpen) {
+                        store.close();
+                    } else {
+                        store.open();
+                    }
+                    queueMicrotask(syncOverlayState);
+                }
+                return;
+            }
+
+            if (!gestureDirection) return;
 
             const deltaX = currentX - startX;
             const absX = Math.abs(deltaX);
             const absY = Math.abs(currentY - startY);
             const isEdgeHandleHit = edgeHandle && edgeHandle.contains(e.target);
-            const store = getSidebarStore();
 
             // Direct tap on edge handle opens immediately
             if (!isDragging && isEdgeHandleHit && absX < 12 && absY < 12) {
+                suppressToggleClickUntil = Date.now() + 450;
+                suppressClickX = coords.x;
+                suppressClickY = coords.y;
                 if (store) store.open();
                 cleanupStyles();
                 return;
             }
 
-            if (!isDragging) {
+            if (!isDragging || !sidebarEl) {
                 cleanupStyles();
                 return;
             }
@@ -284,7 +384,10 @@
 
             sidebarEl.classList.remove('fi-sidebar-dragging');
             sidebarEl.style.setProperty('transition', `translate ${ANIMATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`, 'important');
-            if (overlayEl) overlayEl.style.setProperty('transition', `opacity ${ANIMATION_MS}ms ease`, 'important');
+            if (overlayEl) {
+                overlayMutated = true;
+                overlayEl.style.setProperty('transition', `opacity ${ANIMATION_MS}ms ease`, 'important');
+            }
 
             if (direction === 'open') {
                 const shouldOpen = deltaX > OPEN_DISTANCE_MIN || (velocity > VELOCITY_THRESHOLD && deltaX > 15);
@@ -325,9 +428,21 @@
             document.addEventListener('touchcancel', cleanupStyles, { passive: true });
         }
 
-        // Click-outside handler: closes open mobile sidebar when tapping outside sidebar & toggle controls
+        // Prevent delayed synthetic click after instant touch toggle & close open drawer on outside tap
         document.addEventListener('click', function (e) {
             if (window.innerWidth >= 1024) return;
+
+            if (Date.now() < suppressToggleClickUntil) {
+                const dx = Math.abs((e.clientX || 0) - suppressClickX);
+                const dy = Math.abs((e.clientY || 0) - suppressClickY);
+                if (dx < 24 && dy < 24) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    suppressToggleClickUntil = 0;
+                    return;
+                }
+            }
+
             refreshElements();
 
             const store = getSidebarStore();
@@ -353,5 +468,20 @@
             refreshElements();
             cleanupStyles();
         });
+
+        window.addEventListener('resize', function () {
+            refreshElements();
+            syncOverlayState();
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () {
+                refreshElements();
+                queueMicrotask(syncOverlayState);
+            }, { once: true });
+        } else {
+            refreshElements();
+            queueMicrotask(syncOverlayState);
+        }
     })();
 </script>

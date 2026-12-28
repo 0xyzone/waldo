@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.48.1';
+    public const CURRENT_VERSION = '2.48.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.48.2',
+                'date' => '2026-12-28',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'success',
+                'title' => 'Fix Mobile Dimmed Overlay Lock & Instant Hamburger Toggle',
+                'summary' => 'Eliminated the stuck mobile dark backdrop that dimmed both page content and topbar while intercepting hamburger taps, and added zero-delay touch toggle activation matching the edge arrow button.',
+                'sections' => [
+                    'Mobile Overlay & Hamburger Fix (`resources/views/filament/mobile-sidebar-gestures.blade.php`, `resources/css/filament/kamkaj/theme.css`)' => [
+                        'Stopped cleanupStyles() on livewire:navigated and gesture cancellations from stripping Alpine display: none off .fi-sidebar-close-overlay, using store-aware syncOverlayState() instead.',
+                        'Restored CSS isolation hiding .fi-sidebar-close-overlay whenever the sidebar is neither .fi-sidebar-open nor .fi-sidebar-dragging, raised open drawer z-index cleanly above the topbar, and set pointer-events: none on the topbar accent ribbon.',
+                        'Added instant pointerup/touchend handling for topbar/sidebar hamburger toggles with coordinate-matched phantom synthetic click suppression so opening matches the left-edge pull tab speed without double-toggling.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.48.1',
                 'date' => '2026-12-27',
