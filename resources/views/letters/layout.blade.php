@@ -397,5 +397,6 @@
             .catch(() => {});
     })();
     </script>
+    @include('components.deploy-maintenance-wall', ['standalonePolling' => true])
 </body>
 </html>

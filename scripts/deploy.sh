@@ -15,13 +15,16 @@ set -euo pipefail
 #   2 = SSH key authentication not configured on this device
 #
 # Usage:
-#   ./scripts/deploy.sh               # Auto-detect required steps from git diff
-#   ./scripts/deploy.sh --with-build  # Force npm run build on server
-#   ./scripts/deploy.sh --skip-build  # Skip npm run build even if UI changed
+#   ./scripts/deploy.sh                   # Auto-detect steps (with 10s client countdown)
+#   ./scripts/deploy.sh --with-build      # Force npm run build on server
+#   ./scripts/deploy.sh --skip-build      # Skip npm run build even if UI changed
+#   ./scripts/deploy.sh --countdown=30    # Custom pre-deploy client countdown (seconds)
+#   ./scripts/deploy.sh --skip-countdown  # Activate maintenance wall immediately
 # ==============================================================================
 
 FALLBACK_SSH_TARGET="suminshr@69.57.172.153"
 BRANCH="${DEPLOY_BRANCH:-main}"
+COUNTDOWN_SECONDS="${DEPLOY_COUNTDOWN_SECONDS:-10}"
 
 FORCE_BUILD=false
 SKIP_BUILD=false
@@ -30,8 +33,17 @@ for arg in "$@"; do
     case "$arg" in
         --with-build) FORCE_BUILD=true ;;
         --skip-build) SKIP_BUILD=true ;;
+        --skip-countdown) COUNTDOWN_SECONDS=0 ;;
+        --countdown=*)
+            RAW_COUNTDOWN="${arg#*=}"
+            if ! [[ "$RAW_COUNTDOWN" =~ ^[0-9]+$ ]]; then
+                echo "Invalid --countdown value: ${RAW_COUNTDOWN} (must be non-negative integer)" >&2
+                exit 1
+            fi
+            COUNTDOWN_SECONDS="$RAW_COUNTDOWN"
+            ;;
         -h|--help)
-            sed -n '3,20p' "$0"
+            sed -n '3,22p' "$0"
             exit 0
             ;;
         *)
@@ -73,6 +85,36 @@ if ! ssh -o BatchMode=yes -o ConnectTimeout=8 "$SSH_HOST" true 2>/dev/null; then
     echo "           User suminshr"
     echo ""
     exit 2
+fi
+
+if [ "$COUNTDOWN_SECONDS" -gt 0 ]; then
+    cancel_countdown_on_abort() {
+        printf "\n"
+        warn "Deployment aborted during countdown — clearing client warning banner..."
+        ssh -o BatchMode=yes -o ConnectTimeout=8 "$SSH_HOST" bash -s <<'EOF' || true
+shopt -s expand_aliases
+[ -f ~/.bashrc ] && source ~/.bashrc
+waldo
+php artisan deploy:maintenance off || true
+EOF
+        exit 130
+    }
+    trap cancel_countdown_on_abort INT TERM
+
+    info "Broadcasting ${COUNTDOWN_SECONDS}s pre-deployment countdown to clients on ${SSH_HOST}..."
+    ssh -o BatchMode=yes -o ConnectTimeout=10 "$SSH_HOST" bash -s -- "$COUNTDOWN_SECONDS" <<'EOF' || true
+shopt -s expand_aliases
+[ -f ~/.bashrc ] && source ~/.bashrc
+waldo
+php artisan deploy:maintenance countdown --seconds="$1" --message="Please save any unsaved changes." || true
+EOF
+
+    for ((rem=COUNTDOWN_SECONDS; rem>0; rem--)); do
+        printf "\r\033[1;33m[deploy]\033[0m Starting update in %2ds (Ctrl+C to abort)... " "$rem"
+        sleep 1
+    done
+    printf "\r\033[1;32m[deploy]\033[0m Countdown finished — activating maintenance wall...       \n"
+    trap - INT TERM
 fi
 
 info "Activating live WebSocket maintenance wall on ${SSH_HOST}..."

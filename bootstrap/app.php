@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\DeployMaintenanceCommand;
 use App\Http\Middleware\CheckServerMigrationMaintenance;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\NormalizeAmpersandQueryParameters;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -21,6 +23,13 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
+        then: function (): void {
+            Route::get('/deploy-maintenance-status', function () {
+                return response()
+                    ->json(DeployMaintenanceCommand::currentStatus())
+                    ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+            })->name('deploy.maintenance.status');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(NormalizeAmpersandQueryParameters::class);

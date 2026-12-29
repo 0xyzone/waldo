@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.50.2';
+    public const CURRENT_VERSION = '2.51.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,26 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.51.0',
+                'date' => '2026-12-29',
+                'type' => 'Minor',
+                'badge' => 'Deploy UX',
+                'badge_color' => 'success',
+                'title' => 'Pre-Deployment Live Client Countdown Warning Banner',
+                'summary' => 'Added a 10-second live pre-deployment countdown notice before production updates lock the workspace, giving active users across both Filament panels and standalone workspace pages advance warning to save their work.',
+                'sections' => [
+                    'Pre-Deployment Broadcast & CLI (`DeployMaintenanceCommand`, `DeployMaintenanceUpdated`, `scripts/deploy.sh`)' => [
+                        'Extended `php artisan deploy:maintenance` with `countdown` (`--seconds=10`) and unified zero-DB `currentStatus()` inspection on `storage/framework/deploy-maintenance.json` with millisecond-accurate remaining time calculation (clock-skew safe across clients).',
+                        'Updated `scripts/deploy.sh` to broadcast a 10-second pre-deployment warning (`--countdown=N` / `--skip-countdown` overrides supported) with terminal countdown progress and clean Ctrl+C abort cancellation (`deploy:maintenance off`) before locking the screen and pulling updates.',
+                        'Optimised `GET /deploy-maintenance-status` by removing session, CSRF, and DB user-activity middleware so status polling executes in memory without touching MySQL.',
+                    ],
+                    'Top-Center Floating Countdown Pill & Standalone Rollout (`deploy-maintenance-wall.blade.php`, layouts)' => [
+                        'Added a fixed, top-center, non-blocking countdown pill above the workspace (`00:10` ticking down with progress bar) that cannot be dismissed, collapses into a compact `Update in 00:08` pill, transitions smoothly into the full-screen Updating Waldo lock once deployment begins, and hides cleanly in print views.',
+                        'Injected lightweight visibility-aware polling + WebSocket support across standalone app layouts (`employee-profile.blade.php`, `letters/layout.blade.php`, and `salary-calculator/index.blade.php`) alongside Filament panels.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.50.2',
                 'date' => '2026-12-29',

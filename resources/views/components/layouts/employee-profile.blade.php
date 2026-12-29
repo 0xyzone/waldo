@@ -25,5 +25,6 @@
     @filamentScripts
     @livewireScripts
     @include('components.id-photo-upload-guard')
+    @include('components.deploy-maintenance-wall', ['standalonePolling' => true])
 </body>
 </html>

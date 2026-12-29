@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.51.0] - 2026-12-29
+
+### Added
+- **Pre-Deployment Client Countdown Warning (`DeployMaintenanceCommand`, `DeployMaintenanceUpdated`, `deploy-maintenance-wall.blade.php`, `scripts/deploy.sh`)**:
+  - Extended `deploy:maintenance` to support a `countdown` phase (`--seconds=10`, default 10s) with unified zero-DB `DeployMaintenanceCommand::currentStatus()` timestamp calculation (eliminating browser clock-skew bugs) and excluded session/DB middleware from `GET /deploy-maintenance-status`.
+  - Updated `scripts/deploy.sh` (with `--countdown=N` and `--skip-countdown` flags and Ctrl+C abort cleanup) to broadcast the countdown warning and wait before activating `deploy:maintenance on` and running updates.
+  - Added a fixed, top-center, non-blocking floating countdown pill (`Update starting soon` + `MM:SS` timer + progress bar) that is non-dismissible and collapsible to a compact `Update in MM:SS` pill, transitioning cleanly into the full-screen `Updating Waldo` wall when deployment begins and hidden in `@media print`.
+  - Rolled out `deploy-maintenance-wall` with visibility-aware lightweight polling across standalone layouts ([employee-profile.blade.php](resources/views/components/layouts/employee-profile.blade.php), [letters/layout.blade.php](resources/views/letters/layout.blade.php), and [salary-calculator/index.blade.php](resources/views/salary-calculator/index.blade.php)) in addition to Filament panels.
+
 ## [2.50.2] - 2026-12-29
 
 ### Added & Improved

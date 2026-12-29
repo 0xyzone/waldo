@@ -18,6 +18,10 @@ class DeployMaintenanceUpdated implements ShouldBroadcastNow
         public bool $active,
         public string $message = 'Deploying a new update to Waldo. Please wait...',
         public ?string $startedAt = null,
+        public string $phase = 'maintenance',
+        public ?string $targetAt = null,
+        public ?int $countdownSeconds = null,
+        public ?int $remainingMs = null,
     ) {}
 
     /**
@@ -42,8 +46,13 @@ class DeployMaintenanceUpdated implements ShouldBroadcastNow
     {
         return [
             'active' => $this->active,
+            'phase' => $this->phase,
             'message' => $this->message,
             'started_at' => $this->startedAt,
+            'target_at' => $this->targetAt,
+            'countdown_seconds' => $this->countdownSeconds,
+            'remaining_seconds' => $this->countdownSeconds,
+            'remaining_ms' => $this->remainingMs,
         ];
     }
 }
