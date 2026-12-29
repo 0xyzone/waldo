@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.51.3] - 2026-12-29
+
+### Fixed & Improved
+- **ID Card Requests Table & Header UI Redesign (`IdCardRequestResource`, `ListIdCardRequests`, `IdCardRequestsTable`)**:
+  - Fixed header button casing (`New ID Card Request`) and moved **Send to Discord** into `ListIdCardRequests::getHeaderActions()` so Search, Filters, and Column Toggle sit cleanly at the top without a wasted dark toolbar strip.
+  - Replaced wide 9-column overflow and plain `SelectColumn` dropdowns with scannable striped rows, status-colored left borders (`border-l-4`), copyable mono `Code` badges, stacked `Employee` (Name + Designation), `Department` badge, 2-line wrapped `IT Notes`, clear `ID Fine` pills, clickable color-coded `Status` badges (`update_status` modal), and two-line `Requested` timestamps.
+  - Positioned compact row actions (`Advance Status`, `Log Fine`, `View` slide-over, `More Actions` `Edit`/`Delete` group) via `RecordActionsPosition::BeforeColumns` so actions never clip off-screen, added a `Department` filter, bulk `Update Status` action, and `TabCountCache` refresh on action calls.
+
 ## [2.51.2] - 2026-12-29
 
 ### Added

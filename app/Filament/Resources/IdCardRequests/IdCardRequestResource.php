@@ -42,6 +42,8 @@ class IdCardRequestResource extends Resource
 
     protected static ?string $pluralModelLabel = 'ID Card Requests';
 
+    protected static ?string $modelLabel = 'ID Card Request';
+
     protected static ?string $recordTitleAttribute = 'employee_name';
 
     public static function getNavigationBadge(): ?string

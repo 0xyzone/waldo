@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.51.2';
+    public const CURRENT_VERSION = '2.51.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.51.3',
+                'date' => '2026-12-29',
+                'type' => 'Patch',
+                'badge' => 'UI & UX',
+                'badge_color' => 'info',
+                'title' => 'Cleaner ID Card Requests Table, Status Workflow & Toolbar Layout',
+                'summary' => 'Redesigned the ID Card Requests list table and page header to eliminate horizontal clipping, consolidate noisy columns into a clean scannable hierarchy, add color-coded clickable status badges and workflow quick-actions, and organize page actions into a single unified header bar.',
+                'sections' => [
+                    'ID Card Requests UI Redesign (`IdCardRequestResource`, `ListIdCardRequests`, `IdCardRequestsTable`)' => [
+                        'Consolidated `Send to Discord` into the top page header alongside `New ID Card Request` (fixed `ID Card Request` title casing), removing the empty extra toolbar bar above Search.',
+                        'Replaced the wide 9-column raw layout and monotonous gray `SelectColumn` dropdowns with striped rows, left-border status highlights, mono copyable `Code` (`Custom` fallback), combined `Employee` (Name + Designation), `Department` badge, multi-line wrapped `IT Notes`, clear `ID Fine` pill (`No Fine` when absent), clickable color-coded `Status` badge modal (`Pending`, `Designed`, `Sent for Print`, `Done`), and compact `Requested` date/time.',
+                        'Placed compact row actions (`Advance Status`, `Log Fine`, `View` slide-over, and `Edit`/`Delete` group) at `RecordActionsPosition::BeforeColumns` so every action remains immediately visible without horizontal scrolling, added a `Department` filter and bulk status updater, and auto-refreshed tab counts after modal/row actions.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.51.2',
                 'date' => '2026-12-29',

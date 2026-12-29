@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\IdCardRequests\Pages;
 
 use App\Filament\Resources\IdCardRequests\IdCardRequestResource;
+use App\Filament\Resources\IdCardRequests\Tables\IdCardRequestsTable;
 use App\Models\IdCardRequest;
 use App\Support\TabCountCache;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -52,7 +54,17 @@ class ListIdCardRequests extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            IdCardRequestsTable::makeSendToDiscordAction(),
+            CreateAction::make()
+                ->label('New ID Card Request'),
         ];
+    }
+
+    protected function afterActionCalled(Action $action): void
+    {
+        parent::afterActionCalled($action);
+
+        TabCountCache::flush();
+        unset($this->cachedTabs, $this->cachedSchemas['content']);
     }
 }
