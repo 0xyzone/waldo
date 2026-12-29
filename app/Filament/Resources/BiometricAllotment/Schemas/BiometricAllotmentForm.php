@@ -19,6 +19,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Js;
 use Livewire\Component;
 
 class BiometricAllotmentForm
@@ -168,6 +169,18 @@ class BiometricAllotmentForm
                                 TextInput::make('name')
                                     ->label('Full Name')
                                     ->autofocus(true)
+                                    ->extraAlpineAttributes(function (TextInput $component, Component $livewire, string $operation): array {
+                                        if ($operation !== 'create') {
+                                            return [];
+                                        }
+
+                                        $livewireId = Js::from($livewire->getId());
+                                        $schemaKey = Js::from($component->getRootContainer()->getKey());
+
+                                        return [
+                                            'x-on:reset-schema-component-state.window' => "if ((\$event.detail?.livewireId === {$livewireId}) && (\$event.detail?.schemaKey === {$schemaKey})) { \$nextTick(() => setTimeout(() => { if (! \$el.disabled && \$el.offsetParent !== null) { \$el.focus(); } }, 50)); }",
+                                        ];
+                                    })
                                     ->required(),
                                 Select::make('department_id')
                                     ->relationship(

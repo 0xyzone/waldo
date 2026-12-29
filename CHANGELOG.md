@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.52.1] - 2026-12-29
+
+### Fixed & Improved
+- **Biometric Allotment Create & Create Another Defaults & Autofocus (`ListBiometricAllotments`, `BiometricAllotmentForm`)**:
+  - Preserved previously selected `department_id`, `shift`, and `join_date` across **Create & create another** submissions so consecutive entries inherit those selections instead of resetting while clearing `name`, `phone`, and `remarks`.
+  - Added a `reset-schema-component-state` listener on the `Full Name` (`name`) input during `create` operations so focus automatically returns to **Full Name** after each record is stored.
+
 ## [2.52.0] - 2026-12-29
 
 ### Added

@@ -84,6 +84,11 @@ class ListBiometricAllotments extends ListRecords
                     }
                 }),
             CreateAction::make()
+                ->preserveFormDataWhenCreatingAnother([
+                    'department_id',
+                    'shift',
+                    'join_date',
+                ])
                 ->after(function ($record) {
                     $record->status = 'Not Done Yet';
                     $record->save();

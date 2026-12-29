@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.52.0';
+    public const CURRENT_VERSION = '2.52.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.52.1',
+                'date' => '2026-12-29',
+                'type' => 'Patch',
+                'badge' => 'IT Workflow',
+                'badge_color' => 'info',
+                'title' => 'Biometric Allotment Create & Create Another Preservation and Autofocus',
+                'summary' => 'Preserves the previously selected Department, Shift, and Joined Date and automatically refocuses the Full Name input when using Create & create another on Biometric Allotments.',
+                'sections' => [
+                    'Fast Batch Entry (`ListBiometricAllotments`, `BiometricAllotmentForm`)' => [
+                        'Configured `CreateAction::preserveFormDataWhenCreatingAnother([\'department_id\', \'shift\', \'join_date\'])` so saving via Create & create another retains the previously chosen Department, Shift, and Joined Date instead of resetting them to defaults while clearing Name, Phone, and Remarks.',
+                        'Added a `reset-schema-component-state` Alpine listener scoped to the active `create` Livewire schema on `TextInput::make(\'name\')` so cursor focus immediately returns to Full Name right after each Create & create another save finishes.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.52.0',
                 'date' => '2026-12-29',
