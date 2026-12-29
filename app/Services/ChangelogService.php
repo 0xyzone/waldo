@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.51.1';
+    public const CURRENT_VERSION = '2.51.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.51.2',
+                'date' => '2026-12-29',
+                'type' => 'Patch',
+                'badge' => 'SSF Tools',
+                'badge_color' => 'success',
+                'title' => 'WhatsApp HOD Clipboard Copy on SSF Upload File Generator',
+                'summary' => 'Added a 1-click Copy for WhatsApp button on the SSF Upload File Generator page so HR can copy employee codes, names, departments, and designations formatted cleanly for HOD WhatsApp groups.',
+                'sections' => [
+                    'SSF Upload File Generator (`SsfUploadGenerator`, `ssf-upload-generator.blade.php`)' => [
+                        'Added `Copy for WhatsApp` button in the hero toolbar with instant Clipboard API + fallback copy support, visual confirmation, and toast notification.',
+                        'Included `department` alongside `designation`, `employee_code`, and `name` in `SsfUploadGenerator` records, added department keyword matching to the live search bar, and formatted clipboard output with bold employee codes while respecting active tabs, search filters, and skipped exclusions.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.51.1',
                 'date' => '2026-12-29',

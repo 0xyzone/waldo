@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.51.2] - 2026-12-29
+
+### Added
+- **Copy for WhatsApp HOD Summary (`SsfUploadGenerator`, `ssf-upload-generator.blade.php`)**:
+  - Added a **Copy for WhatsApp** action button on the **SSF Upload File Generator** page that copies a formatted summary (`Employee Code — Name | Department | Designation`) ready to paste into WhatsApp HOD groups.
+  - Eager-loaded employee `department` alongside `designation` in `SsfUploadGenerator`, added `department` to live search filtering, and respected active status tabs, search queries, and excluded records automatically.
+
 ## [2.51.1] - 2026-12-29
 
 ### Fixed

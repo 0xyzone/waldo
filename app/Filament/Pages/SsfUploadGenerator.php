@@ -112,8 +112,11 @@ class SsfUploadGenerator extends Page
 
         $cachedRecords = session('ssf_generator_records', null);
         $this->lastGeneratedAt = session('ssf_generator_time', null);
+        $hasSchemaFields = ! empty($cachedRecords)
+            && is_array($cachedRecords)
+            && array_key_exists('department', $cachedRecords[0] ?? []);
 
-        if (! empty($cachedRecords) && is_array($cachedRecords)) {
+        if ($hasSchemaFields) {
             $this->records = $cachedRecords;
         } else {
             $this->loadRecordsFromDatabase(clearExcluded: false);
@@ -176,7 +179,7 @@ class SsfUploadGenerator extends Page
         }
 
         $employees = Employee::query()
-            ->with(['designation'])
+            ->with(['department:id,name', 'designation:id,name'])
             ->where('employee_status', 'Active')
             ->where(function ($query) {
                 $query->whereNull('ssid')
@@ -357,6 +360,7 @@ class SsfUploadGenerator extends Page
                     $record['email'] ?? '',
                     $record['contact_no'] ?? '',
                     $record['document_no'] ?? '',
+                    $record['department'] ?? '',
                     $record['post'] ?? '',
                 ]));
 
@@ -365,6 +369,53 @@ class SsfUploadGenerator extends Page
 
             return true;
         }));
+    }
+
+    /**
+     * Build a WhatsApp-ready plain text summary (Code, Name, Department, Designation) for HOD chats.
+     *
+     * @param  array<int, array<string, mixed>>|null  $records
+     */
+    public function buildWhatsAppCopyText(?array $records = null): string
+    {
+        $list = $records ?? $this->getFilteredRecords();
+        $count = count($list);
+
+        if ($count === 0) {
+            return '';
+        }
+
+        $heading = match ($this->filterStatus) {
+            'missing' => "*SSF Missing Details List ({$count})*",
+            'complete' => "*SSF Ready List ({$count})*",
+            default => "*Employees Without SSF ID ({$count})*",
+        };
+
+        $lines = [$heading, '_'.now()->format('d M, Y').'_', ''];
+
+        foreach (array_values($list) as $index => $record) {
+            $num = $index + 1;
+            $code = trim((string) ($record['employee_code'] ?? ''));
+            $name = trim((string) ($record['name'] ?? ''));
+            $dept = trim((string) ($record['department'] ?? ''));
+            $desig = trim((string) ($record['post'] ?? ''));
+
+            $deptLabel = $dept !== '' ? $dept : 'No Department';
+            $desigLabel = $desig !== '' ? $desig : 'No Designation';
+
+            $lines[] = "{$num}. *{$code}* — {$name} | {$deptLabel} | {$desigLabel}";
+        }
+
+        return implode("\n", $lines);
+    }
+
+    public function notifyWhatsappCopied(int $count): void
+    {
+        Notification::make()
+            ->title('Copied for WhatsApp')
+            ->body("Copied {$count} employee record(s) with department and designation to clipboard.")
+            ->success()
+            ->send();
     }
 
     /**
@@ -460,6 +511,7 @@ class SsfUploadGenerator extends Page
         $issuingOffice = trim((string) ($employee->citizenship_issue_place ?? ''));
         $issuedDate = $this->normalizeDateString($employee->citizenship_issue_date);
         $employementType = 'कार्यगत';
+        $department = trim((string) ($employee->department?->name ?? ''));
         $post = trim((string) ($employee->designation?->name ?? ''));
         $joinDate = $this->formatJoinDate($employee->join_date_formatted);
 
@@ -517,6 +569,7 @@ class SsfUploadGenerator extends Page
             'issuing_office' => $issuingOffice,
             'issued_date' => $issuedDate,
             'employement_type' => $employementType,
+            'department' => $department,
             'post' => $post,
             'join_date' => $joinDate,
             'missing_fields' => $missingFields,

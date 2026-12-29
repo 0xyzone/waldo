@@ -7,7 +7,9 @@
         $missingCount = $this->getMissingRecordsCount();
         $readyCount = $totalActive - $missingCount;
         $excludedCount = count($excludedRecords);
+        $filteredCount = count($filteredRecords);
         $canDownload = $totalActive > 0 && $missingCount === 0;
+        $whatsappCopyText = $this->buildWhatsAppCopyText($filteredRecords);
     @endphp
 
     <style>
@@ -50,6 +52,66 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
+                    <button
+                        type="button"
+                        x-data="{
+                            copied: false,
+                            copyTimer: null,
+                            async copyList() {
+                                const text = this.$el.dataset.copy || '';
+                                const count = Number(this.$el.dataset.count || 0);
+                                if (!text || count === 0) return;
+
+                                let copiedOk = false;
+                                if (navigator.clipboard && window.isSecureContext) {
+                                    try {
+                                        await navigator.clipboard.writeText(text);
+                                        copiedOk = true;
+                                    } catch (_) {}
+                                }
+
+                                if (!copiedOk) {
+                                    const ta = document.createElement('textarea');
+                                    ta.value = text;
+                                    ta.setAttribute('readonly', '');
+                                    ta.style.position = 'fixed';
+                                    ta.style.top = '-9999px';
+                                    ta.style.opacity = '0';
+                                    document.body.appendChild(ta);
+                                    ta.focus();
+                                    ta.select();
+                                    try {
+                                        copiedOk = document.execCommand('copy');
+                                    } catch (_) {}
+                                    document.body.removeChild(ta);
+                                }
+
+                                if (copiedOk) {
+                                    this.copied = true;
+                                    clearTimeout(this.copyTimer);
+                                    this.copyTimer = setTimeout(() => { this.copied = false; }, 2500);
+                                    $wire.notifyWhatsappCopied(count);
+                                }
+                            }
+                        }"
+                        x-on:click="copyList()"
+                        data-copy="{{ $whatsappCopyText }}"
+                        data-count="{{ $filteredCount }}"
+                        @disabled($filteredCount === 0)
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 border shadow-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                        :class="copied
+                            ? 'bg-emerald-600 border-emerald-500 text-white shadow-emerald-500/25'
+                            : 'bg-emerald-500/15 hover:bg-emerald-500/25 active:bg-emerald-500/30 text-emerald-300 border-emerald-500/30'"
+                        title="{{ $filteredCount > 0 ? 'Copy employee codes, names, departments, and designations for WhatsApp (respects current tab & search)' : 'No visible records to copy' }}"
+                    >
+                        <x-heroicon-o-clipboard-document x-show="!copied" class="w-4 h-4 text-emerald-400" />
+                        <x-heroicon-o-check x-show="copied" x-cloak class="w-4 h-4 text-white" />
+                        <span x-text="copied ? 'Copied!' : 'Copy for WhatsApp'">Copy for WhatsApp</span>
+                        @if ($filteredCount > 0)
+                            <span class="rounded-md bg-black/20 px-1.5 py-0.5 text-[11px] font-bold tabular-nums">{{ $filteredCount }}</span>
+                        @endif
+                    </button>
+
                     <button
                         type="button"
                         wire:click="regenerateList"
@@ -225,7 +287,7 @@
                 <input
                     type="text"
                     wire:model.live.debounce.250ms="search"
-                    placeholder="Search name, code, citizenship, post..."
+                    placeholder="Search name, code, department, citizenship, post..."
                     class="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition-all"
                 />
                 @if ($search !== '')
