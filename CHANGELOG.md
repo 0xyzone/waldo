@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.50.1] - 2026-12-29
+
+### Fixed
+- **SSF Upload File Generator Row Action Link (`resources/views/filament/pages/ssf-upload-generator.blade.php`)**:
+  - Updated each row's external link button from `route('filament.kamkaj.resources.employees.index', ['tableSearch' => ...])` (which used the deprecated Filament v3 `tableSearch` parameter and opened an unfiltered Employees list) to `route('employees.profile', ['employee' => $record['employee_code']])`, opening the dedicated Employee Profile page directly in a new tab with missing-field highlights and the **Edit Profile** action.
+  - Updated the button tooltip, `aria-label`, and Download Blocked helper instructions to clearly reference opening the employee profile.
+
 ## [2.50.0] - 2026-12-28
 
 ### Added & Improved

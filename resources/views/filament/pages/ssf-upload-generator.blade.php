@@ -156,7 +156,7 @@
                     {{ $missingCount }} record(s) currently have missing required values (marked in red below).
                     You can either:
                     <ul class="list-disc list-inside mt-1 space-y-0.5 text-xs text-rose-800 dark:text-rose-300">
-                        <li>Click the <strong>Edit icon</strong> beside an employee to update their profile in a new tab, then click <strong>Regenerate List</strong>.</li>
+                        <li>Click the <strong>Open Profile icon</strong> beside an employee to view and edit their profile in a new tab, then click <strong>Regenerate List</strong>.</li>
                         <li>Click the <strong>Trash icon</strong> on incomplete rows to skip them from this export, which will immediately allow download once all remaining records are valid.</li>
                     </ul>
                 </div>
@@ -282,11 +282,12 @@
                                 <td class="py-2.5 px-3">
                                     <div class="flex items-center gap-1.5">
                                         <a
-                                            href="{{ route('filament.kamkaj.resources.employees.index', ['tableSearch' => $record['employee_code']]) }}"
+                                            href="{{ route('employees.profile', ['employee' => $record['employee_code']]) }}"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/60 transition-colors"
-                                            title="Open employee in a new tab to edit profile"
+                                            title="Open employee profile in a new tab"
+                                            aria-label="Open {{ $record['name'] }} profile in a new tab"
                                         >
                                             <x-heroicon-m-arrow-top-right-on-square class="w-4 h-4" />
                                         </a>

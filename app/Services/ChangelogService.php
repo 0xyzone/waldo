@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.50.0';
+    public const CURRENT_VERSION = '2.50.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.50.1',
+                'date' => '2026-12-29',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'info',
+                'title' => 'SSF Upload Generator Row Profile Link Fix',
+                'summary' => 'Fixed the broken employee action link in the SSF Upload File Generator table so clicking it opens the dedicated Employee Profile page directly in a new tab instead of an unfiltered Employees list.',
+                'sections' => [
+                    'SSF Upload File Generator (`resources/views/filament/pages/ssf-upload-generator.blade.php`)' => [
+                        'Updated each row\'s external link button from `filament.kamkaj.resources.employees.index` (`?tableSearch=`, ignored by Filament v5) to `route(\'employees.profile\', [\'employee\' => $record[\'employee_code\']])`, opening the dedicated Employee Profile page where missing fields and the Edit Profile editor are immediately accessible.',
+                        'Updated the button tooltip, accessibility label, and helper banner wording to match the Open Profile action.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.50.0',
                 'date' => '2026-12-28',
