@@ -8,9 +8,9 @@ use App\Models\Employee;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
@@ -21,6 +21,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
 class ManageOtSettings extends Page
@@ -56,8 +57,6 @@ class ManageOtSettings extends Page
      * @var list<int|string>
      */
     public array $excluded_department_ids = [];
-
-    public bool $can_view_other_ot_blocks = true;
 
     /**
      * @return array<string, string>
@@ -97,11 +96,9 @@ class ManageOtSettings extends Page
                             })
                             ->disabled(! $canEdit),
 
-                        Toggle::make('can_view_other_ot_blocks')
-                            ->label('Allow Viewing Other Blocks Data in OT Report')
-                            ->helperText('When disabled, this user can only see OT entries, adjustments, totals, and block filters for their assigned OT blocks on the OT Report view page.')
-                            ->default(true)
-                            ->disabled(fn (): bool => ! $canEdit || blank($this->selected_user_id)),
+                        Placeholder::make('block_scope_status')
+                            ->label('OT Block Visibility')
+                            ->content(fn (): string => $this->describeSelectedUserBlockScope()),
 
                         Grid::make(['default' => 1, 'lg' => 2])
                             ->schema([
@@ -153,7 +150,6 @@ class ManageOtSettings extends Page
             'selected_user_id' => $this->selected_user_id,
             'excluded_employee_codes' => $this->excluded_employee_codes,
             'excluded_department_ids' => $this->excluded_department_ids,
-            'can_view_other_ot_blocks' => $this->can_view_other_ot_blocks,
             'paste_employee_codes' => '',
         ]);
     }
@@ -180,7 +176,6 @@ class ManageOtSettings extends Page
             'selected_user_id' => $this->selected_user_id,
             'excluded_employee_codes' => $this->excluded_employee_codes,
             'excluded_department_ids' => $this->excluded_department_ids,
-            'can_view_other_ot_blocks' => $this->can_view_other_ot_blocks,
             'paste_employee_codes' => '',
         ]);
 
@@ -240,9 +235,6 @@ class ManageOtSettings extends Page
         DB::transaction(function () use ($user, $validEmployeeCodes, $validDepartmentIds): void {
             $user->otExcludedEmployees()->sync($validEmployeeCodes);
             $user->otExcludedDepartments()->sync($validDepartmentIds);
-            $user->update([
-                'can_view_other_ot_blocks' => (bool) $this->can_view_other_ot_blocks,
-            ]);
         });
 
         $user->clearOtExclusionCache();
@@ -254,7 +246,6 @@ class ManageOtSettings extends Page
             'selected_user_id' => $this->selected_user_id,
             'excluded_employee_codes' => $this->excluded_employee_codes,
             'excluded_department_ids' => $this->excluded_department_ids,
-            'can_view_other_ot_blocks' => $this->can_view_other_ot_blocks,
             'paste_employee_codes' => '',
         ]);
 
@@ -284,9 +275,6 @@ class ManageOtSettings extends Page
         DB::transaction(function () use ($user): void {
             $user->otExcludedEmployees()->detach();
             $user->otExcludedDepartments()->detach();
-            $user->update([
-                'can_view_other_ot_blocks' => true,
-            ]);
         });
 
         $user->clearOtExclusionCache();
@@ -294,13 +282,11 @@ class ManageOtSettings extends Page
         if ($this->selected_user_id === $userId) {
             $this->excluded_employee_codes = [];
             $this->excluded_department_ids = [];
-            $this->can_view_other_ot_blocks = true;
             $this->paste_employee_codes = '';
             $this->form->fill([
                 'selected_user_id' => $this->selected_user_id,
                 'excluded_employee_codes' => [],
                 'excluded_department_ids' => [],
-                'can_view_other_ot_blocks' => true,
                 'paste_employee_codes' => '',
             ]);
         }
@@ -323,6 +309,7 @@ class ManageOtSettings extends Page
 
         return User::query()
             ->with([
+                'roles',
                 'assignedOtBlocks:id,name',
                 'otExcludedEmployees:employee_code,name',
                 'otExcludedDepartments:id,name',
@@ -330,11 +317,39 @@ class ManageOtSettings extends Page
             ->whereDoesntHave('roles', fn (Builder $rq): Builder => $rq->where('name', $superAdminRole))
             ->where(function (Builder $q): void {
                 $q->has('otExcludedEmployees')
-                    ->orHas('otExcludedDepartments')
-                    ->orWhere('can_view_other_ot_blocks', false);
+                    ->orHas('otExcludedDepartments');
             })
             ->orderBy('name')
             ->get();
+    }
+
+    protected function describeSelectedUserBlockScope(): string
+    {
+        if (! $this->selected_user_id) {
+            return 'Select a user above to inspect their OT block visibility. Users assigned to specific OT blocks automatically see only those blocks unless their role holds "View All OT Blocks" in Roles & Permissions.';
+        }
+
+        $user = $this->findNonSuperAdminUser($this->selected_user_id);
+        if (! $user) {
+            return 'All OT blocks visible.';
+        }
+
+        $assignedNames = $user->assignedOtBlocks()->orderBy('sort_order')->pluck('name')->all();
+
+        if ($assignedNames === []) {
+            if (! $user->canViewOtherOtBlocks()) {
+                return 'Restricted (0 blocks assigned) — Assign OT blocks under OT Blocks or grant "View All OT Blocks" to their role.';
+            }
+
+            return 'All OT blocks visible — No OT blocks are assigned to this user (e.g. HR / Finance).';
+        }
+
+        $blockList = implode(', ', $assignedNames);
+        if (Gate::forUser($user)->allows('ViewAllBlocks:OvertimeReport')) {
+            return "All OT blocks visible (Role override) — Assigned to [{$blockList}], and their role holds \"View All OT Blocks\" in Roles & Permissions.";
+        }
+
+        return "Restricted to assigned block(s): {$blockList} — Entries, adjustments, totals, Print Block-wise OT, and Excel exports for other blocks are automatically hidden. To allow viewing all blocks, grant \"View All OT Blocks\" in Roles & Permissions.";
     }
 
     protected function loadUserExclusions(?int $userId, ?Set $set = null): void
@@ -342,13 +357,11 @@ class ManageOtSettings extends Page
         if (! $userId) {
             $this->excluded_employee_codes = [];
             $this->excluded_department_ids = [];
-            $this->can_view_other_ot_blocks = true;
             $this->paste_employee_codes = '';
 
             if ($set) {
                 $set('excluded_employee_codes', []);
                 $set('excluded_department_ids', []);
-                $set('can_view_other_ot_blocks', true);
                 $set('paste_employee_codes', '');
             }
 
@@ -359,13 +372,11 @@ class ManageOtSettings extends Page
         if (! $user) {
             $this->excluded_employee_codes = [];
             $this->excluded_department_ids = [];
-            $this->can_view_other_ot_blocks = true;
             $this->paste_employee_codes = '';
 
             if ($set) {
                 $set('excluded_employee_codes', []);
                 $set('excluded_department_ids', []);
-                $set('can_view_other_ot_blocks', true);
                 $set('paste_employee_codes', '');
             }
 
@@ -384,17 +395,13 @@ class ManageOtSettings extends Page
             ->values()
             ->all();
 
-        $canViewOtherBlocks = (bool) ($user->can_view_other_ot_blocks ?? true);
-
         $this->excluded_employee_codes = $employeeCodes;
         $this->excluded_department_ids = $departmentIds;
-        $this->can_view_other_ot_blocks = $canViewOtherBlocks;
         $this->paste_employee_codes = '';
 
         if ($set) {
             $set('excluded_employee_codes', $employeeCodes);
             $set('excluded_department_ids', $departmentIds);
-            $set('can_view_other_ot_blocks', $canViewOtherBlocks);
             $set('paste_employee_codes', '');
         }
     }

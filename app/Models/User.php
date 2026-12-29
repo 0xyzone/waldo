@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\HasApiTokens;
@@ -45,6 +46,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
      * @var list<int>|null
      */
     protected ?array $cachedOtExcludedDepartmentIds = null;
+
+    protected ?bool $cachedHasAssignedOtBlocks = null;
 
     /**
      * The "booted" method of the model.
@@ -253,12 +256,38 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     }
 
     /**
-     * Whether this user can view OT entries, adjustments, and totals from unassigned blocks in the OT Report view.
+     * Whether this user has one or more OT blocks assigned in OT Blocks.
+     */
+    public function hasAssignedOtBlocks(): bool
+    {
+        if ($this->cachedHasAssignedOtBlocks === null) {
+            $this->cachedHasAssignedOtBlocks = $this->relationLoaded('assignedOtBlocks')
+                ? $this->assignedOtBlocks->isNotEmpty()
+                : $this->assignedOtBlocks()->exists();
+        }
+
+        return $this->cachedHasAssignedOtBlocks;
+    }
+
+    /**
+     * Whether this user can view OT entries, adjustments, and totals across all blocks.
+     *
+     * Users assigned to specific OT blocks are automatically restricted to their assigned
+     * block(s) across the OT sheet, OT entries, Print Block-wise OT, OT Summary, and Excel exports
+     * unless they are Super Admin or their role has the `ViewAllBlocks:OvertimeReport` permission.
      */
     public function canViewOtherOtBlocks(): bool
     {
         if ($this->isSuperAdmin()) {
             return true;
+        }
+
+        if (Gate::forUser($this)->allows('ViewAllBlocks:OvertimeReport')) {
+            return true;
+        }
+
+        if ($this->hasAssignedOtBlocks()) {
+            return false;
         }
 
         return (bool) ($this->can_view_other_ot_blocks ?? true);
@@ -290,6 +319,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     {
         $this->cachedOtExcludedEmployeeCodes = null;
         $this->cachedOtExcludedDepartmentIds = null;
+        $this->cachedHasAssignedOtBlocks = null;
     }
 
     /**

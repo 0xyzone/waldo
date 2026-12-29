@@ -10,6 +10,7 @@ use App\Models\OtBlock;
 use App\Models\OvertimeEntry;
 use App\Models\OvertimeReport;
 use App\Models\User;
+use App\Services\OvertimeReportService;
 use BackedEnum;
 use Closure;
 use Filament\Actions\DeleteAction;
@@ -195,10 +196,25 @@ class OvertimeEntryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereHas(
-                'employee',
-                fn (Builder $employeeQuery): Builder => $employeeQuery->visibleForOtUser(static::currentUser()),
-            ))
+            ->modifyQueryUsing(function (Builder $query): Builder {
+                $user = static::currentUser();
+                $scopedBlockIds = OvertimeReportService::resolveScopedBlockIds($user);
+
+                $query->whereHas(
+                    'employee',
+                    fn (Builder $employeeQuery): Builder => $employeeQuery->visibleForOtUser($user),
+                );
+
+                if ($scopedBlockIds !== null) {
+                    if ($scopedBlockIds === []) {
+                        $query->whereRaw('1 = 0');
+                    } else {
+                        $query->whereIn('ot_block_id', $scopedBlockIds);
+                    }
+                }
+
+                return $query;
+            })
             ->defaultSort('ot_date', 'desc')
             ->columns([
                 TextColumn::make('ot_date')
@@ -236,7 +252,20 @@ class OvertimeEntryResource extends Resource
             ->filters([
                 SelectFilter::make('ot_block_id')
                     ->label('Block')
-                    ->relationship('block', 'name'),
+                    ->options(function (): array {
+                        $user = static::currentUser();
+                        if ($user && ! $user->canViewOtherOtBlocks()) {
+                            return OtBlock::accessibleQueryFor($user, requireActive: false)
+                                ->pluck('name', 'id')
+                                ->all();
+                        }
+
+                        return OtBlock::query()
+                            ->orderBy('sort_order')
+                            ->orderBy('name')
+                            ->pluck('name', 'id')
+                            ->all();
+                    }),
                 TernaryFilter::make('is_special_ot')
                     ->label('OT Type')
                     ->placeholder('All Types')

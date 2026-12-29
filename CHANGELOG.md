@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.52.5] - 2026-12-29
+
+### Changed & Fixed
+- **Automatic OT Block Scoping & Roles Override (`User`, `OvertimeReportResource`, `OvertimeEntryResource`, `ManageOtSettings`, `2026_12_29_164957_sync_view_all_blocks_overtime_permission`)**:
+  - Updated `User::canViewOtherOtBlocks()` so users assigned to specific OT block(s) are automatically restricted to seeing, printing, and exporting only their assigned block(s) — unless they are `super_admin`, have no assigned blocks (such as HR/Finance), or hold the new `ViewAllBlocks:OvertimeReport` permission in **Roles & Permissions**.
+  - Added `ViewAllBlocks:OvertimeReport` (`View All OT Blocks (Override Block Restriction)`) to `OvertimeReportResource::getShieldResourcePermissions()`, seeded to `super_admin`, `HR`, and `Finance` roles via migration.
+  - Scoped `OvertimeEntryResource` listing and Block filter via `OvertimeReportService::resolveScopedBlockIds()` for consistent block isolation across OT Sheet, OT Entries, Print Block-wise OT, OT Summary, and all Excel downloads (while Full Daily Excel keeps listing all non-excluded employees with empty cells for hours in hidden blocks).
+  - Replaced the per-user toggle in `ManageOtSettings` with a live OT Block Visibility status summary.
+
 ## [2.52.4] - 2026-12-29
 
 ### Changed & Fixed

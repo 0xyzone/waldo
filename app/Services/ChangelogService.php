@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.52.4';
+    public const CURRENT_VERSION = '2.52.5';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,25 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.52.5',
+                'date' => '2026-12-29',
+                'type' => 'Patch',
+                'badge' => 'Security & Scope',
+                'badge_color' => 'success',
+                'title' => 'Auto-Restrict Assigned OT Block Users Across All Sheets, Prints & Exports',
+                'summary' => 'Users assigned to specific OT blocks now automatically see, print, and export only their assigned block(s) across the OT Sheet, Print Block-wise OT, OT Summary, OT Entries, and Excel downloads, with a Roles & Permissions override for all-block visibility.',
+                'sections' => [
+                    'Automatic Block Restriction & Roles Override (`User`, `OvertimeReportResource`, `ManageOtSettings`, `2026_12_29_164957_sync_view_all_blocks_overtime_permission`)' => [
+                        'Updated `User::canViewOtherOtBlocks()` so any user assigned to 1+ OT blocks is automatically scoped to their assigned block(s) instead of inheriting the permissive `can_view_other_ot_blocks` default.',
+                        'Added `ViewAllBlocks` (`ViewAllBlocks:OvertimeReport`) to `OvertimeReportResource::getShieldResourcePermissions()` (seeded to `super_admin`, `HR`, and `Finance` roles) so unrestricted visibility across all blocks is cleanly controlled in **Roles & Permissions** while users without assigned blocks remain unrestricted unless restricted explicitly.',
+                        'Replaced the confusing per-user block visibility toggle in `ManageOtSettings` with a live OT Block Visibility status readout explaining assigned-block restrictions and role overrides.',
+                    ],
+                    'Consistent Enforcement Across OT Entries & All Exports (`OvertimeEntryResource`, `OvertimeReportService`, `OvertimeReportPrintController`)' => [
+                        'Scoped `OvertimeEntryResource::table()` and its `ot_block_id` filter to `OvertimeReportService::resolveScopedBlockIds()` so OT Entries match OT Sheet, Print Block-wise OT, OT Summary, and Excel exports consistently while preserving visibility of all non-excluded employees in Full Daily Excel exports (`A3`).',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.52.4',
                 'date' => '2026-12-29',
