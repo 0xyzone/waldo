@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.52.2] - 2026-12-29
+
+### Fixed
+- **Biometric Allotment to Employee Join Date Parsing (`BiometricAllotmentsTable`, `BiometricAllotmentForm`, `CleanDatePicker`)**:
+  - Replaced raw `Carbon::parse($record->join_date)` in `bulk_convert_to_employee` and normalized both single `Convert` and bulk `Convert to Employee` through `Employee::parseDateValue()`, preventing PHP `strtotime()` from misreading `", 2027"` in `"01 January, 2027"` as `20:27` time and resetting the joining year to the current calendar year (`2026`).
+  - Updated `CleanDatePicker::getDefaultStateCasts()` and `BiometricAllotmentForm` `join_date` hydration/dehydration hooks to resolve comma-year strings via `Employee::parseDateValue()` before `DateTimeStateCast` falls back to `Carbon::parse()`.
+
 ## [2.52.1] - 2026-12-29
 
 ### Fixed & Improved

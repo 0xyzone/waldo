@@ -2,6 +2,7 @@
 
 namespace App\Filament\Forms\Components;
 
+use App\Models\Employee;
 use Carbon\CarbonInterface;
 use Closure;
 use Filament\Forms\Components\Concerns\CanBeReadOnly;
@@ -48,13 +49,45 @@ class CleanDatePicker extends Field
      */
     public function getDefaultStateCasts(): array
     {
+        $inner = app(DateTimeStateCast::class, [
+            'format' => $this->getFormat(),
+            'internalFormat' => 'Y-m-d',
+            'timezone' => FilamentTimezone::get(),
+        ]);
+
         return [
             ...parent::getDefaultStateCasts(),
-            app(DateTimeStateCast::class, [
-                'format' => $this->getFormat(),
-                'internalFormat' => 'Y-m-d',
-                'timezone' => FilamentTimezone::get(),
-            ]),
+            new class($inner, $this->getFormat()) implements StateCast
+            {
+                public function __construct(
+                    private DateTimeStateCast $inner,
+                    private string $format,
+                ) {}
+
+                public function get(mixed $state): mixed
+                {
+                    return $this->inner->get($state);
+                }
+
+                public function set(mixed $state): mixed
+                {
+                    if (is_string($state) && str_contains($state, ',')) {
+                        try {
+                            $exact = Carbon::createFromFormat($this->format, $state, config('app.timezone'));
+                            if ($exact !== false) {
+                                return $exact->setTimezone(FilamentTimezone::get())->format('Y-m-d');
+                            }
+                        } catch (\Throwable) {
+                            $parsed = Employee::parseDateValue($state);
+                            if ($parsed !== null) {
+                                return $parsed->format('Y-m-d');
+                            }
+                        }
+                    }
+
+                    return $this->inner->set($state);
+                }
+            },
         ];
     }
 

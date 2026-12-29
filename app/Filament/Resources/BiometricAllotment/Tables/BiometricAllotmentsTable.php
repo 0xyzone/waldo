@@ -7,7 +7,6 @@ use App\Models\BiometricAllotment;
 use App\Models\DiscordSetting;
 use App\Models\Employee;
 use App\Services\DiscordService;
-use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
@@ -188,7 +187,7 @@ class BiometricAllotmentsTable
                             ->default(fn ($record) => $record->shift),
                         TextInput::make('join_date_formatted')
                             ->label('Joined Date')
-                            ->default(fn ($record) => $record->join_date),
+                            ->default(fn ($record) => self::formatConvertedJoinDate($record->join_date)),
                         TextInput::make('marital_status')
                             ->default('Single'),
                     ])
@@ -204,7 +203,7 @@ class BiometricAllotmentsTable
                             'point_value' => 1,
                             'publish_tips' => false,
                             'tips_fixed' => true,
-                            'join_date_formatted' => $data['join_date_formatted'],
+                            'join_date_formatted' => self::formatConvertedJoinDate($data['join_date_formatted'] ?? null),
                             'marital_status' => $data['marital_status'],
                         ]);
                         Notification::make()
@@ -371,9 +370,7 @@ class BiometricAllotmentsTable
                                     'point_value' => 1,
                                     'publish_tips' => false,
                                     'tips_fixed' => true,
-                                    'join_date_formatted' => filled($record->join_date)
-                                        ? Carbon::parse($record->join_date)->format('d F, Y')
-                                        : null,
+                                    'join_date_formatted' => self::formatConvertedJoinDate($record->join_date),
                                     'marital_status' => 'Single',
                                 ]);
 
@@ -388,5 +385,19 @@ class BiometricAllotmentsTable
                         }),
                 ]),
             ]);
+    }
+
+    /**
+     * Normalize biometric joining date strings (including "d F, Y" comma-year values) without PHP strtotime() year fallback.
+     */
+    private static function formatConvertedJoinDate(?string $joinDate): ?string
+    {
+        $trimmed = trim((string) ($joinDate ?? ''));
+
+        if ($trimmed === '') {
+            return null;
+        }
+
+        return Employee::parseDateValue($trimmed)?->format('d F, Y') ?? $trimmed;
     }
 }

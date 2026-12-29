@@ -6,9 +6,9 @@ use App\Filament\Components\ActionLogSection;
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Filament\Resources\BiometricAllotment\BiometricAllotmentResource;
 use App\Models\BiometricAllotment;
+use App\Models\Employee;
 use App\Models\MapUser;
 use App\Models\User;
-use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -198,11 +198,10 @@ class BiometricAllotmentForm
                                             return;
                                         }
 
-                                        try {
-                                            $parsed = Carbon::createFromFormat('d F, Y', $state);
+                                        $parsed = Employee::parseDateValue((string) $state);
+
+                                        if ($parsed !== null) {
                                             $component->state($parsed->format('Y-m-d'));
-                                        } catch (\Throwable) {
-                                            // already Y-m-d or unparseable — leave as-is
                                         }
                                     })
                                     ->dehydrateStateUsing(function ($state): ?string {
@@ -210,11 +209,9 @@ class BiometricAllotmentForm
                                             return null;
                                         }
 
-                                        try {
-                                            return Carbon::parse($state)->format('d F, Y');
-                                        } catch (\Throwable) {
-                                            return $state;
-                                        }
+                                        $parsed = Employee::parseDateValue((string) $state);
+
+                                        return $parsed !== null ? $parsed->format('d F, Y') : $state;
                                     })
                                     ->default(function (): string {
                                         $today = now();

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.52.1';
+    public const CURRENT_VERSION = '2.52.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.52.2',
+                'date' => '2026-12-29',
+                'type' => 'Patch',
+                'badge' => 'Data Integrity',
+                'badge_color' => 'danger',
+                'title' => 'Fix Biometric Allotment Joining Date Year Reset During Conversion & Editing',
+                'summary' => 'Fixed an issue where converting biometric allotments with comma-formatted future or past joining dates (e.g. "01 January, 2027") into employees reset the year to the current calendar year.',
+                'sections' => [
+                    'Biometric Allotment Conversion & DatePicker State Casts (`BiometricAllotmentsTable`, `BiometricAllotmentForm`, `CleanDatePicker`)' => [
+                        'Replaced raw `Carbon::parse($record->join_date)` calls in `bulk_convert_to_employee` and normalized both single (`Convert`) and bulk (`Convert to Employee`) conversion flows with `Employee::parseDateValue()` so comma-separated 4-digit years are never misinterpreted by PHP `strtotime()` as `HH:MM` timestamps.',
+                        'Updated `BiometricAllotmentForm` `join_date` hydration/dehydration hooks and added comma-year `Employee::parseDateValue()` handling in `CleanDatePicker` state casts so editing existing biometric allotments keeps the exact year (2025, 2027, 2028, etc.) intact.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.52.1',
                 'date' => '2026-12-29',
