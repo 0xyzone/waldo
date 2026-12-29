@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.52.2';
+    public const CURRENT_VERSION = '2.52.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,24 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.52.3',
+                'date' => '2026-12-29',
+                'type' => 'Patch',
+                'badge' => 'Reliability',
+                'badge_color' => 'success',
+                'title' => 'Fix Employee Onboarding Modal Screen Freeze & Unnecessary Google Sheet Sync',
+                'summary' => 'Resolved the screen scroll-lock freeze triggered when confirming Employee Onboarding from stacked modals and skipped unnecessary synchronous Google Sheets API calls for unmapped database-only employee updates.',
+                'sections' => [
+                    'Modal Scroll-Lock Stack Cleanup (`modal-scroll-lock-guard`, `KamkajPanelProvider`)' => [
+                        'Registered `modal-scroll-lock-guard` in `KamkajPanelProvider` to deactivate `isTrapActive` whenever Filament fires `close-modal-quietly` on a parent slide-over/modal before opening a child confirmation modal, stopping Alpine `x-trap.noscroll` from capturing and permanently re-applying `overflow: hidden` when `cancelParentActions()` tears down the modal stack.',
+                        'Added automatic orphaned scroll-lock recovery across `sync-action-modals` (`newActionNestingIndex === null`), `close-modal`, `modal-closed`, and Livewire modal DOM removals whenever zero visible dialogs remain active.',
+                    ],
+                    'Targeted Google Sheets Sync Filtering (`EmployeeObserver`, `GoogleSheetsService`)' => [
+                        'Added `GoogleSheetsService::hasMappedChanges()` to check modified attributes against `$columnMap` and moved sheet sync handling in `EmployeeObserver` into `created()` and `updated()` so updates touching only database-only columns such as `onboarded = \'yes\'` skip blocking Google Sheets API round-trips (even on freshly created model instances), while preserving full sync on record creation and sheet-mapped column changes.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.52.2',
                 'date' => '2026-12-29',

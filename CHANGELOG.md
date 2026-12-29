@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.52.3] - 2026-12-29
+
+### Fixed
+- **Employee Onboarding Modal Freeze & Unnecessary Google Sheet Sync (`modal-scroll-lock-guard`, `KamkajPanelProvider`, `EmployeeObserver`, `GoogleSheetsService`)**:
+  - Registered `modal-scroll-lock-guard` in `KamkajPanelProvider` to release Alpine `x-trap.noscroll` (`isTrapActive = false`) on `close-modal-quietly` before child confirmation modals open, and clear any orphaned `overflow: hidden` / `paddingRight` on `document.documentElement` after stacked modals teardown (`sync-action-modals`, `close-modal`, `modal-closed`, and Livewire morph removals).
+  - Added `GoogleSheetsService::hasMappedChanges()` and split `EmployeeObserver` sheet sync handling into `created()` and `updated()` to skip blocking Google Sheets API syncs on updates that only modify unmapped database fields (such as `onboarded = 'yes'`), while preserving full syncs on creation and mapped-column edits.
+
 ## [2.52.2] - 2026-12-29
 
 ### Fixed

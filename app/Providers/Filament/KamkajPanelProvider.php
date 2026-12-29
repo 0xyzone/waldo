@@ -314,6 +314,10 @@ class KamkajPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
+                fn () => view('filament.modal-scroll-lock-guard')
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
                 fn () => view('filament.session-expiry-redirect')
             )
             ->renderHook(

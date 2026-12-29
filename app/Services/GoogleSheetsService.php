@@ -72,6 +72,22 @@ class GoogleSheetsService
     }
 
     /**
+     * Determine whether any changed attribute maps to a column in Google Sheets.
+     *
+     * @param  array<int, string>  $changedAttributes
+     */
+    public function hasMappedChanges(array $changedAttributes): bool
+    {
+        foreach ($changedAttributes as $attribute) {
+            if (array_key_exists($attribute, $this->columnMap)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Push all local employee records from DB to Google Sheet.
      */
     public function syncAllToSheet(): int

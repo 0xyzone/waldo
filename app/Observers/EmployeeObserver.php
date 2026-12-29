@@ -21,29 +21,43 @@ class EmployeeObserver
      */
     public function created(Employee $employee): void
     {
+        Log::info('EmployeeObserver created triggered', [
+            'code' => $employee->employee_code,
+        ]);
+
         if (EmployeeContract::isEligibleActiveStatus($employee->employee_status)) {
             EmployeeContract::ensureCurrentContractForEmployee($employee->employee_code);
         }
+
+        $this->sheetsService->syncEmployee($employee);
     }
 
     /**
-     * Handle the Employee "saved" event.
+     * Handle the Employee "updated" event.
      */
-    public function saved(Employee $employee): void
+    public function updated(Employee $employee): void
     {
-        Log::info('EmployeeObserver saved triggered', [
+        $changedAttributes = array_keys($employee->getChanges());
+
+        Log::info('EmployeeObserver updated triggered', [
             'code' => $employee->employee_code,
-            'wasRecentlyCreated' => $employee->wasRecentlyCreated,
-            'changes' => $employee->getChanges(),
+            'changes' => $changedAttributes,
         ]);
 
-        if (! $employee->wasRecentlyCreated
-            && $employee->wasChanged('employee_status')
+        if ($employee->wasChanged('employee_status')
             && EmployeeContract::isEligibleActiveStatus($employee->employee_status)) {
             EmployeeContract::ensureCurrentContractForEmployee($employee->employee_code);
         }
 
-        // Always sync the employee record to Google Sheet on save/update
+        if (! $this->sheetsService->hasMappedChanges($changedAttributes)) {
+            Log::info('EmployeeObserver skipping Google Sheet sync (no mapped columns changed)', [
+                'code' => $employee->employee_code,
+                'changes' => $changedAttributes,
+            ]);
+
+            return;
+        }
+
         $this->sheetsService->syncEmployee($employee);
     }
 
