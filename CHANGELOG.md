@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.51.1] - 2026-12-29
+
+### Fixed
+- **Persistent SSF Upload Generator Exclusions (`SsfUploadGenerator`, `ssf-upload-generator.blade.php`)**:
+  - Persisted skipped/excluded employee codes in the database via `AppSetting` (`app_settings` key `ssf_generator_excluded_codes`) instead of session-only `session('ssf_generator_excluded')`, so excluded records stay excluded across PC restarts, browser closes, logouts, and **Regenerate List** refreshes.
+  - Added concurrency-safe DB reloads in `deleteRecord()` / `restoreRecord()`, `getExcludedRecords()` synchronization so skipped metrics match rendered chips, one-time migration of any legacy session exclusions, and `Auth::user()` type narrowing.
+
 ## [2.51.0] - 2026-12-29
 
 ### Added

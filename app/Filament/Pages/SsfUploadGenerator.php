@@ -3,19 +3,24 @@
 namespace App\Filament\Pages;
 
 use Agroezinger\FilamentShieldEnhanced\Traits\HasPageShield;
+use App\Models\AppSetting;
 use App\Models\Employee;
+use App\Models\User;
 use App\Services\SsfUploadExportService;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 class SsfUploadGenerator extends Page
 {
     use HasPageShield;
+
+    public const EXCLUDED_CODES_SETTING_KEY = 'ssf_generator_excluded_codes';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentArrowDown;
 
@@ -73,8 +78,8 @@ class SsfUploadGenerator extends Page
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
-        if (! $user) {
+        $user = Auth::user();
+        if (! $user instanceof User) {
             return false;
         }
 
@@ -93,7 +98,18 @@ class SsfUploadGenerator extends Page
 
     public function mount(): void
     {
-        $this->excludedCodes = session('ssf_generator_excluded', []);
+        $this->excludedCodes = $this->loadPersistedExcludedCodes();
+
+        $legacySessionExcluded = session('ssf_generator_excluded', []);
+        if (
+            is_array($legacySessionExcluded)
+            && ! empty($legacySessionExcluded)
+            && AppSetting::query()->where('key', self::EXCLUDED_CODES_SETTING_KEY)->doesntExist()
+        ) {
+            $this->persistExcludedCodes($legacySessionExcluded);
+        }
+        session()->forget('ssf_generator_excluded');
+
         $cachedRecords = session('ssf_generator_records', null);
         $this->lastGeneratedAt = session('ssf_generator_time', null);
 
@@ -105,13 +121,58 @@ class SsfUploadGenerator extends Page
     }
 
     /**
+     * Load permanently excluded employee codes from app settings.
+     *
+     * @return list<string>
+     */
+    protected function loadPersistedExcludedCodes(): array
+    {
+        $raw = AppSetting::get(self::EXCLUDED_CODES_SETTING_KEY);
+        if (blank($raw)) {
+            return [];
+        }
+
+        $decoded = json_decode((string) $raw, true);
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(
+            array_map(static fn (mixed $code): string => trim((string) $code), $decoded),
+            static fn (string $code): bool => $code !== '',
+        )));
+    }
+
+    /**
+     * Persist excluded employee codes to the database so exclusions survive restarts and sessions.
+     *
+     * @param  array<int, mixed>  $codes
+     */
+    protected function persistExcludedCodes(array $codes): void
+    {
+        $normalized = array_values(array_unique(array_filter(
+            array_map(static fn (mixed $code): string => trim((string) $code), $codes),
+            static fn (string $code): bool => $code !== '',
+        )));
+
+        $this->excludedCodes = $normalized;
+
+        AppSetting::set(
+            self::EXCLUDED_CODES_SETTING_KEY,
+            json_encode($normalized, JSON_UNESCAPED_UNICODE) ?: '[]',
+        );
+    }
+
+    /**
      * Query active employees with empty SSF ID from database and map to generator records.
      */
     public function loadRecordsFromDatabase(bool $clearExcluded = false): void
     {
         if ($clearExcluded) {
-            $this->excludedCodes = [];
+            $this->persistExcludedCodes([]);
             session()->forget('ssf_generator_excluded');
+        } else {
+            $this->excludedCodes = $this->loadPersistedExcludedCodes();
         }
 
         $employees = Employee::query()
@@ -137,7 +198,6 @@ class SsfUploadGenerator extends Page
         session([
             'ssf_generator_records' => $this->records,
             'ssf_generator_time' => $this->lastGeneratedAt,
-            'ssf_generator_excluded' => $this->excludedCodes,
         ]);
     }
 
@@ -156,19 +216,32 @@ class SsfUploadGenerator extends Page
     }
 
     /**
-     * Delete / skip an employee record from the upload list.
+     * Delete / skip an employee record from the upload list persistently.
      */
     public function deleteRecord(string $employeeCode): void
     {
-        if (! in_array($employeeCode, $this->excludedCodes, true)) {
-            $this->excludedCodes[] = $employeeCode;
-            session(['ssf_generator_excluded' => $this->excludedCodes]);
+        if (! static::canAccess()) {
+            return;
+        }
+
+        $code = trim($employeeCode);
+        if ($code === '') {
+            return;
+        }
+
+        $codes = $this->loadPersistedExcludedCodes();
+
+        if (! in_array($code, $codes, true)) {
+            $codes[] = $code;
+            $this->persistExcludedCodes($codes);
 
             Notification::make()
                 ->title('Record Excluded')
-                ->body("Employee {$employeeCode} was removed from this SSF upload list.")
+                ->body("Employee {$code} was removed and saved to skipped records.")
                 ->info()
                 ->send();
+        } else {
+            $this->excludedCodes = $codes;
         }
     }
 
@@ -177,16 +250,21 @@ class SsfUploadGenerator extends Page
      */
     public function restoreRecord(string $employeeCode): void
     {
-        $this->excludedCodes = array_values(array_filter(
-            $this->excludedCodes,
-            fn ($code) => $code !== $employeeCode
+        if (! static::canAccess()) {
+            return;
+        }
+
+        $code = trim($employeeCode);
+        $codes = array_values(array_filter(
+            $this->loadPersistedExcludedCodes(),
+            static fn (string $existing): bool => $existing !== $code,
         ));
 
-        session(['ssf_generator_excluded' => $this->excludedCodes]);
+        $this->persistExcludedCodes($codes);
 
         Notification::make()
             ->title('Record Restored')
-            ->body("Employee {$employeeCode} was restored to the list.")
+            ->body("Employee {$code} was restored to the list.")
             ->success()
             ->send();
     }
@@ -196,15 +274,35 @@ class SsfUploadGenerator extends Page
      */
     public function restoreAllExcluded(): void
     {
-        $count = count($this->excludedCodes);
-        $this->excludedCodes = [];
-        session(['ssf_generator_excluded' => []]);
+        if (! static::canAccess()) {
+            return;
+        }
+
+        $count = count($this->getExcludedRecords());
+        $this->persistExcludedCodes([]);
 
         Notification::make()
             ->title('All Records Restored')
             ->body("Restored {$count} previously skipped employee record(s).")
             ->success()
             ->send();
+    }
+
+    /**
+     * Get all excluded active batch records matching persisted excluded employee codes.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getExcludedRecords(): array
+    {
+        if (empty($this->excludedCodes)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $this->records,
+            fn (array $record): bool => in_array($record['employee_code'], $this->excludedCodes, true),
+        ));
     }
 
     /**
@@ -303,7 +401,8 @@ class SsfUploadGenerator extends Page
      */
     public function downloadExcel(SsfUploadExportService $exportService): ?StreamedResponse
     {
-        if (! $this->canShield('download') && ! (auth()->user()?->hasRole(['super_admin', 'HR']) ?? false)) {
+        $user = Auth::user();
+        if (! $this->canShield('download') && ! ($user instanceof User && $user->hasRole(['super_admin', 'HR']))) {
             Notification::make()
                 ->title('Download Unauthorized')
                 ->body('You do not have permission to download SSF Excel files.')

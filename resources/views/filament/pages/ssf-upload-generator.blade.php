@@ -2,10 +2,11 @@
     @php
         $activeRecords = $this->getActiveRecords();
         $filteredRecords = $this->getFilteredRecords();
+        $excludedRecords = $this->getExcludedRecords();
         $totalActive = count($activeRecords);
         $missingCount = $this->getMissingRecordsCount();
         $readyCount = $totalActive - $missingCount;
-        $excludedCount = count($this->excludedCodes);
+        $excludedCount = count($excludedRecords);
         $canDownload = $totalActive > 0 && $missingCount === 0;
     @endphp
 
@@ -493,21 +494,19 @@
                     </button>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    @foreach ($this->records as $r)
-                        @if (in_array($r['employee_code'], $this->excludedCodes, true))
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 shadow-2xs">
-                                <span class="font-medium">{{ $r['name'] }}</span>
-                                <span class="text-[10px] text-gray-400 font-mono">({{ $r['employee_code'] }})</span>
-                                <button
-                                    type="button"
-                                    wire:click="restoreRecord('{{ $r['employee_code'] }}')"
-                                    class="text-gray-400 hover:text-orange-600 dark:hover:text-orange-400 ml-1 cursor-pointer"
-                                    title="Restore back to list"
-                                >
-                                    <x-heroicon-m-arrow-uturn-left class="w-3.5 h-3.5" />
-                                </button>
-                            </span>
-                        @endif
+                    @foreach ($excludedRecords as $r)
+                        <span wire:key="ssf-excluded-{{ $r['employee_code'] }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 shadow-2xs">
+                            <span class="font-medium">{{ $r['name'] }}</span>
+                            <span class="text-[10px] text-gray-400 font-mono">({{ $r['employee_code'] }})</span>
+                            <button
+                                type="button"
+                                wire:click="restoreRecord('{{ $r['employee_code'] }}')"
+                                class="text-gray-400 hover:text-orange-600 dark:hover:text-orange-400 ml-1 cursor-pointer"
+                                title="Restore back to list"
+                            >
+                                <x-heroicon-m-arrow-uturn-left class="w-3.5 h-3.5" />
+                            </button>
+                        </span>
                     @endforeach
                 </div>
             </div>

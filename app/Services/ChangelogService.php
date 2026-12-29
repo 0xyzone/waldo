@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.51.0';
+    public const CURRENT_VERSION = '2.51.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.51.1',
+                'date' => '2026-12-29',
+                'type' => 'Patch',
+                'badge' => 'Bug Fix',
+                'badge_color' => 'info',
+                'title' => 'Persistent SSF Upload Generator Exclusions Across Restarts',
+                'summary' => 'Moved SSF Upload File Generator skipped/excluded employee records from volatile session storage into database persistence (`app_settings`) so exclusions remain preserved across browser restarts, logouts, and PC reboots.',
+                'sections' => [
+                    'SSF Upload File Generator (`SsfUploadGenerator`, `ssf-upload-generator.blade.php`)' => [
+                        'Persisted excluded employee codes in `app_settings` (`ssf_generator_excluded_codes`) via `AppSetting::get()`/`set()` cleanly, merging safely against fresh database state when adding or restoring skipped records.',
+                        'Automatically migrates any legacy `session(\'ssf_generator_excluded\')` items into database storage on mount, aligns Skipped counts with `getExcludedRecords()` so counts never drift if an employee receives an SSF ID later, and replaced `auth()->user()` checks with narrowed `Auth::user()`.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.51.0',
                 'date' => '2026-12-29',
