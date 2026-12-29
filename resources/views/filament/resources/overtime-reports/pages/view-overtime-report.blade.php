@@ -66,6 +66,7 @@
             'canEnterOt' => $canEnterOt,
             'accessibleBlockIds' => $accessibleBlockIds,
             'activeBlockId' => $this->activeBlockId,
+            'defaultBlockId' => $this->defaultBlockId,
             'blockHotkeys' => $blockHotkeys,
             'blockNames' => $blocks->pluck('name', 'id'),
         ];
@@ -174,6 +175,8 @@
                 canEnterOt: false,
                 accessibleBlockIds: [],
                 activeBlockId: null,
+                defaultBlockId: null,
+                savingDefaultBlock: false,
                 blockHotkeys: {},
                 comboToBlockId: {},
                 blockNames: {},
@@ -200,6 +203,12 @@
                             if (this.activeBlockId !== null && !this.isBlockAccessible(this.activeBlockId)) {
                                 this.activeBlockId = this.accessibleBlockIds[0] ?? null;
                             }
+                            const rawDefault = cfg.defaultBlockId !== null && cfg.defaultBlockId !== undefined
+                                ? Number(cfg.defaultBlockId)
+                                : null;
+                            this.defaultBlockId = (rawDefault !== null && this.isBlockAccessible(rawDefault))
+                                ? rawDefault
+                                : null;
                             this.blockHotkeys = cfg.blockHotkeys || {};
                             this.blockNames = cfg.blockNames || {};
                         } catch (err) {
@@ -230,6 +239,12 @@
                     if (this.activeBlockId !== null && !this.isBlockAccessible(this.activeBlockId)) {
                         this.activeBlockId = this.accessibleBlockIds[0] ?? null;
                     }
+                    const rawDefault = detail.defaultBlockId !== null && detail.defaultBlockId !== undefined
+                        ? Number(detail.defaultBlockId)
+                        : null;
+                    this.defaultBlockId = (rawDefault !== null && this.isBlockAccessible(rawDefault))
+                        ? rawDefault
+                        : null;
                     this.blockHotkeys = detail.blockHotkeys || {};
                     if (!this.canEnterOt) {
                         this.stopEditingHotkeys();
@@ -266,6 +281,58 @@
                         this.switchedBanner = name ? `Switched \u2192 Block ${name}` : '';
                         clearTimeout(this.switchedTimer);
                         this.switchedTimer = setTimeout(() => { this.switchedBanner = ''; }, 1400);
+                    }
+                },
+                isDefaultBlock(blockId) {
+                    return this.defaultBlockId !== null && Number(this.defaultBlockId) === Number(blockId);
+                },
+                toggleDefaultBlock(blockId) {
+                    const id = Number(blockId);
+                    if (!id || !this.isBlockAccessible(id)) return;
+                    this.setDefaultBlock(this.isDefaultBlock(id) ? null : id);
+                },
+                async setDefaultBlock(blockId) {
+                    const nextId = (blockId !== null && blockId !== undefined && blockId !== '')
+                        ? Number(blockId)
+                        : null;
+                    if (nextId !== null && !this.isBlockAccessible(nextId)) return;
+                    if (this.savingDefaultBlock) return;
+
+                    const prevDefault = this.defaultBlockId;
+                    const prevActive = this.activeBlockId;
+                    const fallbackId = this.accessibleBlockIds[0] ?? null;
+
+                    this.savingDefaultBlock = true;
+                    this.defaultBlockId = nextId;
+                    this.activeBlockId = nextId !== null ? nextId : fallbackId;
+
+                    const nextName = nextId !== null ? (this.blockNames[nextId] || '') : '';
+                    this.switchedBanner = nextId !== null
+                        ? (nextName ? `\u2605 Default \u2192 Block ${nextName}` : '\u2605 Default saved')
+                        : 'Default block reset';
+                    clearTimeout(this.switchedTimer);
+                    this.switchedTimer = setTimeout(() => { this.switchedBanner = ''; }, 1800);
+
+                    try {
+                        const res = await this.$wire.saveDefaultBlock(nextId);
+                        if (!res || !res.ok) {
+                            this.defaultBlockId = prevDefault;
+                            this.activeBlockId = prevActive;
+                            this.switchedBanner = '';
+                            return;
+                        }
+                        this.defaultBlockId = res.defaultBlockId !== null && res.defaultBlockId !== undefined
+                            ? Number(res.defaultBlockId)
+                            : null;
+                        this.activeBlockId = res.activeBlockId !== null && res.activeBlockId !== undefined
+                            ? Number(res.activeBlockId)
+                            : null;
+                    } catch (_) {
+                        this.defaultBlockId = prevDefault;
+                        this.activeBlockId = prevActive;
+                        this.switchedBanner = '';
+                    } finally {
+                        this.savingDefaultBlock = false;
                     }
                 },
                 formatCellHours(val) {
@@ -703,30 +770,51 @@
                                 @php
                                     $isAllowedBlock = in_array($block->id, $accessibleBlockIds, true);
                                 @endphp
-                                <label
-                                    @if (! $isAllowedBlock)
+                                @if (! $isAllowedBlock)
+                                    <div
                                         title="Not assigned to your account"
-                                        class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-100/80 px-2.5 py-1 text-xs font-medium text-gray-400 opacity-50 select-none dark:border-white/5 dark:bg-white/[0.03] dark:text-gray-600"
-                                    @else
-                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium"
+                                        class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-100/80 px-2.5 py-1 text-xs font-medium text-gray-400 opacity-50 select-none dark:border-white/5 dark:bg-white/[0.03] dark:text-gray-600">
+                                        <input type="radio" name="active_block" value="{{ $block->id }}" disabled
+                                            class="h-3.5 w-3.5 border-gray-300 text-primary-600 opacity-50 dark:border-white/20 dark:bg-gray-800" />
+                                        <span>{{ $block->name }}</span>
+                                    </div>
+                                @else
+                                    <div
+                                        class="inline-flex items-center rounded-lg border text-xs font-medium transition-colors"
                                         :class="Number(activeBlockId) === {{ $block->id }}
                                             ? 'border-primary-500 bg-primary-50 text-primary-700 dark:border-primary-500 dark:bg-primary-900/30 dark:text-primary-300'
-                                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10'"
-                                    @endif>
-                                    <input type="radio" name="active_block" value="{{ $block->id }}"
-                                        @disabled(! $isAllowedBlock)
-                                        @if ($isAllowedBlock)
-                                            :checked="Number(activeBlockId) === {{ $block->id }}"
-                                            x-on:change="selectBlock({{ $block->id }})"
-                                        @endif
-                                        class="h-3.5 w-3.5 border-gray-300 text-primary-600 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/20 dark:bg-gray-800" />
-                                    <span>{{ $block->name }}</span>
-                                    @if ($isAllowedBlock)
-                                        <kbd x-show="blockHotkeys[{{ $block->id }}]"
-                                            x-text="formatHotkey(blockHotkeys[{{ $block->id }}])"
-                                            class="ml-0.5 rounded border border-gray-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-gray-600 shadow-2xs dark:border-white/20 dark:bg-gray-800 dark:text-gray-300"></kbd>
-                                    @endif
-                                </label>
+                                            : (isDefaultBlock({{ $block->id }})
+                                                ? 'border-amber-300 bg-amber-50/70 text-gray-800 hover:bg-amber-50 dark:border-amber-500/40 dark:bg-amber-950/20 dark:text-gray-200'
+                                                : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10')">
+                                        <label class="inline-flex cursor-pointer items-center gap-1.5 py-1 pl-2.5 pr-1.5">
+                                            <input type="radio" name="active_block" value="{{ $block->id }}"
+                                                :checked="Number(activeBlockId) === {{ $block->id }}"
+                                                x-on:change="selectBlock({{ $block->id }})"
+                                                class="h-3.5 w-3.5 border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-white/20 dark:bg-gray-800" />
+                                            <span>{{ $block->name }}</span>
+                                            <kbd x-show="blockHotkeys[{{ $block->id }}]"
+                                                x-text="formatHotkey(blockHotkeys[{{ $block->id }}])"
+                                                class="ml-0.5 rounded border border-gray-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-gray-600 shadow-2xs dark:border-white/20 dark:bg-gray-800 dark:text-gray-300"></kbd>
+                                        </label>
+                                        <button
+                                            type="button"
+                                            x-on:click.stop="toggleDefaultBlock({{ $block->id }})"
+                                            :disabled="savingDefaultBlock"
+                                            :title="isDefaultBlock({{ $block->id }}) ? 'Default block (click to clear)' : 'Set {{ $block->name }} as default block'"
+                                            :aria-label="isDefaultBlock({{ $block->id }}) ? 'Remove {{ $block->name }} as default block' : 'Set {{ $block->name }} as default block'"
+                                            class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-r-md border-l transition-colors disabled:opacity-50"
+                                            :class="isDefaultBlock({{ $block->id }})
+                                                ? 'border-amber-300/70 text-amber-500 hover:text-amber-600 dark:border-amber-500/30 dark:text-amber-400 dark:hover:text-amber-300'
+                                                : 'border-gray-200/80 text-gray-400 hover:text-amber-500 dark:border-white/10 dark:text-gray-500 dark:hover:text-amber-400'">
+                                            <svg x-show="isDefaultBlock({{ $block->id }})" x-cloak xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
+                                                <path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z" clip-rule="evenodd" />
+                                            </svg>
+                                            <svg x-show="!isDefaultBlock({{ $block->id }})" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="h-3.5 w-3.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                @endif
                             @endforeach
 
                             @if (! $hasAssignedBlocks)
@@ -784,6 +872,36 @@
                         <span x-show="editingHotkeys" x-cloak class="text-[11px] text-gray-500 dark:text-gray-400">
                             Click any block button to record &bull; Esc cancels
                         </span>
+                        @if ($hasAssignedBlocks)
+                            <div x-show="!editingHotkeys" class="inline-flex items-center gap-1.5">
+                                <select
+                                    aria-label="Default OT Block"
+                                    x-bind:value="defaultBlockId !== null ? String(defaultBlockId) : ''"
+                                    x-on:change="setDefaultBlock($event.target.value ? Number($event.target.value) : null)"
+                                    :disabled="savingDefaultBlock"
+                                    title="Choose your default block when opening OT sheets"
+                                    class="h-7 rounded-lg border border-gray-300 bg-gray-50 px-2 text-xs font-medium text-gray-700 focus:border-primary-500 focus:outline-none disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-gray-200"
+                                >
+                                    <option value="" :selected="defaultBlockId === null">Default: Auto (First)</option>
+                                    @foreach ($accessibleBlocks as $accBlock)
+                                        <option value="{{ $accBlock->id }}" :selected="Number(defaultBlockId) === {{ $accBlock->id }}">
+                                            Default: {{ $accBlock->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <button
+                                    type="button"
+                                    x-show="defaultBlockId !== null"
+                                    x-cloak
+                                    x-on:click="setDefaultBlock(null)"
+                                    :disabled="savingDefaultBlock"
+                                    title="Reset default block preference"
+                                    class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-gray-300 bg-gray-50 px-2 text-xs font-medium text-gray-600 transition hover:border-danger-400 hover:bg-danger-50 hover:text-danger-600 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-gray-300 dark:hover:border-danger-500/40 dark:hover:bg-danger-900/30 dark:hover:text-danger-300"
+                                >
+                                    <span>Reset</span>
+                                </button>
+                            </div>
+                        @endif
                         <button type="button" x-on:click="toggleEditingHotkeys()"
                             @disabled(! $hasAssignedBlocks)
                             class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-45"

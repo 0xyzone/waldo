@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.51.3';
+    public const CURRENT_VERSION = '2.52.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.52.0',
+                'date' => '2026-12-29',
+                'type' => 'Minor',
+                'badge' => 'OT Workflow',
+                'badge_color' => 'success',
+                'title' => 'Per-User Favorite / Default OT Block Preference',
+                'summary' => 'Added persistent per-user default OT block selection so the preferred block is automatically selected on every OT Sheet load and inside the cell Add Entry modal, with one-click Star toggles, a Default selector, and an instant Reset control.',
+                'sections' => [
+                    'Per-User OT Block Persistence & UI (`User`, `ViewOvertimeReport`, `view-overtime-report.blade.php`)' => [
+                        'Added nullable `default_ot_block_id` foreign key on `users` (`2026_12_29_135412_add_default_ot_block_id_to_users_table`) and `User::defaultOtBlock()` relation so preferences follow the user across sessions, browsers, and PC restarts.',
+                        'Added clickable Star (`★/☆`) toggles on each accessible block pill in the `ACTIVE BLOCK:` bar alongside a `Default` dropdown (`Auto (First)` or specific block) and `Reset` button beside `Assign Hotkeys` with authorization checks.',
+                        'Pre-selects the saved default block in both the `ACTIVE BLOCK:` bar (`mount()`) and the double-click cell `Add Entry` modal (`openCell()`), leaving OT Adjustments block optional (`None`), and safely falls back to the first assigned block when reset or if the block becomes inactive/unassigned.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.51.3',
                 'date' => '2026-12-29',

@@ -22,7 +22,7 @@ use Laravel\Sanctum\HasApiTokens;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'username', 'email', 'phone', 'avatar_url', 'password', 'must_change_password', 'is_active', 'can_view_other_ot_blocks', 'read_receipts_enabled', 'online_status_enabled', 'last_active_at'])]
+#[Fillable(['name', 'username', 'email', 'phone', 'avatar_url', 'password', 'must_change_password', 'is_active', 'can_view_other_ot_blocks', 'default_ot_block_id', 'read_receipts_enabled', 'online_status_enabled', 'last_active_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerifyEmail
 {
@@ -240,6 +240,11 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function isSuperAdmin(): bool
     {
         return $this->hasRole(config('filament-shield.super_admin.name', 'super_admin'));
+    }
+
+    public function defaultOtBlock(): BelongsTo
+    {
+        return $this->belongsTo(OtBlock::class, 'default_ot_block_id');
     }
 
     public function assignedOtBlocks(): BelongsToMany

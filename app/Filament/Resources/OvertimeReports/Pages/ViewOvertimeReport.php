@@ -48,6 +48,8 @@ class ViewOvertimeReport extends ViewRecord
 
     public ?int $activeBlockId = null;
 
+    public ?int $defaultBlockId = null;
+
     public int $page = 1;
 
     public int $perPage = 25;
@@ -100,9 +102,32 @@ class ViewOvertimeReport extends ViewRecord
     {
         parent::mount($record);
         $this->getOvertimeReport();
-        $this->activeBlockId = $this->canEnterOtValues()
-            ? ($this->getAccessibleBlockIds()[0] ?? null)
-            : null;
+        $canEnter = $this->canEnterOtValues();
+        $this->defaultBlockId = $canEnter ? $this->resolveSavedDefaultBlockId() : null;
+        $this->activeBlockId = $canEnter ? $this->resolveDefaultBlockId() : null;
+    }
+
+    /**
+     * Get the user's saved default OT block ID if it is currently active and accessible, or null.
+     */
+    public function resolveSavedDefaultBlockId(): ?int
+    {
+        $savedId = $this->currentUser()?->default_ot_block_id;
+        if ($savedId === null) {
+            return null;
+        }
+
+        $accessibleIds = $this->getAccessibleBlockIds();
+
+        return in_array((int) $savedId, $accessibleIds, true) ? (int) $savedId : null;
+    }
+
+    /**
+     * Resolve the initial/reset OT block ID: user's saved default if accessible, else first assigned block.
+     */
+    public function resolveDefaultBlockId(): ?int
+    {
+        return $this->resolveSavedDefaultBlockId() ?? ($this->getAccessibleBlockIds()[0] ?? null);
     }
 
     protected function currentUser(): ?User
@@ -245,6 +270,58 @@ class ViewOvertimeReport extends ViewRecord
         );
     }
 
+    /**
+     * Persist or reset the authenticated user's preferred default OT block.
+     *
+     * @return array{ok: bool, defaultBlockId: ?int, activeBlockId: ?int, error: ?string}
+     */
+    #[Renderless]
+    public function saveDefaultBlock(?int $blockId): array
+    {
+        $user = $this->currentUser();
+        if (! $user || ! $this->canEnterOtValues()) {
+            return [
+                'ok' => false,
+                'defaultBlockId' => $this->defaultBlockId,
+                'activeBlockId' => $this->activeBlockId,
+                'error' => 'Permission denied.',
+            ];
+        }
+
+        if ($blockId !== null) {
+            if (! OtBlock::where('id', $blockId)->exists()) {
+                return [
+                    'ok' => false,
+                    'defaultBlockId' => $this->defaultBlockId,
+                    'activeBlockId' => $this->activeBlockId,
+                    'error' => 'OT Block not found.',
+                ];
+            }
+
+            if (! $this->canAccessBlock($blockId, requireActive: true)) {
+                return [
+                    'ok' => false,
+                    'defaultBlockId' => $this->defaultBlockId,
+                    'activeBlockId' => $this->activeBlockId,
+                    'error' => 'You are not assigned to this OT Block.',
+                ];
+            }
+        }
+
+        $user->default_ot_block_id = $blockId;
+        $user->save();
+
+        $this->defaultBlockId = $blockId;
+        $this->activeBlockId = $this->resolveDefaultBlockId();
+
+        return [
+            'ok' => true,
+            'defaultBlockId' => $this->defaultBlockId,
+            'activeBlockId' => $this->activeBlockId,
+            'error' => null,
+        ];
+    }
+
     public function getBlockHotkeys(): array
     {
         $userId = Auth::id();
@@ -321,16 +398,18 @@ class ViewOvertimeReport extends ViewRecord
         $this->cachedCanEnterOt = null;
         $canEnterOt = $this->canEnterOtValues();
         $accessibleBlockIds = $canEnterOt ? $this->getAccessibleBlockIds() : [];
+        $this->defaultBlockId = $canEnterOt ? $this->resolveSavedDefaultBlockId() : null;
         $this->activeBlockId = $canEnterOt
             ? ($this->activeBlockId && in_array($this->activeBlockId, $accessibleBlockIds, true)
                 ? $this->activeBlockId
-                : ($accessibleBlockIds[0] ?? null))
+                : $this->resolveDefaultBlockId())
             : null;
 
         $this->dispatch(
             'ot-validation-updated',
             canEnterOt: $canEnterOt,
             activeBlockId: $this->activeBlockId,
+            defaultBlockId: $this->defaultBlockId,
             accessibleBlockIds: $accessibleBlockIds,
             blockHotkeys: $canEnterOt ? $this->getBlockHotkeys() : [],
         );
@@ -1104,7 +1183,7 @@ class ViewOvertimeReport extends ViewRecord
         $this->editingEmployeeCode = $employeeCode;
         $this->editingEmployeeName = $employeeName;
         $this->editingDate = $date;
-        $this->newBlockId = $this->getAccessibleBlockIds()[0] ?? null;
+        $this->newBlockId = $this->resolveDefaultBlockId();
         $this->newHours = '';
     }
 
