@@ -39,6 +39,8 @@ class OvertimeReportResource extends Resource
     {
         return [
             'EnterOtValues' => 'Enter OT Values in OT Sheet',
+            'DownloadExcel' => 'Download OT Report Excel',
+            'PrintBlockwise' => 'Print Block-wise OT Report',
             'ValidateHr' => 'Validate OT Report (HR)',
             'RevertHr' => 'Revert HR Validation on OT Report',
             'ValidateFinance' => 'Validate OT Report (Finance)',

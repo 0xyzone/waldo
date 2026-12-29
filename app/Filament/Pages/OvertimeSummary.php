@@ -3,12 +3,14 @@
 namespace App\Filament\Pages;
 
 use Agroezinger\FilamentShieldEnhanced\Traits\HasPageShield;
+use App\Models\User;
 use App\Services\OvertimeReportService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class OvertimeSummary extends Page
@@ -74,13 +76,41 @@ class OvertimeSummary extends Page
         ];
     }
 
+    /**
+     * @var array<string, array<string, mixed>>
+     */
+    protected array $summaryCache = [];
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getScopedSummaryData(): array
+    {
+        $key = "{$this->month}-{$this->year}";
+        if (isset($this->summaryCache[$key])) {
+            return $this->summaryCache[$key];
+        }
+
+        $authUser = Auth::user();
+        $user = $authUser instanceof User ? $authUser : null;
+        $excludedCodes = $user?->getEffectiveOtExcludedEmployeeCodes() ?? [];
+        $scopedBlockIds = OvertimeReportService::resolveScopedBlockIds($user);
+
+        return $this->summaryCache[$key] = OvertimeReportService::buildPeriodSummaryData(
+            month: $this->month,
+            year: $this->year,
+            excludedEmployeeCodes: $excludedCodes,
+            scopedBlockIds: $scopedBlockIds,
+        );
+    }
+
     public function getBlockSummary(): Collection
     {
-        return OvertimeReportService::buildPeriodSummaryData($this->month, $this->year)['blockSummary'];
+        return $this->getScopedSummaryData()['blockSummary'];
     }
 
     public function getEmployeeSummary(): Collection
     {
-        return OvertimeReportService::buildPeriodSummaryData($this->month, $this->year)['employeeBlockSummary'];
+        return $this->getScopedSummaryData()['employeeBlockSummary'];
     }
 }

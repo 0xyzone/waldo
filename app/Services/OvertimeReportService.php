@@ -792,6 +792,8 @@ class OvertimeReportService
     /**
      * Build block-wise and employee-wise OT summary (including adjustments) for a month/year.
      *
+     * @param  list<string>  $excludedEmployeeCodes
+     * @param  list<int>|null  $scopedBlockIds
      * @return array{
      *     report: OvertimeReport|null,
      *     periodLabel: string,
@@ -800,8 +802,12 @@ class OvertimeReportService
      *     allBlocks: array<int, string>
      * }
      */
-    public static function buildPeriodSummaryData(int $month, int $year, array $excludedEmployeeCodes = []): array
-    {
+    public static function buildPeriodSummaryData(
+        int $month,
+        int $year,
+        array $excludedEmployeeCodes = [],
+        ?array $scopedBlockIds = null,
+    ): array {
         $report = OvertimeReport::where('month', $month)->where('year', $year)->first();
         [$periodStart, $periodEnd] = OvertimeReport::resolvePeriodRange($month, $year, $report);
 
@@ -812,12 +818,27 @@ class OvertimeReportService
             $entriesQuery->whereNotIn('employee_id', $excludedEmployeeCodes);
         }
 
+        if ($scopedBlockIds !== null) {
+            if ($scopedBlockIds === []) {
+                $entriesQuery->whereRaw('1 = 0');
+            } else {
+                $entriesQuery->whereIn('ot_block_id', $scopedBlockIds);
+            }
+        }
+
         $entries = $entriesQuery->get();
 
         $adjustments = $report
             ? OvertimeAdjustment::with('block:id,name')
                 ->where('overtime_report_id', $report->id)
                 ->when(! empty($excludedEmployeeCodes), fn ($query) => $query->whereNotIn('employee_id', $excludedEmployeeCodes))
+                ->when($scopedBlockIds !== null, function ($query) use ($scopedBlockIds): void {
+                    if ($scopedBlockIds === []) {
+                        $query->whereRaw('1 = 0');
+                    } else {
+                        $query->whereIn('ot_block_id', $scopedBlockIds);
+                    }
+                })
                 ->get()
             : collect();
 
@@ -955,7 +976,15 @@ class OvertimeReportService
             ])
             ->values();
 
-        $allBlocks = OtBlock::where('is_active', true)->orderBy('sort_order')->pluck('name')->toArray();
+        $allBlocksQuery = OtBlock::where('is_active', true)->orderBy('sort_order');
+        if ($scopedBlockIds !== null) {
+            if ($scopedBlockIds === []) {
+                $allBlocksQuery->whereRaw('1 = 0');
+            } else {
+                $allBlocksQuery->whereIn('id', $scopedBlockIds);
+            }
+        }
+        $allBlocks = $allBlocksQuery->pluck('name')->toArray();
 
         return [
             'report' => $report,

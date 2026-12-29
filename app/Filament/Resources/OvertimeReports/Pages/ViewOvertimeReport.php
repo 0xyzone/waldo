@@ -795,12 +795,12 @@ class ViewOvertimeReport extends ViewRecord
                 ->icon('heroicon-o-printer')
                 ->color('info')
                 ->url(fn () => route('overtime.reports.print-blockwise', $this->record), shouldOpenInNewTab: true)
-                ->visible(fn (): bool => $this->currentUser()?->hasRole(['super_admin', 'HR', 'Finance']) ?? false),
+                ->visible(fn (): bool => OvertimeReportResource::canShield('PrintBlockwise')),
             Action::make('downloadExcel')
                 ->label('Download Excel')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success')
-                ->visible(fn (): bool => $this->currentUser()?->hasRole(['super_admin', 'HR', 'Finance']) ?? false)
+                ->visible(fn (): bool => OvertimeReportResource::canShield('DownloadExcel'))
                 ->modalHeading('Download OT Monthly Report (Excel)')
                 ->modalDescription('Export the Full Daily OT Report, Block-wise OT Breakdown, or Totals Only using your applied sheet filters, specific departments, specific employees, or all employees.')
                 ->modalSubmitActionLabel('Download Excel')
@@ -852,6 +852,8 @@ class ViewOvertimeReport extends ViewRecord
                         ->required(fn (Get $get): bool => $get('scope') === 'employees'),
                 ])
                 ->action(function (array $data): ?StreamedResponse {
+                    abort_unless(OvertimeReportResource::canShield('DownloadExcel'), 403);
+
                     $format = in_array($data['format'] ?? 'full', ['full', 'totals', 'blockwise'], true)
                         ? (string) $data['format']
                         : 'full';

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Filament\Pages\OvertimeSummary;
+use App\Filament\Resources\OvertimeReports\OvertimeReportResource;
 use App\Models\Employee;
 use App\Models\OtSpecialDate;
 use App\Models\OvertimeAdjustment;
@@ -26,6 +27,9 @@ class OvertimeReportPrintController extends Controller
 {
     public function printBlockwise(OvertimeReport $report): Response
     {
+        $user = $this->currentUser();
+        $this->authorizeOvertimeReportPermission($user, $report, 'PrintBlockwise');
+
         return $this->renderBlockwiseForPeriod($report->month, $report->year);
     }
 
@@ -36,10 +40,23 @@ class OvertimeReportPrintController extends Controller
         return $user instanceof User ? $user : null;
     }
 
+    private function authorizeOvertimeReportPermission(?User $user, OvertimeReport $report, string $action): void
+    {
+        $permissionKey = OvertimeReportResource::resolveShieldPermissionKey($action);
+
+        abort_unless(
+            $user !== null && (
+                $user->isSuperAdmin()
+                || (Gate::forUser($user)->allows('view', $report) && Gate::forUser($user)->allows($permissionKey))
+            ),
+            403,
+        );
+    }
+
     public function exportExcel(OvertimeReport $report): StreamedResponse
     {
         $user = $this->currentUser();
-        abort_unless($user !== null && Gate::forUser($user)->allows('view', $report), 403);
+        $this->authorizeOvertimeReportPermission($user, $report, 'DownloadExcel');
 
         return OvertimeReportService::streamXlsxPayload(
             OvertimeReportService::buildFilteredExportPayload(
@@ -53,7 +70,7 @@ class OvertimeReportPrintController extends Controller
     public function exportTotalsExcel(OvertimeReport $report): StreamedResponse
     {
         $user = $this->currentUser();
-        abort_unless($user !== null && Gate::forUser($user)->allows('view', $report), 403);
+        $this->authorizeOvertimeReportPermission($user, $report, 'DownloadExcel');
 
         return OvertimeReportService::streamXlsxPayload(
             OvertimeReportService::buildFilteredExportPayload(
@@ -108,24 +125,28 @@ class OvertimeReportPrintController extends Controller
         return [$month, $year];
     }
 
+    private function buildScopedSummaryData(int $month, int $year): array
+    {
+        $user = $this->currentUser();
+        $excludedCodes = $user?->getEffectiveOtExcludedEmployeeCodes() ?? [];
+        $scopedBlockIds = OvertimeReportService::resolveScopedBlockIds($user);
+
+        return OvertimeReportService::buildPeriodSummaryData($month, $year, $excludedCodes, $scopedBlockIds);
+    }
+
     private function renderBlockwiseForPeriod(int $month, int $year): Response
     {
-        $excludedCodes = $this->currentUser()?->getEffectiveOtExcludedEmployeeCodes() ?? [];
-        $data = OvertimeReportService::buildPeriodSummaryData($month, $year, $excludedCodes);
-
-        return response()->view('overtime.print-blockwise', $data);
+        return response()->view('overtime.print-blockwise', $this->buildScopedSummaryData($month, $year));
     }
 
     private function renderFinanceForPeriod(int $month, int $year): Response
     {
-        $data = OvertimeReportService::buildPeriodSummaryData($month, $year);
-
-        return response()->view('overtime.print-finance', $data);
+        return response()->view('overtime.print-finance', $this->buildScopedSummaryData($month, $year));
     }
 
     private function streamSummaryExcelForPeriod(int $month, int $year): StreamedResponse
     {
-        $data = OvertimeReportService::buildPeriodSummaryData($month, $year);
+        $data = $this->buildScopedSummaryData($month, $year);
         $periodSlug = Carbon::create($year, $month, 1)->format('Y_m_F');
         $filename = "OT_Summary_{$periodSlug}.csv";
 
@@ -202,13 +223,23 @@ class OvertimeReportPrintController extends Controller
         $periodSlug = Carbon::create($year, $month, 1)->format('Y_m_F');
         $filename = "OT_Report_{$periodSlug}.xlsx";
 
-        $excludedCodes = $this->currentUser()?->getEffectiveOtExcludedEmployeeCodes() ?? [];
+        $user = $this->currentUser();
+        $excludedCodes = $user?->getEffectiveOtExcludedEmployeeCodes() ?? [];
+        $scopedBlockIds = OvertimeReportService::resolveScopedBlockIds($user);
 
         $entriesQuery = OvertimeEntry::with('block')
             ->whereBetween('ot_date', [$periodStart->toDateString(), $periodEnd->toDateString()]);
 
         if (! empty($excludedCodes)) {
             $entriesQuery->whereNotIn('employee_id', $excludedCodes);
+        }
+
+        if ($scopedBlockIds !== null) {
+            if ($scopedBlockIds === []) {
+                $entriesQuery->whereRaw('1 = 0');
+            } else {
+                $entriesQuery->whereIn('ot_block_id', $scopedBlockIds);
+            }
         }
 
         $entries = $entriesQuery->get();

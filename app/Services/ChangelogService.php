@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.52.3';
+    public const CURRENT_VERSION = '2.52.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,24 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.52.4',
+                'date' => '2026-12-29',
+                'type' => 'Patch',
+                'badge' => 'Permissions & Privacy',
+                'badge_color' => 'info',
+                'title' => 'Roles & Permissions Controls for OT Report Excel Download & Print',
+                'summary' => 'Moved OT Monthly Report Excel downloads and Block-wise OT printing from hardcoded role checks into Shield Roles & Permissions, enforced controller-level permission checks, and closed employee/block exclusion gaps on OT Monthly Summary exports.',
+                'sections' => [
+                    'Configurable OT Report Download & Print Permissions (`OvertimeReportResource`, `ViewOvertimeReport`, `OvertimeReportPrintController`)' => [
+                        'Added `DownloadExcel:OvertimeReport` (`Download OT Report Excel`) and `PrintBlockwise:OvertimeReport` (`Print Block-wise OT Report`) to `OvertimeReportResource::getShieldResourcePermissions()` with migration `2026_12_29_162640_sync_overtime_report_download_and_print_permissions` seeding existing `super_admin`, `HR`, and `Finance` roles while making both freely configurable per role in **Roles & Permissions**.',
+                        'Replaced hardcoded `hasRole([\'super_admin\', \'HR\', \'Finance\'])` checks on `ViewOvertimeReport` (`printBlockwise`, `downloadExcel`) with `OvertimeReportResource::canShield(...)` and enforced server-side checks across Livewire download actions and `/overtime-reports/{report}/print-blockwise`, `/export-excel`, and `/export-totals-excel` routes.',
+                    ],
+                    'Consistent User & Block Exclusions Across OT Summary Exports (`OvertimeReportService`, `OvertimeReportPrintController`, `OvertimeSummary`)' => [
+                        'Extended `OvertimeReportService::buildPeriodSummaryData()` to accept `$scopedBlockIds` alongside `$excludedEmployeeCodes` and wired both into `OvertimeSummary` and `OvertimeReportPrintController` (`printBlockwise`, `printSummaryFinance`, `exportSummaryExcel`, and `exportSummaryDailyExcel`) so excluded employees and restricted blocks stay hidden everywhere.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.52.3',
                 'date' => '2026-12-29',

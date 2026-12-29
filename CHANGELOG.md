@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.52.4] - 2026-12-29
+
+### Changed & Fixed
+- **OT Report Download Excel & Print Permissions (`OvertimeReportResource`, `ViewOvertimeReport`, `OvertimeReportPrintController`, `2026_12_29_162640_sync_overtime_report_download_and_print_permissions`)**:
+  - Declared `DownloadExcel` (`DownloadExcel:OvertimeReport`) and `PrintBlockwise` (`PrintBlockwise:OvertimeReport`) on `OvertimeReportResource::getShieldResourcePermissions()` so both can be granted or revoked per role inside **Roles & Permissions** (`HR`, `Finance`, and `super_admin` seeded initially via migration).
+  - Replaced hardcoded `hasRole(['super_admin', 'HR', 'Finance'])` UI checks on `ViewOvertimeReport` with `OvertimeReportResource::canShield(...)` and enforced server-side authorization in `downloadExcel` and `OvertimeReportPrintController` routes (`printBlockwise`, `exportExcel`, `exportTotalsExcel`).
+- **OT Monthly Summary & Finance Print Exclusion Filtering (`OvertimeReportService`, `OvertimeReportPrintController`, `OvertimeSummary`)**:
+  - Added optional `$scopedBlockIds` filtering to `OvertimeReportService::buildPeriodSummaryData()` and passed both `$excludedEmployeeCodes` and `$scopedBlockIds` across `OvertimeSummary`, `Print Finance Summary`, `Print Block-wise OT`, `Download Summary Excel`, and `Download Daily Sheet Excel`.
+
 ## [2.52.3] - 2026-12-29
 
 ### Fixed
