@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.50.1';
+    public const CURRENT_VERSION = '2.50.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.50.2',
+                'date' => '2026-12-29',
+                'type' => 'Patch',
+                'badge' => 'OT Sheet UX',
+                'badge_color' => 'info',
+                'title' => 'Optional OT Date Toggle for Monthly OT Adjustments',
+                'summary' => 'Added an Include OT Date toggle to the OT Sheet adjustment modal so both Normal (×1.5) and Special (×2) OT adjustments can be logged without a date, revealing the OT Date field only when switched on.',
+                'sections' => [
+                    'OT Adjustments Modal (`ViewOvertimeReport`, `view-overtime-report.blade.php`)' => [
+                        'Added `$adjIncludeDate` (off by default) with an instant Alpine-entangled `Include OT Date` switch for both Normal and Special OT adjustments; the `OT Date` field renders only when toggled on while preserving responsive 2-column / 3-column layout and joining-date validation.',
+                        'Updated `addAdjustmentEntry()` to store `adjustment_date = null` cleanly when toggled off, validate date presence when toggled on, display a `No Date` pill for dateless logged entries, and order recent adjustments cleanly.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.50.1',
                 'date' => '2026-12-29',

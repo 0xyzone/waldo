@@ -68,6 +68,8 @@ class ViewOvertimeReport extends ViewRecord
 
     public ?string $adjType = null;
 
+    public bool $adjIncludeDate = false;
+
     public string $adjDate = '';
 
     public ?int $adjBlockId = null;
@@ -1073,7 +1075,7 @@ class ViewOvertimeReport extends ViewRecord
             ->where('overtime_report_id', $this->record->id)
             ->where('employee_id', $this->adjEmployeeCode)
             ->where('ot_type', $otType)
-            ->orderBy('adjustment_date', 'desc')
+            ->orderByRaw('COALESCE(adjustment_date, DATE(created_at)) DESC')
             ->orderBy('id', 'desc');
 
         if ($visibleBlockIds !== null) {
@@ -1083,7 +1085,7 @@ class ViewOvertimeReport extends ViewRecord
         return $query->get()->map(fn (OvertimeAdjustment $adj): array => [
             'id' => $adj->id,
             'ot_block_id' => $adj->ot_block_id,
-            'date' => $adj->adjustment_date?->format('d M, Y') ?? '—',
+            'date' => $adj->adjustment_date?->format('d M, Y'),
             'block' => $adj->ot_block_id ? ($blockNamesById[(int) $adj->ot_block_id] ?? null) : null,
             'hours' => (float) $adj->hours,
             'remarks' => (string) ($adj->remarks ?? ''),
@@ -1183,6 +1185,7 @@ class ViewOvertimeReport extends ViewRecord
         $this->adjEmployeeCode = $employeeCode;
         $this->adjEmployeeName = $employeeName;
         $this->adjType = $type === 'special' ? 'special' : 'normal';
+        $this->adjIncludeDate = false;
         $this->adjDate = $defaultAdjDate;
         $this->adjBlockId = null;
         $this->adjHours = '';
@@ -1194,6 +1197,7 @@ class ViewOvertimeReport extends ViewRecord
         $this->adjEmployeeCode = null;
         $this->adjEmployeeName = null;
         $this->adjType = null;
+        $this->adjIncludeDate = false;
         $this->adjDate = '';
         $this->adjBlockId = null;
         $this->adjHours = '';
@@ -1210,9 +1214,20 @@ class ViewOvertimeReport extends ViewRecord
             return;
         }
 
+        $adjustmentDate = $this->adjIncludeDate ? trim($this->adjDate) : null;
+        if ($this->adjIncludeDate && blank($adjustmentDate)) {
+            Notification::make()
+                ->title('OT Date Required')
+                ->body('Please select an OT Date or turn off "Include OT Date" to save without a date.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $employee = $this->findEmployeeForOt($this->adjEmployeeCode);
         $adjError = $employee?->getOtAdjustmentEligibilityError(
-            adjustmentDate: $this->adjDate,
+            adjustmentDate: $adjustmentDate,
             reportYear: (int) $this->record->year,
             reportMonth: (int) $this->record->month,
             user: $this->currentUser(),
@@ -1240,7 +1255,7 @@ class ViewOvertimeReport extends ViewRecord
             'overtime_report_id' => $this->record->id,
             'employee_id' => $this->adjEmployeeCode,
             'ot_type' => $this->adjType === 'special' ? 'special' : 'normal',
-            'adjustment_date' => filled($this->adjDate) ? $this->adjDate : null,
+            'adjustment_date' => $adjustmentDate,
             'ot_block_id' => $this->adjBlockId ?: null,
             'hours' => $hours,
             'remarks' => trim($this->adjRemarks) ?: null,

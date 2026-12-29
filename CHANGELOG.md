@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.50.2] - 2026-12-29
+
+### Added & Improved
+- **Optional OT Date Toggle on OT Sheet Adjustments (`ViewOvertimeReport`, `view-overtime-report.blade.php`)**:
+  - Added an **Include OT Date** switch (`$adjIncludeDate`, off by default) for both Normal (`×1.5`) and Special (`×2`) OT adjustments so `OT Date` stays hidden unless toggled on.
+  - Updated `addAdjustmentEntry()` to save `adjustment_date = null` when toggled off (using existing monthly joining-date checks), validate missing date when toggled on, display a **No Date** badge on dateless adjustment entries, and sort newly added dateless/dated adjustments consistently.
+
 ## [2.50.1] - 2026-12-29
 
 ### Fixed

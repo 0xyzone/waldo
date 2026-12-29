@@ -1185,9 +1185,15 @@
                                             <span class="font-semibold {{ $entry['hours'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-danger-600 dark:text-danger-400' }}">
                                                 {{ $entry['hours'] > 0 ? '+' : '' }}{{ number_format($entry['hours'], 2) }} hrs
                                             </span>
-                                            <span class="rounded bg-gray-200/80 px-1.5 py-0.5 text-[11px] font-medium text-gray-700 dark:bg-white/10 dark:text-gray-200">
-                                                For: {{ $entry['date'] }}
-                                            </span>
+                                            @if ($entry['date'])
+                                                <span class="rounded bg-gray-200/80 px-1.5 py-0.5 text-[11px] font-medium text-gray-700 dark:bg-white/10 dark:text-gray-200">
+                                                    For: {{ $entry['date'] }}
+                                                </span>
+                                            @else
+                                                <span class="rounded bg-slate-200/70 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-white/10 dark:text-gray-300">
+                                                    No Date
+                                                </span>
+                                            @endif
                                             @if ($entry['block'])
                                                 <span class="rounded bg-primary-100 px-1.5 py-0.5 text-[11px] font-semibold text-primary-800 dark:bg-primary-900/40 dark:text-primary-300">
                                                     Block {{ $entry['block'] }}
@@ -1227,14 +1233,18 @@
                     @endif
 
                     @if ($canAddAdjustment)
-                        <div class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/[0.02]">
+                        <div
+                            wire:key="ot-adj-form-{{ $adjEmployeeCode }}-{{ $adjType }}"
+                            x-data="{ includeDate: $wire.entangle('adjIncludeDate') }"
+                            class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/[0.02]"
+                        >
                             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                     Add {{ $isSpecialAdj ? 'Special OT (×2)' : 'Normal OT (×1.5)' }} Adjustment
                                 </span>
                                 @if ($adjJoinDate)
                                     <span class="text-[11px] font-medium {{ $isSuperAdmin ? 'text-sky-600 dark:text-sky-400' : 'text-gray-500 dark:text-gray-400' }}">
-                                        Joined {{ $adjJoinDate->format('d M, Y') }}{{ $isSuperAdmin ? ' (super_admin bypass)' : ' • earlier dates disabled' }}
+                                        Joined {{ $adjJoinDate->format('d M, Y') }}@if ($isSuperAdmin) (super_admin bypass)@else<span x-show="includeDate" x-cloak> • earlier dates disabled</span>@endif
                                     </span>
                                 @elseif ($isSuperAdmin)
                                     <span class="text-[11px] font-medium text-sky-600 dark:text-sky-400">
@@ -1243,8 +1253,28 @@
                                 @endif
                             </div>
                             <div class="space-y-3">
-                                <div class="grid grid-cols-3 gap-3">
-                                    <div>
+                                <div class="flex items-center justify-between gap-3 rounded-lg border border-gray-200/80 bg-white/70 px-3 py-2 dark:border-white/10 dark:bg-gray-800/50">
+                                    <div class="min-w-0">
+                                        <span class="block text-xs font-medium text-gray-700 dark:text-gray-200">Include OT Date</span>
+                                        <span class="block text-[11px] text-gray-500 dark:text-gray-400">Turn on to link this adjustment to a specific date.</span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        :aria-checked="includeDate.toString()"
+                                        @click="includeDate = !includeDate; if (includeDate && !$wire.get('adjDate')) { $wire.set('adjDate', @js($adjDate), false); }"
+                                        :class="includeDate ? 'bg-primary-600' : 'bg-gray-300 dark:bg-gray-700'"
+                                        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1 dark:focus:ring-offset-gray-900"
+                                    >
+                                        <span class="sr-only">Include OT Date</span>
+                                        <span
+                                            :class="includeDate ? 'translate-x-5' : 'translate-x-0'"
+                                            class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
+                                        ></span>
+                                    </button>
+                                </div>
+                                <div class="grid gap-3" :class="includeDate ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'">
+                                    <div x-show="includeDate" x-cloak>
                                         <label class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">OT Date</label>
                                         <input type="date" wire:model="adjDate"
                                             @if (! $isSuperAdmin && $adjJoinDate)
