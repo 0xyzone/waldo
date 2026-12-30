@@ -244,18 +244,13 @@ Route::get('/panel-notices/active', function () {
     $user = Auth::user();
     $userModel = $user instanceof User ? $user : null;
 
-    $notices = PanelNotice::activeForUser($userModel)
-        ->map(fn (PanelNotice $notice): array => [
-            'id' => $notice->id,
-            'title' => $notice->title,
-            'message' => $notice->message,
-            'badge_label' => $notice->badge_label ?: 'Notice',
-            'style' => $notice->style ?: 'info',
-            'is_dismissible' => (bool) $notice->is_dismissible,
-            'version' => (string) ($notice->updated_at?->timestamp ?? 0),
-        ])
-        ->values()
-        ->all();
-
-    return response()->json(['notices' => $notices]);
+    return response()->json([
+        'notices' => PanelNotice::toBannerPayloads(PanelNotice::activeForUser($userModel)),
+    ]);
 })->middleware('auth')->name('panel.notices.active');
+
+Route::get('/panel-notices/login', function () {
+    return response()->json([
+        'notices' => PanelNotice::toBannerPayloads(PanelNotice::activeForLoginPage()),
+    ]);
+})->middleware('throttle:public-lookup')->name('panel.notices.login');

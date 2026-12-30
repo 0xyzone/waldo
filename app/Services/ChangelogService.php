@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.52.5';
+    public const CURRENT_VERSION = '2.53.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,25 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.53.0',
+                'date' => '2026-12-29',
+                'type' => 'Minor',
+                'badge' => 'Panel Notices',
+                'badge_color' => 'info',
+                'title' => 'Display Panel Notices on Login / Sign-in Page with Surface Controls',
+                'summary' => 'Added per-notice display location toggles so Super Admins can choose whether each notice appears inside the logged-in Portal, on the Login / Sign-in screen, or both.',
+                'sections' => [
+                    'Notice Placement Controls (`PanelNotice`, `PanelNoticeForm`, `PanelNoticesTable`, `2026_12_30_094410_add_display_locations_to_panel_notices_table`)' => [
+                        'Added `show_in_panel` (default `true`) and `show_on_login` (default `false`) boolean columns to `panel_notices` and exposed **Show Inside Portal** and **Show on Login / Sign-in Page** toggles with validation guards in `PanelNoticeForm` (ensuring at least one active surface is chosen and blocking role-restricted notices from displaying to unauthenticated guests).',
+                        'Added a `Display On` badge column (`Portal`, `Login Page`, `Hidden`) and visibility filters in `PanelNoticesTable`.',
+                    ],
+                    'Sign-in Screen Delivery & Shared Banner (`Login`, `panel-notices-banner.blade.php`, `routes/web.php`)' => [
+                        'Added `PanelNotice::activeForLoginPage()` and a public throttled `/panel-notices/login` JSON endpoint alongside shared `PanelNotice::toBannerPayloads()`.',
+                        'Integrated `<x-panel-notices-banner variant="login" />` above the frosted sign-in card in `auth/login.blade.php` with high-contrast light/dark backdrop styling, dismiss persistence, and zero layout shift when no login notices are active.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.52.5',
                 'date' => '2026-12-29',

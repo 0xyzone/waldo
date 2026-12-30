@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.53.0] - 2026-12-30
+
+### Added
+- **Panel Notices Display Controls & Login / Sign-in Page Banner (`PanelNotice`, `PanelNoticeForm`, `PanelNoticesTable`, `panel-notices-banner.blade.php`, `auth/login.blade.php`, `routes/web.php`, `2026_12_30_094410_add_display_locations_to_panel_notices_table`)**:
+  - Added `show_in_panel` (default `true`) and `show_on_login` (default `false`) options in `PanelNoticeForm` so administrators can show notices inside the Portal only, on the Login / Sign-in page only, or on both, with validation preventing role-targeted notices on the unauthenticated sign-in page.
+  - Added `Display On` badges (`Portal`, `Login Page`, `Hidden`) and display filters to `PanelNoticesTable`.
+  - Added `PanelNotice::activeForLoginPage()`, shared `toBannerPayloads()`, `/panel-notices/login` JSON refresh endpoint, and `<x-panel-notices-banner variant="login" />` frosted card banner above the Sign-in form in `auth/login.blade.php`.
+
 ## [2.52.5] - 2026-12-29
 
 ### Changed & Fixed

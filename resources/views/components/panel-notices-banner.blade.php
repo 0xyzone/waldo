@@ -1,25 +1,33 @@
-@php
-    $currentUser = \Illuminate\Support\Facades\Auth::user();
-    $userModel = $currentUser instanceof \App\Models\User ? $currentUser : null;
+@props([
+    'variant' => 'panel',
+])
 
-    $initialNotices = \App\Models\PanelNotice::activeForUser($userModel)
-        ->map(fn (\App\Models\PanelNotice $notice): array => [
-            'id' => $notice->id,
-            'title' => $notice->title,
-            'message' => $notice->message,
-            'badge_label' => $notice->badge_label ?: 'Notice',
-            'style' => $notice->style ?: 'info',
-            'is_dismissible' => (bool) $notice->is_dismissible,
-            'version' => (string) ($notice->updated_at?->timestamp ?? 0),
-        ])
-        ->values()
-        ->all();
+@php
+    $isLoginVariant = $variant === 'login';
+
+    if ($isLoginVariant) {
+        $initialNotices = \App\Models\PanelNotice::toBannerPayloads(
+            \App\Models\PanelNotice::activeForLoginPage()
+        );
+        $refreshUrl = '/panel-notices/login';
+        $containerId = 'waldo-login-notices-container';
+    } else {
+        $currentUser = \Illuminate\Support\Facades\Auth::user();
+        $userModel = $currentUser instanceof \App\Models\User ? $currentUser : null;
+        $initialNotices = \App\Models\PanelNotice::toBannerPayloads(
+            \App\Models\PanelNotice::activeForUser($userModel)
+        );
+        $refreshUrl = '/panel-notices/active';
+        $containerId = 'waldo-panel-notices-container';
+    }
 @endphp
 
 <div
-    id="waldo-panel-notices-container"
+    id="{{ $containerId }}"
     x-data="{
         notices: @js($initialNotices),
+        isLogin: @js($isLoginVariant),
+        refreshUrl: @js($refreshUrl),
         dismissedKeys: {},
         init() {
             this.syncDismissed();
@@ -41,6 +49,9 @@
             if (!notice.is_dismissible) return true;
             return !this.dismissedKeys[this.storageKey(notice)];
         },
+        hasVisibleNotices() {
+            return this.notices.some((n) => this.isVisible(n));
+        },
         dismiss(notice) {
             if (!notice.is_dismissible) return;
             const key = this.storageKey(notice);
@@ -49,7 +60,7 @@
         },
         async refreshNotices() {
             try {
-                const res = await fetch('/panel-notices/active', {
+                const res = await fetch(this.refreshUrl, {
                     headers: { 'Accept': 'application/json' },
                     cache: 'no-store',
                 });
@@ -81,6 +92,19 @@
             }
         },
         wrapperClass(style) {
+            if (this.isLogin) {
+                switch (style) {
+                    case 'success':
+                        return 'border-emerald-500/40 bg-gradient-to-br from-emerald-50/95 via-white/92 to-white/90 shadow-lg backdrop-blur-xl dark:border-emerald-400/30 dark:from-emerald-950/90 dark:via-slate-950/88 dark:to-slate-950/92';
+                    case 'warning':
+                        return 'border-amber-500/40 bg-gradient-to-br from-amber-50/95 via-white/92 to-white/90 shadow-lg backdrop-blur-xl dark:border-amber-400/30 dark:from-amber-950/90 dark:via-slate-950/88 dark:to-slate-950/92';
+                    case 'danger':
+                        return 'border-rose-500/40 bg-gradient-to-br from-rose-50/95 via-white/92 to-white/90 shadow-lg backdrop-blur-xl dark:border-rose-400/30 dark:from-rose-950/90 dark:via-slate-950/88 dark:to-slate-950/92';
+                    default:
+                        return 'border-sky-500/40 bg-gradient-to-br from-sky-50/95 via-white/92 to-white/90 shadow-lg backdrop-blur-xl dark:border-sky-400/30 dark:from-sky-950/90 dark:via-slate-950/88 dark:to-slate-950/92';
+                }
+            }
+
             switch (style) {
                 case 'success':
                     return 'border-emerald-500/35 bg-gradient-to-r from-emerald-500/12 via-teal-500/8 to-transparent dark:border-emerald-400/25 dark:from-emerald-500/15 dark:via-teal-500/10 dark:to-slate-900/40';
@@ -105,7 +129,9 @@
             }
         }
     }"
-    class="space-y-2"
+    x-show="hasVisibleNotices()"
+    x-cloak
+    class="{{ $isLoginVariant ? 'mb-3.5 space-y-2.5' : 'space-y-2' }}"
 >
     <template x-for="notice in notices" :key="`${notice.id}-${notice.version}`">
         <div
@@ -113,17 +139,17 @@
             x-transition.opacity.duration.200ms
             role="status"
             aria-live="polite"
-            class="mt-4 rounded-2xl border px-4 py-3.5 shadow-sm backdrop-blur-md sm:px-5"
+            class="{{ $isLoginVariant ? 'rounded-2xl border px-4 py-3 sm:px-5' : 'mt-4 rounded-2xl border px-4 py-3.5 shadow-sm backdrop-blur-md sm:px-5' }}"
             x-bind:class="wrapperClass(notice.style)"
         >
-            <div class="flex items-start justify-between gap-3 sm:items-center">
-                <div class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3.5">
-                    <div class="flex shrink-0 items-center gap-2.5">
+            <div class="{{ $isLoginVariant ? 'flex items-start justify-between gap-3' : 'flex items-start justify-between gap-3 sm:items-center' }}">
+                <div class="{{ $isLoginVariant ? 'flex min-w-0 flex-col gap-1.5' : 'flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3.5' }}">
+                    <div class="flex shrink-0 items-center gap-2">
                         <span
-                            class="flex h-8 w-8 items-center justify-center rounded-xl ring-1"
+                            class="flex {{ $isLoginVariant ? 'h-7 w-7 rounded-lg' : 'h-8 w-8 rounded-xl' }} items-center justify-center ring-1"
                             x-bind:class="accentClass(notice.style)"
                         >
-                            <x-filament::icon icon="heroicon-m-megaphone" class="h-4 w-4" />
+                            <x-filament::icon icon="heroicon-m-megaphone" class="{{ $isLoginVariant ? 'h-3.5 w-3.5' : 'h-4 w-4' }}" />
                         </span>
                         <span
                             class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ring-1"
@@ -132,7 +158,7 @@
                         ></span>
                     </div>
 
-                    <p class="text-xs leading-relaxed text-slate-800 dark:text-slate-200 sm:text-sm">
+                    <p class="text-xs leading-relaxed text-slate-800 dark:text-slate-200 {{ $isLoginVariant ? '' : 'sm:text-sm' }}">
                         <strong class="font-bold text-slate-950 dark:text-white" x-text="notice.title"></strong>
                         <span class="mx-1 text-slate-400">—</span>
                         <span x-text="notice.message"></span>

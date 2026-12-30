@@ -11,6 +11,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Spatie\Permission\Models\Role;
 
@@ -55,11 +56,32 @@ class PanelNoticeForm
                             Toggle::make('is_active')
                                 ->label('Active')
                                 ->default(true)
-                                ->helperText('Only active notices are shown to users.'),
+                                ->live()
+                                ->helperText('Only active notices are shown.'),
                             Toggle::make('is_dismissible')
                                 ->label('Allow Users to Dismiss')
                                 ->default(true)
                                 ->helperText('Users can close dismissible notices in their browser.'),
+                            Toggle::make('show_in_panel')
+                                ->label('Show Inside Portal')
+                                ->default(true)
+                                ->live()
+                                ->helperText('Display this notice at the top of logged-in workspace pages.')
+                                ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                                    if ($get('is_active') && ! $value && ! $get('show_on_login')) {
+                                        $fail('Enable at least one display location (Portal or Login / Sign-in Page), or turn off Active.');
+                                    }
+                                }),
+                            Toggle::make('show_on_login')
+                                ->label('Show on Login / Sign-in Page')
+                                ->default(false)
+                                ->live()
+                                ->helperText('Display this notice on the sign-in screen before users log in (only allowed when Target Roles is empty).')
+                                ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                                    if ($value && filled($get('target_roles'))) {
+                                        $fail('Login page notices cannot target specific roles because visitors are not signed in yet. Clear Target Roles or turn off Show on Login / Sign-in Page.');
+                                    }
+                                }),
                             DateTimePicker::make('starts_at')
                                 ->label('Starts At')
                                 ->nullable()
@@ -73,10 +95,13 @@ class PanelNoticeForm
                             Select::make('target_roles')
                                 ->label('Target Roles')
                                 ->multiple()
+                                ->live()
                                 ->options(fn (): array => Role::query()->orderBy('name')->pluck('name', 'name')->toArray())
                                 ->searchable()
                                 ->preload()
-                                ->helperText('Leave empty to show to all panel users.'),
+                                ->helperText(fn (Get $get): string => $get('show_on_login')
+                                    ? 'Must remain empty when "Show on Login / Sign-in Page" is enabled (visitors on login are not signed in yet).'
+                                    : 'Leave empty to show to all panel users.'),
                             TextInput::make('sort_order')
                                 ->label('Display Order')
                                 ->numeric()

@@ -75,7 +75,12 @@
 
         {{-- Right Docked Frosted Auth Form Card --}}
         <section class="wk-login-card-wrap">
-            <div class="wk-login-card">
+            <div class="flex w-full max-w-[460px] flex-col">
+                <div wire:ignore class="w-full">
+                    <x-panel-notices-banner variant="login" />
+                </div>
+
+                <div class="wk-login-card">
                 <div class="wk-login-mobile-top">
                     <span class="wk-login-env-badge">
                         <span class="wk-login-env-dot" aria-hidden="true"></span>
@@ -126,6 +131,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
                         </svg>
                     </a>
+                </div>
                 </div>
             </div>
         </section>

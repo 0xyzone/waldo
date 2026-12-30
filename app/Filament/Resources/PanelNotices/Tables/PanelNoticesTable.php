@@ -43,6 +43,25 @@ class PanelNoticesTable
                 IconColumn::make('is_dismissible')
                     ->label('Dismissible')
                     ->boolean(),
+                TextColumn::make('display_locations')
+                    ->label('Display On')
+                    ->badge()
+                    ->state(function (PanelNotice $record): array|string {
+                        $locations = [];
+                        if ($record->show_in_panel) {
+                            $locations[] = 'Portal';
+                        }
+                        if ($record->show_on_login) {
+                            $locations[] = 'Login Page';
+                        }
+
+                        return $locations !== [] ? $locations : 'Hidden';
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'Portal' => 'success',
+                        'Login Page' => 'warning',
+                        default => 'gray',
+                    }),
                 TextColumn::make('target_roles')
                     ->label('Audience')
                     ->badge()
@@ -68,6 +87,10 @@ class PanelNoticesTable
             ->filters([
                 TernaryFilter::make('is_active')
                     ->label('Active Status'),
+                TernaryFilter::make('show_in_panel')
+                    ->label('Shown Inside Portal'),
+                TernaryFilter::make('show_on_login')
+                    ->label('Shown on Login Page'),
                 SelectFilter::make('style')
                     ->label('Style')
                     ->options(PanelNotice::styleOptions())
