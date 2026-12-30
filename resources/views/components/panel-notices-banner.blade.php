@@ -37,9 +37,23 @@
         isLogin: @js($isLoginVariant),
         refreshUrl: @js($refreshUrl),
         dismissedKeys: {},
+        activeIndex: 0,
+        isPaused: false,
+        isPointerDown: false,
+        isDragging: false,
+        startX: 0,
+        startY: 0,
+        dragOffset: 0,
+        autoplayIntervalMs: 5000,
+        autoplayTimer: null,
         init() {
             this.syncDismissed();
+            this.clampIndex();
+            this.startAutoplay();
             this.bindEcho();
+        },
+        destroy() {
+            this.stopAutoplay();
         },
         iconSvg(icon) {
             return this.icons[icon] || this.icons[this.defaultIcon] || '';
@@ -60,14 +74,139 @@
             if (!notice.is_dismissible) return true;
             return !this.dismissedKeys[this.storageKey(notice)];
         },
+        visibleNotices() {
+            return this.notices.filter((n) => this.isVisible(n));
+        },
         hasVisibleNotices() {
-            return this.notices.some((n) => this.isVisible(n));
+            return this.visibleNotices().length > 0;
+        },
+        hasMultiple() {
+            return this.visibleNotices().length > 1;
+        },
+        clampIndex() {
+            const count = this.visibleNotices().length;
+            if (count === 0) {
+                this.activeIndex = 0;
+                return;
+            }
+            if (this.activeIndex >= count) {
+                this.activeIndex = count - 1;
+            } else if (this.activeIndex < 0) {
+                this.activeIndex = 0;
+            }
+        },
+        next(fromUser = false) {
+            const count = this.visibleNotices().length;
+            if (count <= 1) return;
+            this.activeIndex = (this.activeIndex + 1) % count;
+            if (fromUser) {
+                this.restartAutoplay();
+            }
+        },
+        prev(fromUser = false) {
+            const count = this.visibleNotices().length;
+            if (count <= 1) return;
+            this.activeIndex = (this.activeIndex - 1 + count) % count;
+            if (fromUser) {
+                this.restartAutoplay();
+            }
+        },
+        goTo(index) {
+            const count = this.visibleNotices().length;
+            if (index < 0 || index >= count) return;
+            this.activeIndex = index;
+            this.restartAutoplay();
+        },
+        startAutoplay() {
+            this.stopAutoplay();
+            if (!this.hasMultiple()) return;
+            this.autoplayTimer = setInterval(() => {
+                if (!this.isPaused && !this.isPointerDown && !document.hidden && this.hasMultiple()) {
+                    this.next(false);
+                }
+            }, this.autoplayIntervalMs);
+        },
+        stopAutoplay() {
+            if (this.autoplayTimer !== null) {
+                clearInterval(this.autoplayTimer);
+                this.autoplayTimer = null;
+            }
+        },
+        restartAutoplay() {
+            this.startAutoplay();
+        },
+        pauseAutoplay() {
+            this.isPaused = true;
+        },
+        resumeAutoplay() {
+            this.isPaused = false;
+        },
+        onPointerDown(event) {
+            if (!this.hasMultiple()) return;
+            if (event.target && event.target.closest('button, a')) return;
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+            this.isPointerDown = true;
+            this.isDragging = false;
+            this.startX = event.clientX;
+            this.startY = event.clientY;
+            this.dragOffset = 0;
+        },
+        onPointerMove(event) {
+            if (!this.isPointerDown) return;
+
+            const dx = event.clientX - this.startX;
+            const dy = event.clientY - this.startY;
+
+            if (!this.isDragging) {
+                if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+                    this.isPointerDown = false;
+                    return;
+                }
+                if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
+                    this.isDragging = true;
+                }
+            }
+
+            if (this.isDragging) {
+                this.dragOffset = dx;
+            }
+        },
+        onPointerUp() {
+            if (!this.isPointerDown) return;
+
+            const wasDragging = this.isDragging;
+            const delta = this.dragOffset;
+
+            this.isPointerDown = false;
+            this.isDragging = false;
+            this.dragOffset = 0;
+
+            if (wasDragging && Math.abs(delta) >= 40) {
+                if (delta < 0) {
+                    this.next(true);
+                } else {
+                    this.prev(true);
+                }
+            } else if (wasDragging) {
+                this.restartAutoplay();
+            }
+        },
+        trackStyle() {
+            const basePercent = -(this.activeIndex * 100);
+            if (this.dragOffset !== 0) {
+                return `transform: translate3d(calc(${basePercent}% + ${this.dragOffset}px), 0, 0);`;
+            }
+
+            return `transform: translate3d(${basePercent}%, 0, 0);`;
         },
         dismiss(notice) {
             if (!notice.is_dismissible) return;
             const key = this.storageKey(notice);
             localStorage.setItem(key, '1');
             this.dismissedKeys = { ...this.dismissedKeys, [key]: true };
+            this.clampIndex();
+            this.restartAutoplay();
         },
         async refreshNotices() {
             try {
@@ -80,6 +219,8 @@
                 if (Array.isArray(data?.notices)) {
                     this.notices = data.notices;
                     this.syncDismissed();
+                    this.clampIndex();
+                    this.restartAutoplay();
                 }
             } catch (_) {
                 // Ignore transient errors
@@ -140,53 +281,117 @@
             }
         }
     }"
+    x-on:mouseenter="pauseAutoplay()"
+    x-on:mouseleave="resumeAutoplay()"
+    x-on:focusin="pauseAutoplay()"
+    x-on:focusout="resumeAutoplay()"
+    x-on:pointermove.window="onPointerMove($event)"
+    x-on:pointerup.window="onPointerUp()"
+    x-on:pointercancel.window="onPointerUp()"
     x-show="hasVisibleNotices()"
     x-cloak
-    class="{{ $isLoginVariant ? 'mb-3.5 space-y-2.5' : 'space-y-2' }}"
+    class="{{ $isLoginVariant ? 'mb-3.5' : 'mt-4' }}"
 >
-    <template x-for="notice in notices" :key="`${notice.id}-${notice.version}`">
+    <div
+        x-on:pointerdown="onPointerDown($event)"
+        x-bind:class="hasMultiple() ? (isDragging ? 'cursor-grabbing select-none' : 'cursor-grab select-none') : ''"
+        class="overflow-hidden rounded-2xl touch-pan-y"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Active notices"
+    >
         <div
-            x-show="isVisible(notice)"
-            x-transition.opacity.duration.200ms
-            role="status"
-            aria-live="polite"
-            class="{{ $isLoginVariant ? 'rounded-2xl border px-4 py-3 sm:px-5' : 'mt-4 rounded-2xl border px-4 py-3.5 shadow-sm backdrop-blur-md sm:px-5' }}"
-            x-bind:class="wrapperClass(notice.style)"
+            class="flex items-stretch will-change-transform"
+            x-bind:class="isDragging ? 'transition-none' : 'transition-transform duration-500 ease-in-out'"
+            x-bind:style="trackStyle()"
         >
-            <div class="{{ $isLoginVariant ? 'flex items-start justify-between gap-3' : 'flex items-start justify-between gap-3 sm:items-center' }}">
-                <div class="{{ $isLoginVariant ? 'flex min-w-0 flex-col gap-1.5' : 'flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3.5' }}">
-                    <div class="flex shrink-0 items-center gap-2">
-                        <span
-                            class="flex {{ $isLoginVariant ? 'h-7 w-7 rounded-lg' : 'h-8 w-8 rounded-xl' }} items-center justify-center ring-1"
-                            x-bind:class="accentClass(notice.style)"
-                            x-html="iconSvg(notice.icon)"
-                        ></span>
-                        <span
-                            class="inline-block max-w-[180px] truncate whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ring-1"
-                            x-bind:class="accentClass(notice.style)"
-                            x-bind:title="notice.badge_label"
-                            x-text="notice.badge_label"
-                        ></span>
-                    </div>
-
-                    <p class="text-xs leading-relaxed text-slate-800 dark:text-slate-200 {{ $isLoginVariant ? '' : 'sm:text-sm' }}">
-                        <strong class="font-bold text-slate-950 dark:text-white" x-text="notice.title"></strong>
-                        <span class="mx-1 text-slate-400">—</span>
-                        <span x-text="notice.message"></span>
-                    </p>
-                </div>
-
-                <button
-                    x-show="notice.is_dismissible"
-                    type="button"
-                    x-on:click="dismiss(notice)"
-                    title="Dismiss notice"
-                    aria-label="Dismiss notice"
-                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-black/5 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+            <template x-for="notice in visibleNotices()" :key="`${notice.id}-${notice.version}`">
+                <div
+                    role="status"
+                    aria-live="polite"
+                    class="{{ $isLoginVariant ? 'w-full shrink-0 flex items-center rounded-2xl border px-4 py-3 sm:px-5' : 'w-full shrink-0 flex items-center rounded-2xl border px-4 py-3.5 shadow-sm backdrop-blur-md sm:px-5' }}"
+                    x-bind:class="wrapperClass(notice.style)"
                 >
-                    <x-filament::icon icon="heroicon-m-x-mark" class="h-4 w-4" />
-                </button>
-            </div>
+                    <div class="{{ $isLoginVariant ? 'flex w-full items-start justify-between gap-3' : 'flex w-full items-start justify-between gap-3 sm:items-center' }}">
+                        <div class="{{ $isLoginVariant ? 'flex min-w-0 flex-1 flex-col gap-1.5' : 'flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3.5' }}">
+                            <div class="flex shrink-0 items-center gap-2">
+                                <span
+                                    class="flex {{ $isLoginVariant ? 'h-7 w-7 rounded-lg' : 'h-8 w-8 rounded-xl' }} items-center justify-center ring-1"
+                                    x-bind:class="accentClass(notice.style)"
+                                    x-html="iconSvg(notice.icon)"
+                                ></span>
+                                <span
+                                    class="inline-block max-w-[180px] truncate whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ring-1"
+                                    x-bind:class="accentClass(notice.style)"
+                                    x-bind:title="notice.badge_label"
+                                    x-text="notice.badge_label"
+                                ></span>
+                            </div>
+
+                            <p class="text-xs leading-relaxed text-slate-800 dark:text-slate-200 {{ $isLoginVariant ? '' : 'sm:text-sm' }}">
+                                <strong class="font-bold text-slate-950 dark:text-white" x-text="notice.title"></strong>
+                                <span class="mx-1 text-slate-400">—</span>
+                                <span x-text="notice.message"></span>
+                            </p>
+                        </div>
+
+                        <button
+                            x-show="notice.is_dismissible"
+                            type="button"
+                            x-on:click="dismiss(notice)"
+                            title="Dismiss notice"
+                            aria-label="Dismiss notice"
+                            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-black/5 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                        >
+                            <x-filament::icon icon="heroicon-m-x-mark" class="h-4 w-4" />
+                        </button>
+                    </div>
+                </div>
+            </template>
         </div>
-    </template>
+    </div>
+
+    <div
+        x-show="hasMultiple()"
+        class="mt-2 flex items-center justify-between gap-3 {{ $isLoginVariant ? 'rounded-full bg-white/85 px-2.5 py-1 shadow-sm ring-1 ring-slate-900/10 backdrop-blur-md dark:bg-slate-950/80 dark:ring-white/10' : 'px-1' }}"
+    >
+        <div class="flex items-center gap-1.5">
+            <button
+                type="button"
+                x-on:click="prev(true)"
+                title="Previous notice"
+                aria-label="Previous notice"
+                class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-slate-300/70 bg-white/80 text-slate-600 transition hover:border-slate-400 hover:bg-white hover:text-slate-900 dark:border-white/12 dark:bg-white/5 dark:text-slate-300 dark:hover:border-white/25 dark:hover:bg-white/10 dark:hover:text-white"
+            >
+                <x-filament::icon icon="heroicon-m-chevron-left" class="h-3.5 w-3.5" />
+            </button>
+            <button
+                type="button"
+                x-on:click="next(true)"
+                title="Next notice"
+                aria-label="Next notice"
+                class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-slate-300/70 bg-white/80 text-slate-600 transition hover:border-slate-400 hover:bg-white hover:text-slate-900 dark:border-white/12 dark:bg-white/5 dark:text-slate-300 dark:hover:border-white/25 dark:hover:bg-white/10 dark:hover:text-white"
+            >
+                <x-filament::icon icon="heroicon-m-chevron-right" class="h-3.5 w-3.5" />
+            </button>
+        </div>
+
+        <div class="flex items-center gap-1.5" role="tablist" aria-label="Choose notice slide">
+            <template x-for="(notice, idx) in visibleNotices()" :key="`dot-${notice.id}-${notice.version}`">
+                <button
+                    type="button"
+                    x-on:click="goTo(idx)"
+                    x-bind:aria-label="`Show notice ${idx + 1}`"
+                    x-bind:aria-selected="activeIndex === idx ? 'true' : 'false'"
+                    class="h-1.5 cursor-pointer rounded-full transition-all duration-300 ease-in-out"
+                    x-bind:class="activeIndex === idx ? 'w-5 bg-slate-800 dark:bg-white' : 'w-1.5 bg-slate-400/50 hover:bg-slate-500/75 dark:bg-slate-600 dark:hover:bg-slate-400'"
+                ></button>
+            </template>
+        </div>
+
+        <span
+            class="text-[11px] font-semibold tabular-nums text-slate-600 dark:text-slate-400"
+            x-text="`${activeIndex + 1} / ${visibleNotices().length}`"
+        ></span>
+    </div>
 </div>

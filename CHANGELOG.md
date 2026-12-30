@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.53.2] - 2026-12-30
+
+### Improved
+- **Panel & Login Notices Carousel (`panel-notices-banner.blade.php`)**:
+  - Replaced vertical multi-notice stacking with a compact horizontal slider using smooth `500ms ease-in-out` transitions so multiple active notices never push Portal or Login page content down.
+  - Added automatic `5000ms` (5-second) notice rotation (pausing cleanly on hover/focus), touch/pointer horizontal swipe-dragging, clickable pagination dots with `1 / N` counter, and **Previous / Next** buttons whenever 2+ active notices are visible.
+
 ## [2.53.1] - 2026-12-30
 
 ### Added & Improved

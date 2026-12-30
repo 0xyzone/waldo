@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.53.1';
+    public const CURRENT_VERSION = '2.53.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.53.2',
+                'date' => '2026-12-30',
+                'type' => 'Patch',
+                'badge' => 'UI & UX',
+                'badge_color' => 'success',
+                'title' => 'Panel & Login Notices Carousel with 5s Auto-Advance and Manual Controls',
+                'summary' => 'Converted stacked multiple Panel/Login notices into a compact smooth ease-in-out carousel slider with 5-second auto-rotation, hover pause, swipe/drag support, pagination dots, and Next/Previous buttons.',
+                'sections' => [
+                    'Notices Carousel Slider (`panel-notices-banner.blade.php`)' => [
+                        'Replaced vertical notice stacking with a single-slot horizontal carousel using `transition-transform duration-500 ease-in-out` so multiple active notices never push workspace or Sign-in form content down.',
+                        'Added automatic 5-second (`5000ms`) slide advancement that pauses on hover/focus and resumes cleanly, alongside **Previous / Next** buttons, clickable pagination dots (`1 / N` counter), and manual touch/pointer horizontal drag-swiping.',
+                        'Maintains per-notice `localStorage` dismissal tracking, clamps slide indexes cleanly on dismiss or live Echo refresh, and hides carousel navigation controls automatically when only one notice is active.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.53.1',
                 'date' => '2026-12-30',
