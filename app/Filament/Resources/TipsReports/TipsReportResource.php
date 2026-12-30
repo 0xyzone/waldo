@@ -27,6 +27,7 @@ class TipsReportResource extends Resource
         return [
             'ValidateReport' => 'Validate & Lock Report',
             'UnlockReport' => 'Unlock Report',
+            'DownloadExcel' => 'Download Excel Report',
         ];
     }
 

@@ -8,14 +8,19 @@ use App\Models\TipsAdjustment;
 use App\Models\TipsDepartmentMapping;
 use App\Models\TipsReportItem;
 use App\Services\TipsCalculationService;
+use App\Services\TipsReportExportService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\TextColumn;
@@ -25,6 +30,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ViewTipsReport extends ViewRecord implements HasTable
 {
@@ -1572,6 +1578,122 @@ class ViewTipsReport extends ViewRecord implements HasTable
                 ->color('warning')
                 ->url(fn () => route('tips.reports.print-totals', ['report' => $this->record->id]))
                 ->openUrlInNewTab(),
+            Action::make('downloadExcel')
+                ->label('Download Excel')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('primary')
+                ->visible(fn (): bool => TipsReportResource::canShield('DownloadExcel'))
+                ->modalHeading('Download Tips Report (Excel)')
+                ->modalDescription('Choose which tabs/departments, Tips Status filter, workbook layout, and columns to include in the .xlsx download.')
+                ->modalSubmitActionLabel('Download Excel')
+                ->modalWidth('3xl')
+                ->schema([
+                    Radio::make('scope')
+                        ->label('Employees / Tabs to Export')
+                        ->options(function (): array {
+                            $options = [];
+                            if ($this->activeDepartment !== 'Adjustments & Errors') {
+                                $options['active_tab'] = "Current Active Tab ({$this->activeDepartment})";
+                            }
+                            $options['selected_departments'] = 'Specific Tabs / Departments';
+                            $options['all'] = 'Entire Tips Report (All Tabs)';
+
+                            return $options;
+                        })
+                        ->default('all')
+                        ->live()
+                        ->required(),
+                    Select::make('departments')
+                        ->label('Select Tabs / Departments')
+                        ->options(function (): array {
+                            $depts = TipsReportExportService::getReportDepartments($this->record);
+
+                            return array_combine($depts, $depts);
+                        })
+                        ->multiple()
+                        ->searchable()
+                        ->preload()
+                        ->native(false)
+                        ->visible(fn (Get $get): bool => $get('scope') === 'selected_departments')
+                        ->required(fn (Get $get): bool => $get('scope') === 'selected_departments'),
+                    Grid::make(2)
+                        ->schema([
+                            Radio::make('tips_status')
+                                ->label('Filter by Tips Status')
+                                ->options([
+                                    'all' => 'All Staff',
+                                    'Release' => 'Release Only',
+                                    'Hold' => 'Hold Only',
+                                ])
+                                ->default('all')
+                                ->required(),
+                            Radio::make('layout')
+                                ->label('Excel Sheet Layout')
+                                ->options([
+                                    'combined' => 'Single Combined Sheet',
+                                    'per_department' => 'Separate Sheet per Department',
+                                ])
+                                ->default('combined')
+                                ->required(),
+                        ]),
+                    Toggle::make('include_summary')
+                        ->label('Include Collections & Distribution Summary Sheet')
+                        ->default(true),
+                    CheckboxList::make('columns')
+                        ->label('Select Columns to Include')
+                        ->options(TipsReportExportService::getColumnOptions())
+                        ->default(TipsReportExportService::getDefaultColumns())
+                        ->columns(3)
+                        ->bulkToggleable()
+                        ->required(),
+                ])
+                ->action(function (array $data): ?StreamedResponse {
+                    abort_unless(TipsReportResource::canShield('DownloadExcel'), 403);
+
+                    $scope = (string) ($data['scope'] ?? 'all');
+                    $tipsStatus = (string) ($data['tips_status'] ?? 'all');
+                    $layout = (string) ($data['layout'] ?? 'combined');
+                    $includeSummary = (bool) ($data['include_summary'] ?? true);
+
+                    $departments = match ($scope) {
+                        'active_tab' => $this->activeDepartment !== 'Adjustments & Errors' ? [$this->activeDepartment] : [],
+                        'selected_departments' => array_values(array_filter(array_map('strval', (array) ($data['departments'] ?? [])))),
+                        default => [],
+                    };
+
+                    $service = app(TipsReportExportService::class);
+                    $payload = $service->buildPayload(
+                        report: $this->record,
+                        selectedColumns: (array) ($data['columns'] ?? TipsReportExportService::getDefaultColumns()),
+                        scope: $scope,
+                        departments: $departments,
+                        tipsStatus: $tipsStatus,
+                        layout: $layout,
+                        includeSummary: $includeSummary,
+                    );
+
+                    if ($payload['items_count'] === 0 && ! ($scope === 'all' && $tipsStatus === 'all' && $includeSummary)) {
+                        Notification::make()
+                            ->title('No Matching Employees')
+                            ->body('No employee records matched your selected tabs and Tips Status filter.')
+                            ->warning()
+                            ->send();
+
+                        return null;
+                    }
+
+                    if (empty($payload['sheets'])) {
+                        Notification::make()
+                            ->title('Nothing to Export')
+                            ->body('Please enable the summary sheet or adjust your filters.')
+                            ->warning()
+                            ->send();
+
+                        return null;
+                    }
+
+                    return $service->streamPayload($payload);
+                }),
             Action::make('regenerate')
                 ->label('Regenerate')
                 ->icon('heroicon-m-arrow-path')

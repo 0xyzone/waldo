@@ -52,6 +52,7 @@ class ShieldEnhancedPermissionsTest extends TestCase
         $tipsPerms = TipsReportResource::getShieldResourcePermissions();
         $this->assertArrayHasKey('ValidateReport', $tipsPerms);
         $this->assertArrayHasKey('UnlockReport', $tipsPerms);
+        $this->assertArrayHasKey('DownloadExcel', $tipsPerms);
 
         $userPerms = UserResource::getShieldResourcePermissions();
         $this->assertArrayHasKey('ToggleActive', $userPerms);

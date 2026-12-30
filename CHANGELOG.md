@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.54.0] - 2026-12-30
+
+### Added
+- **Tips Report Selectable-Column Excel Export (`TipsReportExportService`, `TipsReportResource`, `ViewTipsReport`, `2026_12_30_115417_sync_tips_report_download_excel_permission`)**:
+  - Added a **Download Excel** action on the Tips Report page (`ViewTipsReport`) gated solely by `DownloadExcel:TipsReport` in **Roles & Permissions** (seeded initially only to `super_admin`).
+  - Added selectable columns covering all 31 `TipsReportItem` fields via a bulk-toggleable 3-column checklist, scope selector (`Current Active Tab`, `Specific Tabs / Departments`, `Entire Tips Report`), `Tips Status` filter (`All`, `Release Only`, `Hold Only`), worksheet layout (`Single Combined Sheet` vs `Separate Sheet per Department`), TOTAL footer rows, and optional **Summary & Collections** sheet.
+
 ## [2.53.3] - 2026-12-30
 
 ### Added

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.53.3';
+    public const CURRENT_VERSION = '2.54.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,24 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.54.0',
+                'date' => '2026-12-30',
+                'type' => 'Minor',
+                'badge' => 'Tips Reports',
+                'badge_color' => 'success',
+                'title' => 'Selectable-Column Excel Export & Roles Permission for Tips Reports',
+                'summary' => 'Added a configurable Excel (.xlsx) export modal on the Tips Report view page with selectable snapshot columns, scope & status filters, single or per-department sheet layouts, optional summary sheet, and dedicated Roles & Permissions control.',
+                'sections' => [
+                    'Tips Report Excel Builder (`TipsReportExportService`, `ViewTipsReport`)' => [
+                        'Created `TipsReportExportService` supporting all 31 `TipsReportItem` snapshot columns (code, name, hierarchy ranks, tenure, attendance counts, PV, adjustments, error %, calculated/unrounded/final payouts, and status/flags) with `Select all / Deselect all` bulk toggle.',
+                        'Added export modal controls on `ViewTipsReport` for scope (`Current Active Tab`, `Specific Tabs / Departments`, `Entire Tips Report`), `Tips Status` (`All`, `Release Only`, `Hold Only`), worksheet layout (`Single Combined Sheet` vs `Separate Sheet per Department` with 31-char name sanitization), TOTAL footer rows, and optional **Summary & Collections** sheet.',
+                    ],
+                    'Roles & Permissions Access Control (`TipsReportResource`, `2026_12_30_115417_sync_tips_report_download_excel_permission`)' => [
+                        'Added `DownloadExcel` (`DownloadExcel:TipsReport`) to `TipsReportResource::getShieldResourcePermissions()`, seeded strictly to `super_admin` initially so roles can be configured explicitly in **Roles & Permissions**, and enforced `TipsReportResource::canShield(\'DownloadExcel\')` on both button visibility and server-side action execution.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.53.3',
                 'date' => '2026-12-30',
