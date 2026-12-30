@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.55.1] - 2026-12-30
+
+### Fixed & Improved
+- **Birthday List Leaving-Date Cutoff & PDF/Widget Parity (`BirthdayListService`, `ReportController`, `BirthdayListWidget`, `AppServiceProvider`)**:
+  - Unified both `/reports/birthdays` (`ReportController::birthdays()`) and `BirthdayListWidget` (Dashboard list & Wishing Card) under `BirthdayListService::getEmployeesForMonth()`.
+  - Excludes employees (even if still marked `Active` or `Resigning This Month` due to missed offboarding) when they have a non-cancelled `Leaver` record whose `leaving_date` is earlier than their birthday day in the selected month, while retaining `Resigning This Month` staff without a recorded leaving date.
+  - Seeded `waldo:widgets:version` via `Cache::add(..., 1)` before `Cache::increment()` in `AppServiceProvider` so first-save widget cache invalidation bumps cleanly from `1` to `2`.
+
 ## [2.55.0] - 2026-12-30
 
 ### Changed & Added

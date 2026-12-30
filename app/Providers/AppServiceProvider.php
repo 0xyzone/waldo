@@ -190,6 +190,7 @@ class AppServiceProvider extends ServiceProvider
             }
 
             if (isset($widgetModels[$class])) {
+                Cache::add('waldo:widgets:version', 1, now()->addYears(5));
                 Cache::increment('waldo:widgets:version');
             }
 

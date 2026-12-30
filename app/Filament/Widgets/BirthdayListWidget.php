@@ -2,7 +2,7 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\Employee;
+use App\Services\BirthdayListService;
 use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Carbon\Carbon;
 use Filament\Widgets\Widget;
@@ -47,51 +47,7 @@ class BirthdayListWidget extends Widget
         $ver = (int) Cache::get('waldo:widgets:version', 1);
 
         return Cache::remember("waldo:widgets:v{$ver}:birthdays:{$year}_{$month}", 120, static function () use ($month, $year): Collection {
-            try {
-                $selectedDate = Carbon::createFromDate($year, $month, 1);
-                $previousMonth = $selectedDate->copy()->subMonth();
-                $cutoffDate = $previousMonth->copy()->setDay(10)->format('Y-m-d');
-
-                return Employee::with(['department:id,name', 'designation:id,name'])
-                    ->select([
-                        'employee_code',
-                        'name',
-                        'department_id',
-                        'designation_id',
-                        'dob_ad',
-                        'join_date_formatted',
-                        'dp_rank',
-                        'rank',
-                    ])
-                    ->where('employee_status', 'Active')
-                    ->whereMonth('dob_ad', $month)
-                    ->get()
-                    ->filter(function ($emp) use ($cutoffDate) {
-                        if (empty($emp->join_date_formatted)) {
-                            return false;
-                        }
-                        try {
-                            $cleanedDate = str_replace(',', '', $emp->join_date_formatted);
-
-                            return Carbon::parse($cleanedDate)->format('Y-m-d') < $cutoffDate;
-                        } catch (\Exception) {
-                            return false;
-                        }
-                    })
-                    ->map(function ($emp) {
-                        $emp->dob_day = $emp->dob_ad ? $emp->dob_ad->day : 99;
-
-                        return $emp;
-                    })
-                    ->sortBy([
-                        ['dp_rank', 'asc'],
-                        ['rank', 'asc'],
-                        ['dob_day', 'asc'],
-                    ])
-                    ->values();
-            } catch (\Exception) {
-                return collect();
-            }
+            return BirthdayListService::getEmployeesForMonth($month, $year);
         });
     }
 

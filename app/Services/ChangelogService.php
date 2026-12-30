@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.55.0';
+    public const CURRENT_VERSION = '2.55.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.55.1',
+                'date' => '2026-12-30',
+                'type' => 'Patch',
+                'badge' => 'Reports & Widgets',
+                'badge_color' => 'info',
+                'title' => 'Birthday List Leaving-Date Cutoff Enforcement & Widget/PDF Parity',
+                'summary' => 'Unified the Printable Birthday List and Dashboard Birthday Widget through BirthdayListService so employees whose non-cancelled Leaver leaving date falls before their birthday day in the selected month are excluded even if offboarding was missed.',
+                'sections' => [
+                    'Unified Leaving-Date Filtering (`BirthdayListService`, `ReportController`, `BirthdayListWidget`, `AppServiceProvider`)' => [
+                        'Extracted `BirthdayListService::getEmployeesForMonth()` shared by both `/reports/birthdays` (`ReportController::birthdays()`) and `BirthdayListWidget` so both use the exact same eligibility and ranking logic.',
+                        'Enforces non-cancelled `leavers.leaving_date` against the employee\'s birthday day in the selected month across all `Active` and `Resigning This Month` staff (excluding employees whose leaving date falls before their birthday day while keeping `Resigning This Month` staff without a recorded leaving date).',
+                        'Updated `AppServiceProvider` widget cache version bump (`Cache::add` + `Cache::increment` on `waldo:widgets:version`) so cold-cache widget saves invalidate immediately instead of remaining at version `1`.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.55.0',
                 'date' => '2026-12-30',

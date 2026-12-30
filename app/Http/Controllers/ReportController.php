@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\User;
+use App\Services\BirthdayListService;
 use App\Services\EmployeeExportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -34,42 +35,8 @@ class ReportController extends Controller
         $month = $request->integer('month');
         $year = $request->integer('year');
 
-        // Joined before the 10th of the previous month relative to selected month/year.
-        // Let's construct that cut-off date:
-        $selectedDate = Carbon::createFromDate($year, $month, 1);
-        $previousMonth = $selectedDate->copy()->subMonth();
-        $cutoffDate = $previousMonth->copy()->setDay(10)->format('Y-m-d');
-
-        $employees = Employee::with(['department', 'designation'])
-            ->whereIn('employee_status', ['Active', 'Resigning this month'])
-            ->whereMonth('dob_ad', $month)
-            ->get()
-            ->filter(function ($emp) use ($cutoffDate) {
-                // join_date_formatted is stored as "dd Month, yyyy" string — parse it for comparison
-                if (empty($emp->join_date_formatted)) {
-                    return false;
-                }
-                try {
-                    $cleanedDate = str_replace(',', '', $emp->join_date_formatted);
-
-                    return Carbon::parse($cleanedDate)->format('Y-m-d') < $cutoffDate;
-                } catch (\Exception) {
-                    return false;
-                }
-            })
-            ->map(function ($emp) {
-                $emp->dob_day = $emp->dob_ad ? $emp->dob_ad->day : 99;
-
-                return $emp;
-            })
-            // Sorting by Department Rank, Overall Rank, then Day of Birth
-            ->sortBy([
-                ['dp_rank', 'asc'],
-                ['rank', 'asc'],
-                ['dob_day', 'asc'],
-            ]);
-
-        $monthName = $selectedDate->format('F');
+        $employees = BirthdayListService::getEmployeesForMonth($month, $year);
+        $monthName = Carbon::createFromDate($year, $month, 1)->format('F');
 
         return view('reports.birthdays', [
             'employees' => $employees,
