@@ -12,6 +12,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Spatie\Permission\Models\Role;
 
@@ -101,8 +102,32 @@ class PanelNoticeForm
                             DateTimePicker::make('ends_at')
                                 ->label('Ends At')
                                 ->nullable()
+                                ->live()
                                 ->native(false)
+                                ->afterStateUpdated(function (Set $set, mixed $state): void {
+                                    if (blank($state)) {
+                                        $set('show_countdown', false);
+                                    }
+                                })
                                 ->helperText('Optional expiry date & time.'),
+                            Toggle::make('show_countdown')
+                                ->label('Show Expiry Countdown')
+                                ->default(false)
+                                ->live()
+                                ->disabled(fn (Get $get): bool => blank($get('ends_at')))
+                                ->helperText(fn (Get $get): string => filled($get('ends_at'))
+                                    ? 'Shows remaining time on the notice banner and automatically hides it once expired.'
+                                    : 'Set an Ends At date & time first to show a countdown.')
+                                ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                                    if ($value && blank($get('ends_at'))) {
+                                        $fail('Set an Ends At date & time before enabling Show Expiry Countdown.');
+                                    }
+                                }),
+                            TextInput::make('sort_order')
+                                ->label('Display Order')
+                                ->numeric()
+                                ->default(0)
+                                ->helperText('Lower numbers appear first.'),
                             Select::make('target_roles')
                                 ->label('Target Roles')
                                 ->multiple()
@@ -112,12 +137,8 @@ class PanelNoticeForm
                                 ->preload()
                                 ->helperText(fn (Get $get): string => $get('show_on_login')
                                     ? 'Must remain empty when "Show on Login / Sign-in Page" is enabled (visitors on login are not signed in yet).'
-                                    : 'Leave empty to show to all panel users.'),
-                            TextInput::make('sort_order')
-                                ->label('Display Order')
-                                ->numeric()
-                                ->default(0)
-                                ->helperText('Lower numbers appear first.'),
+                                    : 'Leave empty to show to all panel users.')
+                                ->columnSpanFull(),
                         ]),
                     ]),
 

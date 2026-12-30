@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.53.2';
+    public const CURRENT_VERSION = '2.53.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.53.3',
+                'date' => '2026-12-30',
+                'type' => 'Patch',
+                'badge' => 'Panel Notices',
+                'badge_color' => 'info',
+                'title' => 'Opt-In Adaptive Expiry Countdown Badge for Scheduled Notices',
+                'summary' => 'Added an optional Show Expiry Countdown toggle linked to Ends At so deadline-driven notices display an adaptive countdown pill and automatically disappear upon expiration.',
+                'sections' => [
+                    'Notice Countdown Control & Auto-Expiry (`PanelNotice`, `PanelNoticeForm`, `PanelNoticesTable`, `panel-notices-banner.blade.php`, `2026_12_30_103855_add_show_countdown_to_panel_notices_table`)' => [
+                        'Added `show_countdown` boolean column (default `false`) and exposed **Show Expiry Countdown** in `PanelNoticeForm`, enabled only when `Ends At` is set (and auto-cleared/validated if `Ends At` is removed), plus a `Countdown enabled` indicator in `PanelNoticesTable`.',
+                        'Calibrated client countdowns against `server_now_ms` (`PanelNotice::toBannerResponse()`) with adaptive formatting (`Ends in 3d 4h` for >= 24h, `Ends in 2h 15m` for 1–24h, and live `Ends in 14m 05s` / `42s` seconds only in the final hour), automatically removing expired notices from the carousel when reaching zero.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.53.2',
                 'date' => '2026-12-30',

@@ -37,6 +37,7 @@ class PanelNotice extends Model
         'show_on_login',
         'starts_at',
         'ends_at',
+        'show_countdown',
         'target_roles',
         'sort_order',
         'created_by',
@@ -51,6 +52,7 @@ class PanelNotice extends Model
             'show_on_login' => 'boolean',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'show_countdown' => 'boolean',
             'target_roles' => 'array',
             'sort_order' => 'integer',
         ];
@@ -255,9 +257,26 @@ class PanelNotice extends Model
                 'icon' => static::resolveIconKey($notice->icon),
                 'style' => $notice->style ?: self::STYLE_INFO,
                 'is_dismissible' => (bool) $notice->is_dismissible,
+                'show_countdown' => (bool) $notice->show_countdown && $notice->ends_at !== null,
+                'ends_at' => $notice->ends_at?->toIso8601String(),
+                'ends_at_ms' => $notice->ends_at?->getTimestampMs(),
                 'version' => (string) ($notice->updated_at?->timestamp ?? 0),
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Build the full banner response payload with calibrated server clock timestamp.
+     *
+     * @param  SupportCollection<int, PanelNotice>  $notices
+     * @return array{notices: list<array<string, mixed>>, server_now_ms: int}
+     */
+    public static function toBannerResponse(SupportCollection $notices): array
+    {
+        return [
+            'notices' => static::toBannerPayloads($notices),
+            'server_now_ms' => now()->getTimestampMs(),
+        ];
     }
 }

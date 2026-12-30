@@ -78,6 +78,7 @@ class PanelNoticesTable
                     ->label('Ends')
                     ->dateTime('M j, Y H:i')
                     ->placeholder('No expiry')
+                    ->description(fn (PanelNotice $record): ?string => ($record->show_countdown && $record->ends_at) ? 'Countdown enabled' : null)
                     ->sortable(),
                 TextColumn::make('updated_at')
                     ->label('Updated')

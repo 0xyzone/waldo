@@ -12,7 +12,7 @@
         ->all();
 
     if ($isLoginVariant) {
-        $initialNotices = \App\Models\PanelNotice::toBannerPayloads(
+        $initialResponse = \App\Models\PanelNotice::toBannerResponse(
             \App\Models\PanelNotice::activeForLoginPage()
         );
         $refreshUrl = '/panel-notices/login';
@@ -20,12 +20,15 @@
     } else {
         $currentUser = \Illuminate\Support\Facades\Auth::user();
         $userModel = $currentUser instanceof \App\Models\User ? $currentUser : null;
-        $initialNotices = \App\Models\PanelNotice::toBannerPayloads(
+        $initialResponse = \App\Models\PanelNotice::toBannerResponse(
             \App\Models\PanelNotice::activeForUser($userModel)
         );
         $refreshUrl = '/panel-notices/active';
         $containerId = 'waldo-panel-notices-container';
     }
+
+    $initialNotices = $initialResponse['notices'];
+    $serverNowMs = $initialResponse['server_now_ms'];
 @endphp
 
 <div
@@ -36,6 +39,9 @@
         defaultIcon: @js(\App\Models\PanelNotice::DEFAULT_ICON),
         isLogin: @js($isLoginVariant),
         refreshUrl: @js($refreshUrl),
+        serverNowMs: @js($serverNowMs),
+        serverOffsetMs: 0,
+        currentMs: @js($serverNowMs),
         dismissedKeys: {},
         activeIndex: 0,
         isPaused: false,
@@ -46,14 +52,24 @@
         dragOffset: 0,
         autoplayIntervalMs: 5000,
         autoplayTimer: null,
+        countdownTimer: null,
         init() {
+            this.calibrateClock(this.serverNowMs);
             this.syncDismissed();
             this.clampIndex();
             this.startAutoplay();
+            this.startCountdownTicker();
             this.bindEcho();
         },
         destroy() {
             this.stopAutoplay();
+            this.stopCountdownTicker();
+        },
+        calibrateClock(serverMs) {
+            if (typeof serverMs === 'number' && Number.isFinite(serverMs)) {
+                this.serverOffsetMs = serverMs - Date.now();
+            }
+            this.currentMs = Date.now() + this.serverOffsetMs;
         },
         iconSvg(icon) {
             return this.icons[icon] || this.icons[this.defaultIcon] || '';
@@ -71,8 +87,85 @@
             this.dismissedKeys = map;
         },
         isVisible(notice) {
+            if (notice.ends_at_ms !== null && notice.ends_at_ms !== undefined && this.currentMs > notice.ends_at_ms) {
+                return false;
+            }
             if (!notice.is_dismissible) return true;
             return !this.dismissedKeys[this.storageKey(notice)];
+        },
+        hasCountdown(notice) {
+            return Boolean(notice.show_countdown && notice.ends_at_ms && notice.ends_at_ms > this.currentMs);
+        },
+        formatCountdown(notice) {
+            if (!this.hasCountdown(notice)) return '';
+
+            const totalSeconds = Math.max(1, Math.ceil((notice.ends_at_ms - this.currentMs) / 1000));
+
+            if (totalSeconds >= 86400) {
+                const days = Math.floor(totalSeconds / 86400);
+                const hours = Math.floor((totalSeconds % 86400) / 3600);
+                return hours > 0 ? `Ends in ${days}d ${hours}h` : `Ends in ${days}d`;
+            }
+
+            if (totalSeconds >= 3600) {
+                const hours = Math.floor(totalSeconds / 3600);
+                const minutes = Math.floor((totalSeconds % 3600) / 60);
+                return minutes > 0 ? `Ends in ${hours}h ${minutes}m` : `Ends in ${hours}h`;
+            }
+
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            if (minutes > 0) {
+                return `Ends in ${minutes}m ${String(seconds).padStart(2, '0')}s`;
+            }
+
+            return `Ends in ${seconds}s`;
+        },
+        startCountdownTicker() {
+            this.stopCountdownTicker();
+
+            const expirableDiffs = this.notices
+                .filter((n) => n.ends_at_ms && n.ends_at_ms > this.currentMs)
+                .map((n) => n.ends_at_ms - this.currentMs);
+
+            if (expirableDiffs.length === 0) {
+                return;
+            }
+
+            const minDiffMs = Math.min(...expirableDiffs);
+            const hasActiveSecondTicker = this.notices.some(
+                (n) => this.hasCountdown(n) && (n.ends_at_ms - this.currentMs) < 3600000
+            );
+
+            let delayMs;
+            if (hasActiveSecondTicker) {
+                delayMs = 1000;
+            } else {
+                const nextMinuteBoundary = 15000;
+                const timeToFinalHour = this.notices
+                    .filter((n) => n.show_countdown && n.ends_at_ms && (n.ends_at_ms - this.currentMs) >= 3600000)
+                    .map((n) => (n.ends_at_ms - this.currentMs) - 3599500);
+                const candidates = [minDiffMs + 50, nextMinuteBoundary, ...timeToFinalHour]
+                    .filter((ms) => ms > 0);
+                delayMs = Math.max(250, Math.min(...candidates));
+            }
+
+            this.countdownTimer = setTimeout(() => {
+                const prevCount = this.visibleNotices().length;
+                this.currentMs = Date.now() + this.serverOffsetMs;
+                const nextCount = this.visibleNotices().length;
+                if (nextCount !== prevCount) {
+                    this.clampIndex();
+                    this.restartAutoplay();
+                }
+                this.startCountdownTicker();
+            }, delayMs);
+        },
+        stopCountdownTicker() {
+            if (this.countdownTimer !== null) {
+                clearTimeout(this.countdownTimer);
+                this.countdownTimer = null;
+            }
         },
         visibleNotices() {
             return this.notices.filter((n) => this.isVisible(n));
@@ -217,10 +310,12 @@
                 if (!res.ok) return;
                 const data = await res.json();
                 if (Array.isArray(data?.notices)) {
+                    this.calibrateClock(data?.server_now_ms);
                     this.notices = data.notices;
                     this.syncDismissed();
                     this.clampIndex();
                     this.restartAutoplay();
+                    this.startCountdownTicker();
                 }
             } catch (_) {
                 // Ignore transient errors
@@ -314,7 +409,7 @@
                 >
                     <div class="{{ $isLoginVariant ? 'flex w-full items-start justify-between gap-3' : 'flex w-full items-start justify-between gap-3 sm:items-center' }}">
                         <div class="{{ $isLoginVariant ? 'flex min-w-0 flex-1 flex-col gap-1.5' : 'flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3.5' }}">
-                            <div class="flex shrink-0 items-center gap-2">
+                            <div class="flex shrink-0 flex-wrap items-center gap-2">
                                 <span
                                     class="flex {{ $isLoginVariant ? 'h-7 w-7 rounded-lg' : 'h-8 w-8 rounded-xl' }} items-center justify-center ring-1"
                                     x-bind:class="accentClass(notice.style)"
@@ -326,6 +421,13 @@
                                     x-bind:title="notice.badge_label"
                                     x-text="notice.badge_label"
                                 ></span>
+                                <span
+                                    x-show="hasCountdown(notice)"
+                                    class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-900/6 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-700 ring-1 ring-slate-900/12 dark:bg-white/10 dark:text-slate-200 dark:ring-white/15"
+                                >
+                                    <x-filament::icon icon="heroicon-m-clock" class="h-3 w-3 shrink-0 opacity-75" />
+                                    <span x-text="formatCountdown(notice)"></span>
+                                </span>
                             </div>
 
                             <p class="text-xs leading-relaxed text-slate-800 dark:text-slate-200 {{ $isLoginVariant ? '' : 'sm:text-sm' }}">

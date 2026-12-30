@@ -244,13 +244,13 @@ Route::get('/panel-notices/active', function () {
     $user = Auth::user();
     $userModel = $user instanceof User ? $user : null;
 
-    return response()->json([
-        'notices' => PanelNotice::toBannerPayloads(PanelNotice::activeForUser($userModel)),
-    ]);
+    return response()->json(
+        PanelNotice::toBannerResponse(PanelNotice::activeForUser($userModel))
+    );
 })->middleware('auth')->name('panel.notices.active');
 
 Route::get('/panel-notices/login', function () {
-    return response()->json([
-        'notices' => PanelNotice::toBannerPayloads(PanelNotice::activeForLoginPage()),
-    ]);
+    return response()->json(
+        PanelNotice::toBannerResponse(PanelNotice::activeForLoginPage())
+    );
 })->middleware('throttle:public-lookup')->name('panel.notices.login');

@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.53.3] - 2026-12-30
+
+### Added
+- **Opt-In Adaptive Notice Expiry Countdown (`PanelNotice`, `PanelNoticeForm`, `PanelNoticesTable`, `panel-notices-banner.blade.php`, `routes/web.php`, `2026_12_30_103855_add_show_countdown_to_panel_notices_table`)**:
+  - Added `show_countdown` (`default false`) to `panel_notices` and an opt-in **Show Expiry Countdown** toggle in `PanelNoticeForm` tied to `ends_at` (with validation & `Countdown enabled` indicator in `PanelNoticesTable`).
+  - Added `PanelNotice::toBannerResponse()` returning `server_now_ms` alongside `ends_at_ms` / `show_countdown` to calibrate client clocks, display adaptive countdowns (`Ends in 3d 4h`, `Ends in 2h 15m`, and ticking seconds only in the final hour), and automatically expire notices out of the carousel at zero.
+
 ## [2.53.2] - 2026-12-30
 
 ### Improved
