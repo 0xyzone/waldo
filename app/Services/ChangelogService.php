@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.54.0';
+    public const CURRENT_VERSION = '2.55.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,25 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.55.0',
+                'date' => '2026-12-30',
+                'type' => 'Minor',
+                'badge' => 'Salary & LBS',
+                'badge_color' => 'warning',
+                'title' => 'Configurable Loyalty Bonus (LBS) 70% / 30% Ratio & Finance Settings Page',
+                'summary' => 'Updated the global Loyalty Bonus Scheme (LBS) ratio from 55% / 45% to 70% Released / 30% Held over 24 months, introduced a permission-controlled Loyalty Bonus Settings page under Finance, and wired live company settings into the Salary Calculator and Copy Summary.',
+                'sections' => [
+                    'Configurable LBS Settings (`LoyaltyBonusSettingsService`, `ManageLoyaltyBonusSettings`, `2026_12_30_154500_sync_loyalty_bonus_settings_and_permissions`)' => [
+                        'Added `LoyaltyBonusSettingsService` backed by `app_settings` (`loyalty_bonus_release_percentage`, `loyalty_bonus_hold_percentage`, `loyalty_bonus_hold_months`) with `70% / 30% / 24 months` defaults and automatic 100%-split derivation.',
+                        'Created **Finance -> Loyalty Bonus Settings** (`ManageLoyaltyBonusSettings`) with reactive Release/Hold split inputs, configurable Hold Cycle Duration (months), live `Rs. 10,000` preview, and collapsible **Action Log History**, gated strictly by `Page:View:ManageLoyaltyBonusSettings` and `Page:Save:ManageLoyaltyBonusSettings` (seeded initially only to `super_admin`).',
+                    ],
+                    'Dynamic Salary Calculator & Copy Summary (`SalaryCalculatorController`, `resources/views/salary-calculator/index.blade.php`)' => [
+                        'Replaced all hardcoded `55% / 45%` and `24`-month multipliers, card labels, sticky summary micro-pills, breakdown rows, and A4 print slip lines with live `AppSetting`-driven LBS configuration.',
+                        'Updated `copySummary()` to include the Loyalty Bonus monthly budget, active release payout, and monthly/full-cycle held reserve totals when Loyalty Bonus is entered.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.54.0',
                 'date' => '2026-12-30',

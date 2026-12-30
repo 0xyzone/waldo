@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Filament\Pages\Changelog;
+use App\Filament\Pages\ManageLoyaltyBonusSettings;
 use App\Filament\Pages\SsfUploadGenerator;
 use App\Filament\Resources\EmployeePromotions\EmployeePromotionResource;
 use App\Filament\Resources\Employees\EmployeeResource;
@@ -25,6 +26,10 @@ class ShieldEnhancedPermissionsTest extends TestCase
 
         $changelogPerms = Changelog::getShieldPagePermissions();
         $this->assertArrayHasKey('view', $changelogPerms);
+
+        $lbsPerms = ManageLoyaltyBonusSettings::getShieldPagePermissions();
+        $this->assertArrayHasKey('view', $lbsPerms);
+        $this->assertArrayHasKey('save', $lbsPerms);
     }
 
     public function test_resources_declare_enhanced_permissions(): void

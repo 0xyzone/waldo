@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.55.0] - 2026-12-30
+
+### Changed & Added
+- **Loyalty Bonus (LBS) 70% / 30% Split & Configurable Finance Settings (`LoyaltyBonusSettingsService`, `ManageLoyaltyBonusSettings`, `SalaryCalculatorController`, `resources/views/salary-calculator/index.blade.php`, `2026_12_30_154500_sync_loyalty_bonus_settings_and_permissions`)**:
+  - Updated the company-wide Loyalty Bonus (LBS) default ratio from `55% Released / 45% Held` to `70% Released / 30% Held` (24-month cycle) backed by `app_settings` (`loyalty_bonus_release_percentage`, `loyalty_bonus_hold_percentage`, `loyalty_bonus_hold_months`).
+  - Added **Finance -> Loyalty Bonus Settings** (`ManageLoyaltyBonusSettings`) with reactive complementary Release % / Hold % split inputs, editable Hold Cycle Duration (months), live calculation preview, Action Log History, and Shield page permissions (`Page:View:ManageLoyaltyBonusSettings`, `Page:Save:ManageLoyaltyBonusSettings`) seeded initially to `super_admin`.
+  - Updated `SalaryCalculatorController` and `salary-calculator/index.blade.php` (sticky summary pills, card inputs/badges, breakdown panel, printable A4 slip, and **Copy Summary** clipboard export) to compute and display live global LBS ratios and cycle months dynamically.
+
 ## [2.54.0] - 2026-12-30
 
 ### Added

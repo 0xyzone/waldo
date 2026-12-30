@@ -315,7 +315,7 @@
                             </template>
                             <template x-if="loyaltyReleasedAmount > 0">
                                 <span class="px-2 py-0.5 rounded-md bg-slate-950/75 border border-emerald-500/25 text-emerald-300 font-mono-numbers">
-                                    Loyalty 55%: +Rs. <span x-text="formatNumber(loyaltyReleasedAmount)"></span>
+                                    Loyalty <span x-text="loyaltyReleaseLabel"></span>: +Rs. <span x-text="formatNumber(loyaltyReleasedAmount)"></span>
                                 </span>
                             </template>
                             <template x-if="clReleaseAmount > 0">
@@ -330,8 +330,11 @@
                                 Co. SSF 20%: Rs. <span x-text="formatNumber(ssf20Amount)"></span>
                             </span>
                             <template x-if="loyaltyHeldAmount > 0">
-                                <span class="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-200 font-mono-numbers" title="45% Held for 24-month completion">
-                                    Held 45%: Rs. <span x-text="formatNumber(loyaltyHeldAmount)"></span>
+                                <span
+                                    class="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-200 font-mono-numbers"
+                                    :title="loyaltyHoldLabel + ' Held for ' + loyaltyCycleMonths + '-month completion'"
+                                >
+                                    Held <span x-text="loyaltyHoldLabel"></span>: Rs. <span x-text="formatNumber(loyaltyHeldAmount)"></span>
                                 </span>
                             </template>
                         </div>
@@ -804,7 +807,7 @@
                         </div>
                     </div>
 
-                    <!-- Section 5: Loyalty Bonus (55% Released Monthly / 45% Held for 24 Months) -->
+                    <!-- Section 5: Loyalty Bonus (LBS Split & Hold Cycle configured globally) -->
                     <div class="glass-panel interactive-card rounded-2xl p-3.5 sm:p-5 space-y-3">
                         <div class="flex items-center justify-between pb-2 border-b border-white/[0.08]">
                             <div class="flex items-center gap-2">
@@ -847,7 +850,7 @@
                                     :class="loyaltyInputMode === 'biannual' ? 'bg-orange-500 text-white shadow-md' : 'text-slate-400 hover:text-white'"
                                 >
                                     <i class="fa-solid fa-layer-group"></i>
-                                    Biannual (÷ 24)
+                                    <span>Cycle (÷ <span x-text="loyaltyCycleMonths"></span>)</span>
                                 </button>
                             </div>
                         </div>
@@ -877,13 +880,13 @@
                                 </button>
                             </div>
                             <p class="text-[11px] text-slate-400" x-show="monthlyLoyaltyBudget > 0">
-                                Equivalent 24-month budget: <span class="font-mono text-slate-200">Rs. <span x-text="formatNumber(round(monthlyLoyaltyBudget * 24))"></span></span>
+                                Equivalent <span x-text="loyaltyCycleMonths"></span>-month budget: <span class="font-mono text-slate-200">Rs. <span x-text="formatNumber(round(monthlyLoyaltyBudget * loyaltyCycleMonths))"></span></span>
                             </p>
                         </div>
 
                         <div x-show="loyaltyInputMode === 'biannual'" class="space-y-1.5" x-cloak>
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                                Biannual Budget (24 Months Total, NPR)
+                                Full-Cycle Budget (<span x-text="loyaltyCycleMonths"></span> Months Total, NPR)
                             </label>
                             <div class="relative">
                                 <input
@@ -906,25 +909,25 @@
                                 </button>
                             </div>
                             <p class="text-[11px] text-slate-400" x-show="monthlyLoyaltyBudget > 0">
-                                Monthly rate (Budget ÷ 24): <span class="font-mono text-slate-200">Rs. <span x-text="formatNumber(monthlyLoyaltyBudget)"></span></span>
+                                Monthly rate (Budget ÷ <span x-text="loyaltyCycleMonths"></span>): <span class="font-mono text-slate-200">Rs. <span x-text="formatNumber(monthlyLoyaltyBudget)"></span></span>
                             </p>
                         </div>
 
                         <div class="grid grid-cols-3 gap-2 pt-1">
                             <div class="rounded-xl bg-slate-950/70 border border-emerald-500/25 p-2.5">
-                                <div class="text-[10px] font-semibold text-slate-400">55% Released</div>
+                                <div class="text-[10px] font-semibold text-slate-400"><span x-text="loyaltyReleaseLabel"></span> Released</div>
                                 <div class="font-mono-numbers text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">
                                     + Rs. <span x-text="formatNumber(loyaltyReleasedAmount)">0.00</span>
                                 </div>
                             </div>
                             <div class="rounded-xl bg-slate-950/70 border border-amber-500/25 p-2.5">
-                                <div class="text-[10px] font-semibold text-slate-400">45% Held / mo</div>
+                                <div class="text-[10px] font-semibold text-slate-400"><span x-text="loyaltyHoldLabel"></span> Held / mo</div>
                                 <div class="font-mono-numbers text-xs sm:text-sm font-bold text-amber-300 mt-0.5">
                                     Rs. <span x-text="formatNumber(loyaltyHeldAmount)">0.00</span>
                                 </div>
                             </div>
                             <div class="rounded-xl bg-slate-950/70 border border-white/[0.08] p-2.5">
-                                <div class="text-[10px] font-semibold text-slate-400">24-Mo Hold</div>
+                                <div class="text-[10px] font-semibold text-slate-400"><span x-text="loyaltyCycleMonths"></span>-Mo Hold</div>
                                 <div class="font-mono-numbers text-xs sm:text-sm font-bold text-slate-200 mt-0.5">
                                     Rs. <span x-text="formatNumber(loyaltyTwoYearHeldTotal)">0.00</span>
                                 </div>
@@ -1116,12 +1119,12 @@
                                 </div>
                             </template>
 
-                            <!-- Loyalty Bonus Release (55% of Monthly) -->
+                            <!-- Loyalty Bonus Release -->
                             <template x-if="loyaltyReleasedAmount > 0">
                                 <div class="flex items-center justify-between py-1 border-b border-white/[0.05]">
                                     <span class="text-slate-300 flex items-center gap-2">
                                         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                                        Loyalty Bonus Release (55% of Rs. <span x-text="formatNumber(monthlyLoyaltyBudget)"></span>)
+                                        Loyalty Bonus Release (<span x-text="loyaltyReleaseLabel"></span> of Rs. <span x-text="formatNumber(monthlyLoyaltyBudget)"></span>)
                                     </span>
                                     <span class="font-mono font-semibold text-emerald-400">
                                         + Rs. <span x-text="formatNumber(loyaltyReleasedAmount)">0.00</span>
@@ -1177,9 +1180,9 @@
                                     <div class="flex items-center justify-between text-xs pt-1 border-t border-amber-500/10">
                                         <span class="flex flex-wrap items-center gap-2 text-slate-200">
                                             <i class="fa-solid fa-vault text-[11px] text-amber-400"></i>
-                                            <span>Loyalty Bonus Held (45%)</span>
+                                            <span>Loyalty Bonus Held (<span x-text="loyaltyHoldLabel"></span>)</span>
                                             <span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/25 font-mono text-[10px] text-amber-300">
-                                                24-Mo Total: Rs. <span x-text="formatNumber(loyaltyTwoYearHeldTotal)"></span>
+                                                <span x-text="loyaltyCycleMonths"></span>-Mo Total: Rs. <span x-text="formatNumber(loyaltyTwoYearHeldTotal)"></span>
                                             </span>
                                         </span>
                                         <span class="font-mono font-bold text-amber-300">
@@ -1554,7 +1557,7 @@
                                 <td style="text-align: right; font-family: monospace;" x-text="formatNumber(festivalAllowanceAmount)"></td>
                             </tr>
                             <tr x-show="loyaltyReleasedAmount > 0">
-                                <td>Loyalty Bonus Release (55% of Monthly)</td>
+                                <td>Loyalty Bonus Release (<span x-text="loyaltyReleaseLabel"></span> of Monthly)</td>
                                 <td style="text-align: right; font-family: monospace;" x-text="formatNumber(loyaltyReleasedAmount)"></td>
                             </tr>
                             <tr x-show="clReleaseAmount > 0">
@@ -1614,7 +1617,7 @@
                                 <td style="text-align: right; font-family: monospace;" x-text="formatNumber(specialOtPerHour)"></td>
                             </tr>
                             <tr x-show="loyaltyHeldAmount > 0">
-                                <td>Loyalty Bonus Held (45% · 2-Yr Reserve)</td>
+                                <td>Loyalty Bonus Held (<span x-text="loyaltyHoldLabel"></span> · <span x-text="loyaltyCycleMonths"></span>-Mo Reserve)</td>
                                 <td style="text-align: right; font-family: monospace;" x-text="formatNumber(loyaltyHeldAmount)"></td>
                             </tr>
                         </tbody>
@@ -1663,7 +1666,17 @@
     </div>
 
     <!-- Alpine.js Calculator Logic with LocalStorage Sync -->
+    @php
+        $resolvedLbsSettings = $lbsSettings ?? \App\Services\LoyaltyBonusSettingsService::getSettings();
+        $lbsGlobalJsSettings = [
+            'releasePercentage' => (float) ($resolvedLbsSettings['release_percentage'] ?? 70),
+            'holdPercentage' => (float) ($resolvedLbsSettings['hold_percentage'] ?? 30),
+            'holdMonths' => (int) ($resolvedLbsSettings['hold_months'] ?? 24),
+        ];
+    @endphp
     <script>
+        const LBS_GLOBAL_SETTINGS = {!! json_encode($lbsGlobalJsSettings, JSON_UNESCAPED_SLASHES) !!};
+
         function salaryCalculator() {
             const STORAGE_KEY = 'waldo_salary_calculator_state_v4';
 
@@ -1717,6 +1730,9 @@
                 loyaltyMonthlyAmount: initial.loyaltyMonthlyAmount,
                 loyaltyBiannualBudget: initial.loyaltyBiannualBudget,
                 clBalance: initial.clBalance,
+                loyaltyReleasePercentage: LBS_GLOBAL_SETTINGS.releasePercentage,
+                loyaltyHoldPercentage: LBS_GLOBAL_SETTINGS.holdPercentage,
+                loyaltyHoldMonths: LBS_GLOBAL_SETTINGS.holdMonths,
 
                 // UI State
                 copied: false,
@@ -1937,23 +1953,43 @@
                     this.workingDays = diffDays;
                 },
 
+                get loyaltyCycleMonths() {
+                    return Math.max(1, Math.round(Number(this.loyaltyHoldMonths || 24)));
+                },
+
+                get loyaltyReleaseRate() {
+                    return Math.max(0, Math.min(100, Number(this.loyaltyReleasePercentage ?? 70))) / 100;
+                },
+
+                get loyaltyHoldRate() {
+                    return Math.max(0, Math.min(100, Number(this.loyaltyHoldPercentage ?? 30))) / 100;
+                },
+
+                get loyaltyReleaseLabel() {
+                    return this.formatPercent(this.loyaltyReleasePercentage);
+                },
+
+                get loyaltyHoldLabel() {
+                    return this.formatPercent(this.loyaltyHoldPercentage);
+                },
+
                 get monthlyLoyaltyBudget() {
                     if (this.loyaltyInputMode === 'biannual') {
-                        return this.round(Math.max(0, Number(this.loyaltyBiannualBudget || 0)) / 24);
+                        return this.round(Math.max(0, Number(this.loyaltyBiannualBudget || 0)) / this.loyaltyCycleMonths);
                     }
                     return this.round(Math.max(0, Number(this.loyaltyMonthlyAmount || 0)));
                 },
 
                 get loyaltyReleasedAmount() {
-                    return this.round(this.monthlyLoyaltyBudget * 0.55);
+                    return this.round(this.monthlyLoyaltyBudget * this.loyaltyReleaseRate);
                 },
 
                 get loyaltyHeldAmount() {
-                    return this.round(this.monthlyLoyaltyBudget * 0.45);
+                    return this.round(this.monthlyLoyaltyBudget * this.loyaltyHoldRate);
                 },
 
                 get loyaltyTwoYearHeldTotal() {
-                    return this.round(this.loyaltyHeldAmount * 24);
+                    return this.round(this.loyaltyHeldAmount * this.loyaltyCycleMonths);
                 },
 
                 get clReleaseAmount() {
@@ -2025,6 +2061,12 @@
                     });
                 },
 
+                formatPercent(val) {
+                    const num = Math.round((Number(val || 0) + Number.EPSILON) * 100) / 100;
+                    const text = Number.isInteger(num) ? String(num) : String(num).replace(/\.?0+$/, '');
+                    return text + '%';
+                },
+
                 async copySummary() {
                     const lines = [
                         `═══════════════════════════════════════════`,
@@ -2048,6 +2090,13 @@
                         `• Total Adjustments: ${this.totalAdjustments >= 0 ? '+' : '-'}Rs. ${this.formatNumber(Math.abs(this.totalAdjustments))}`,
                         ``,
                         this.includeFestival ? `Festival Allowance (${this.workingDays} days on ${this.festivalBasis}): Rs. ${this.formatNumber(this.festivalAllowanceAmount)}\n` : '',
+                        ...(this.monthlyLoyaltyBudget > 0 ? [
+                            `Loyalty Bonus (LBS):`,
+                            `• Monthly Budget: Rs. ${this.formatNumber(this.monthlyLoyaltyBudget)}`,
+                            `• Released (${this.loyaltyReleaseLabel}): +Rs. ${this.formatNumber(this.loyaltyReleasedAmount)}`,
+                            `• Held Reserve (${this.loyaltyHoldLabel}): Rs. ${this.formatNumber(this.loyaltyHeldAmount)}/mo (${this.loyaltyCycleMonths}-Mo Total: Rs. ${this.formatNumber(this.loyaltyTwoYearHeldTotal)})`,
+                            ``,
+                        ] : []),
                         `Social Security Fund (SSF):`,
                         `• Employee Contribution (11%): -Rs. ${this.formatNumber(this.ssf11Amount)}`,
                         `• Employer Contribution (20%): Rs. ${this.formatNumber(this.ssf20Amount)}`,
