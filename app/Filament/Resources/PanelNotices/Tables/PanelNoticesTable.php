@@ -23,6 +23,8 @@ class PanelNoticesTable
                 TextColumn::make('badge_label')
                     ->label('Badge')
                     ->badge()
+                    ->icon(fn (PanelNotice $record): string => PanelNotice::resolveHeroicon($record->icon))
+                    ->limit(20)
                     ->color(fn (PanelNotice $record): string => match ($record->style) {
                         PanelNotice::STYLE_SUCCESS => 'success',
                         PanelNotice::STYLE_WARNING => 'warning',
@@ -94,6 +96,10 @@ class PanelNoticesTable
                 SelectFilter::make('style')
                     ->label('Style')
                     ->options(PanelNotice::styleOptions())
+                    ->native(false),
+                SelectFilter::make('icon')
+                    ->label('Icon')
+                    ->options(PanelNotice::iconFilterOptions())
                     ->native(false),
             ])
             ->recordActions([

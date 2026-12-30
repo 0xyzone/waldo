@@ -4,6 +4,12 @@
 
 @php
     $isLoginVariant = $variant === 'login';
+    $iconClass = $isLoginVariant ? 'h-3.5 w-3.5' : 'h-4 w-4';
+    $iconSvgs = collect(\App\Models\PanelNotice::iconCatalog())
+        ->mapWithKeys(fn (array $meta, string $key): array => [
+            $key => svg($meta['heroicon'], $iconClass)->toHtml(),
+        ])
+        ->all();
 
     if ($isLoginVariant) {
         $initialNotices = \App\Models\PanelNotice::toBannerPayloads(
@@ -26,12 +32,17 @@
     id="{{ $containerId }}"
     x-data="{
         notices: @js($initialNotices),
+        icons: @js($iconSvgs),
+        defaultIcon: @js(\App\Models\PanelNotice::DEFAULT_ICON),
         isLogin: @js($isLoginVariant),
         refreshUrl: @js($refreshUrl),
         dismissedKeys: {},
         init() {
             this.syncDismissed();
             this.bindEcho();
+        },
+        iconSvg(icon) {
+            return this.icons[icon] || this.icons[this.defaultIcon] || '';
         },
         storageKey(notice) {
             return `waldo_panel_notice_dismissed_${notice.id}_${notice.version}`;
@@ -148,12 +159,12 @@
                         <span
                             class="flex {{ $isLoginVariant ? 'h-7 w-7 rounded-lg' : 'h-8 w-8 rounded-xl' }} items-center justify-center ring-1"
                             x-bind:class="accentClass(notice.style)"
-                        >
-                            <x-filament::icon icon="heroicon-m-megaphone" class="{{ $isLoginVariant ? 'h-3.5 w-3.5' : 'h-4 w-4' }}" />
-                        </span>
+                            x-html="iconSvg(notice.icon)"
+                        ></span>
                         <span
-                            class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ring-1"
+                            class="inline-block max-w-[180px] truncate whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ring-1"
                             x-bind:class="accentClass(notice.style)"
+                            x-bind:title="notice.badge_label"
                             x-text="notice.badge_label"
                         ></span>
                     </div>

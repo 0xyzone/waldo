@@ -23,7 +23,7 @@ class PanelNoticeForm
             ->components([
                 Section::make('Notice Content')
                     ->schema([
-                        Grid::make(2)->schema([
+                        Grid::make(['default' => 1, 'md' => 3])->schema([
                             TextInput::make('title')
                                 ->label('Heading')
                                 ->required()
@@ -39,14 +39,25 @@ class PanelNoticeForm
                             TextInput::make('badge_label')
                                 ->label('Badge Text')
                                 ->default('Notice')
+                                ->placeholder('Notice')
                                 ->required()
-                                ->maxLength(40),
+                                ->maxLength(20)
+                                ->helperText('Short 1–2 word pill label (max 20 characters).'),
                             Select::make('style')
                                 ->label('Banner Style')
                                 ->options(PanelNotice::styleOptions())
                                 ->default(PanelNotice::STYLE_INFO)
                                 ->required()
                                 ->native(false),
+                            Select::make('icon')
+                                ->label('Notification Icon')
+                                ->options(fn (): array => PanelNotice::iconSelectOptions())
+                                ->default(PanelNotice::DEFAULT_ICON)
+                                ->required()
+                                ->allowHtml()
+                                ->searchable()
+                                ->native(false)
+                                ->in(array_keys(PanelNotice::iconCatalog())),
                         ]),
                     ]),
 

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Auth;
 
 class PanelNotice extends Model
@@ -22,10 +23,13 @@ class PanelNotice extends Model
 
     public const STYLE_DANGER = 'danger';
 
+    public const DEFAULT_ICON = 'megaphone';
+
     protected $fillable = [
         'title',
         'message',
         'badge_label',
+        'icon',
         'style',
         'is_active',
         'is_dismissible',
@@ -96,6 +100,84 @@ class PanelNotice extends Model
     }
 
     /**
+     * Curated Heroicons available for notification banners.
+     *
+     * @return array<string, array{label: string, heroicon: string}>
+     */
+    public static function iconCatalog(): array
+    {
+        return [
+            'megaphone' => ['label' => 'Announcement (Megaphone)', 'heroicon' => 'heroicon-m-megaphone'],
+            'information-circle' => ['label' => 'Information', 'heroicon' => 'heroicon-m-information-circle'],
+            'check-circle' => ['label' => 'Success (Checkmark)', 'heroicon' => 'heroicon-m-check-circle'],
+            'exclamation-triangle' => ['label' => 'Warning (Triangle)', 'heroicon' => 'heroicon-m-exclamation-triangle'],
+            'shield-exclamation' => ['label' => 'Urgent Alert (Shield)', 'heroicon' => 'heroicon-m-shield-exclamation'],
+            'bell-alert' => ['label' => 'Notification (Bell)', 'heroicon' => 'heroicon-m-bell-alert'],
+            'clock' => ['label' => 'Schedule / Time (Clock)', 'heroicon' => 'heroicon-m-clock'],
+            'calendar-days' => ['label' => 'Date / Event (Calendar)', 'heroicon' => 'heroicon-m-calendar-days'],
+            'wrench-screwdriver' => ['label' => 'Maintenance (Wrench)', 'heroicon' => 'heroicon-m-wrench-screwdriver'],
+            'sparkles' => ['label' => 'Update / New (Sparkles)', 'heroicon' => 'heroicon-m-sparkles'],
+            'shield-check' => ['label' => 'Security / Verified (Shield)', 'heroicon' => 'heroicon-m-shield-check'],
+            'lock-closed' => ['label' => 'Sign-in / Access (Lock)', 'heroicon' => 'heroicon-m-lock-closed'],
+            'rocket-launch' => ['label' => 'Release / Launch (Rocket)', 'heroicon' => 'heroicon-m-rocket-launch'],
+            'user-group' => ['label' => 'Team / Staff (Users)', 'heroicon' => 'heroicon-m-user-group'],
+        ];
+    }
+
+    public static function resolveIconKey(?string $icon): string
+    {
+        $catalog = static::iconCatalog();
+
+        return ($icon && isset($catalog[$icon])) ? $icon : self::DEFAULT_ICON;
+    }
+
+    public static function resolveHeroicon(?string $icon): string
+    {
+        $key = static::resolveIconKey($icon);
+
+        return static::iconCatalog()[$key]['heroicon'];
+    }
+
+    /**
+     * HTML select options pairing each icon preview SVG with its plain-English label.
+     *
+     * @return array<string, string>
+     */
+    public static function iconSelectOptions(): array
+    {
+        $options = [];
+
+        foreach (static::iconCatalog() as $key => $meta) {
+            $iconHtml = svg($meta['heroicon'], 'h-4 w-4 shrink-0', [
+                'style' => 'width:1rem;height:1rem;flex-shrink:0;',
+            ])->toHtml();
+
+            $options[$key] = '<span style="display:inline-flex;align-items:center;gap:0.5rem;">'
+                .$iconHtml
+                .'<span>'.e($meta['label']).'</span>'
+                .'</span>';
+        }
+
+        return $options;
+    }
+
+    /**
+     * Plain-text icon options for table filters.
+     *
+     * @return array<string, string>
+     */
+    public static function iconFilterOptions(): array
+    {
+        $options = [];
+
+        foreach (static::iconCatalog() as $key => $meta) {
+            $options[$key] = $meta['label'];
+        }
+
+        return $options;
+    }
+
+    /**
      * Base query for active, within-schedule notices ordered for banner display.
      */
     protected static function activeScheduleQuery(): Builder
@@ -159,10 +241,10 @@ class PanelNotice extends Model
     /**
      * Format a collection of notices into JSON/Alpine banner payloads.
      *
-     * @param  Collection<int, PanelNotice>  $notices
+     * @param  SupportCollection<int, PanelNotice>  $notices
      * @return list<array<string, mixed>>
      */
-    public static function toBannerPayloads(Collection $notices): array
+    public static function toBannerPayloads(SupportCollection $notices): array
     {
         return $notices
             ->map(fn (PanelNotice $notice): array => [
@@ -170,6 +252,7 @@ class PanelNotice extends Model
                 'title' => $notice->title,
                 'message' => $notice->message,
                 'badge_label' => $notice->badge_label ?: 'Notice',
+                'icon' => static::resolveIconKey($notice->icon),
                 'style' => $notice->style ?: self::STYLE_INFO,
                 'is_dismissible' => (bool) $notice->is_dismissible,
                 'version' => (string) ($notice->updated_at?->timestamp ?? 0),

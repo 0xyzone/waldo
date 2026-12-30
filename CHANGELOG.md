@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.53.1] - 2026-12-30
+
+### Added & Improved
+- **Panel Notice Icon Picker & 20-Char Badge Pill Limit (`PanelNotice`, `PanelNoticeForm`, `PanelNoticesTable`, `panel-notices-banner.blade.php`, `2026_12_30_100033_add_icon_to_panel_notices_table`)**:
+  - Added `icon` (`default 'megaphone'`) and `PanelNotice::iconCatalog()` offering 14 selectable Heroicons with live SVG option previews in `PanelNoticeForm`, dynamic icon rendering in Portal/Login banners, and badge icon + `Icon` filter support in `PanelNoticesTable`.
+  - Tightened **Badge Text** validation in `PanelNoticeForm` from 40 to 20 characters and added `max-w-[180px] truncate whitespace-nowrap` on banner pills (`->limit(20)` in `PanelNoticesTable`) to guarantee clean pill sizing across mobile and desktop layouts.
+
 ## [2.53.0] - 2026-12-30
 
 ### Added

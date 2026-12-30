@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.53.0';
+    public const CURRENT_VERSION = '2.53.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,24 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.53.1',
+                'date' => '2026-12-30',
+                'type' => 'Patch',
+                'badge' => 'Panel Notices',
+                'badge_color' => 'info',
+                'title' => 'Selectable Panel Notice Icons & 20-Character Badge Pill Limit',
+                'summary' => 'Added a curated 14-icon Heroicon picker with inline SVG previews for Panel Notices and tightened the Badge Text pill limit to 20 characters with truncation guards across banners and tables.',
+                'sections' => [
+                    'Notification Icon Selector (`PanelNotice`, `PanelNoticeForm`, `PanelNoticesTable`, `panel-notices-banner.blade.php`)' => [
+                        'Added `icon` column (`2026_12_30_100033_add_icon_to_panel_notices_table`, default `megaphone`) and `PanelNotice::iconCatalog()` with 14 curated Heroicons rendered as live inline SVG previews inside `PanelNoticeForm`.',
+                        'Rendered the chosen icon dynamically in both Portal and Login banners (preserving live Echo/JSON updates) as well as inside the `Badge` column and `Icon` filter in `PanelNoticesTable`.',
+                    ],
+                    'Badge Text Length & UI Safeguard (`PanelNoticeForm`, `PanelNoticesTable`, `panel-notices-banner.blade.php`)' => [
+                        'Tightened `badge_label` max length in `PanelNoticeForm` from 40 to 20 characters and added `max-w-[180px] truncate whitespace-nowrap` on the banner pill plus `->limit(20)` in `PanelNoticesTable` so legacy or long tags cannot distort the UI.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.53.0',
                 'date' => '2026-12-29',
