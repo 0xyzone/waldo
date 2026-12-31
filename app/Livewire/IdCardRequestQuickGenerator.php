@@ -25,6 +25,8 @@ class IdCardRequestQuickGenerator extends Component
 
     public ?string $issuedDate = null;
 
+    public string $tenure = IdCardPrintReport::DEFAULT_TENURE;
+
     public ?string $expiryDate = null;
 
     /**
@@ -51,8 +53,9 @@ class IdCardRequestQuickGenerator extends Component
         }
 
         $today = now();
+        $this->tenure = IdCardPrintReport::getDefaultTenure();
         $this->issuedDate = $today->toDateString();
-        $this->expiryDate = IdCardPrintReport::computeExpiryDate($today)?->toDateString();
+        $this->expiryDate = IdCardPrintReport::computeExpiryDate($today, $this->tenure)?->toDateString();
 
         $this->resetToRequestDefaults(dispatch: false);
     }
@@ -96,6 +99,11 @@ class IdCardRequestQuickGenerator extends Component
      */
     public function getQuickPayloadProperty(): array
     {
+        $today = now();
+        $this->tenure = IdCardPrintReport::getDefaultTenure();
+        $this->issuedDate = $today->toDateString();
+        $this->expiryDate = IdCardPrintReport::computeExpiryDate($today, $this->tenure)?->toDateString();
+
         $service = app(IdCardGenerationService::class);
         $requestRecord = $this->requestRecord;
 
@@ -142,28 +150,29 @@ class IdCardRequestQuickGenerator extends Component
         $this->dispatchQuickState();
     }
 
+    public function updatedTenure(?string $state): void
+    {
+        if (IdCardPrintReport::isPresetTenure($state) && filled($this->issuedDate)) {
+            $this->expiryDate = IdCardPrintReport::computeExpiryDate($this->issuedDate, $state)?->toDateString();
+        }
+
+        $this->syncOverrideCardDates();
+        $this->dispatchQuickState();
+    }
+
     public function updatedIssuedDate(?string $state): void
     {
-        if (filled($state)) {
-            $this->expiryDate = IdCardPrintReport::computeExpiryDate($state)?->toDateString();
+        if (filled($state) && IdCardPrintReport::isPresetTenure($this->tenure)) {
+            $this->expiryDate = IdCardPrintReport::computeExpiryDate($state, $this->tenure)?->toDateString();
         }
 
-        $allowed = IdCardVariableService::allowedKeys();
-        if (in_array('issued_date', $allowed, true)) {
-            $this->overrideVars['issued_date'] = IdCardVariableService::formatDate($this->issuedDate);
-        }
-        if (in_array('expiry_date', $allowed, true)) {
-            $this->overrideVars['expiry_date'] = IdCardVariableService::formatDate($this->expiryDate);
-        }
-
+        $this->syncOverrideCardDates();
         $this->dispatchQuickState();
     }
 
     public function updatedExpiryDate(): void
     {
-        if (in_array('expiry_date', IdCardVariableService::allowedKeys(), true)) {
-            $this->overrideVars['expiry_date'] = IdCardVariableService::formatDate($this->expiryDate);
-        }
+        $this->syncOverrideCardDates();
         $this->dispatchQuickState();
     }
 
@@ -186,6 +195,11 @@ class IdCardRequestQuickGenerator extends Component
 
             return;
         }
+
+        $today = now();
+        $this->tenure = IdCardPrintReport::getDefaultTenure();
+        $this->issuedDate = $today->toDateString();
+        $this->expiryDate = IdCardPrintReport::computeExpiryDate($today, $this->tenure)?->toDateString();
 
         $service = app(IdCardGenerationService::class);
         $base = $service->buildCardFromRequest(
@@ -237,6 +251,17 @@ class IdCardRequestQuickGenerator extends Component
     public function render(): View
     {
         return view('livewire.id-card-request-quick-generator');
+    }
+
+    private function syncOverrideCardDates(): void
+    {
+        $allowed = IdCardVariableService::allowedKeys();
+        if (in_array('issued_date', $allowed, true)) {
+            $this->overrideVars['issued_date'] = IdCardVariableService::formatDate($this->issuedDate);
+        }
+        if (in_array('expiry_date', $allowed, true)) {
+            $this->overrideVars['expiry_date'] = IdCardVariableService::formatDate($this->expiryDate);
+        }
     }
 
     private function dispatchQuickState(): void

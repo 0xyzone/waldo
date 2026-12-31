@@ -2,7 +2,15 @@
 
 All notable changes to the **Waldo Enterprise Operations Portal** are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [2.57.0] - 2026-12-31
+
+### Added & Improved
+- **Calendar Date Pickers & Card Tenure Dropdown Across All ID Card Workflows (`IdCardPrintReport`, `IdCardValidityFields`, `ManageIdCardPrintSettings`, `IdCardPrintReportForm`, `ViewIdCardPrintReport`, `GenerateIdCards`, `IdCardRequestQuickGenerator`, `InteractsWithIdCardStudio`, `ad-date-picker`, `theme-select`, `id-card-date-tenure-controls`)**:
+  - Added preset tenure options (`1 Month`, `2 Months`, `3 Months`, `6 Months`, `9 Months`, `1 Year`, `2 Years`, `3 Years`, plus `Custom Expiry Date`) using inclusive duration math (`Issued Date + duration - 1 day`) and automatic preset inference when editing existing records or overrides.
+  - Added **Default ID Card Tenure** under **IT -> ID Card Print Settings** (`id_card_default_tenure`, defaulting to `1 Year`) with live preview and Action Log tracking.
+  - Unified all ID Card date selection across batch creation/editing, item modals, ZIP generation, Export-Only `Override ID Card Data`, `ID Card Requests` quick generation/overrides, and `ID Card Template Studio` preview toolbars to display custom **Issued Date** calendar pickers and **Card Tenure** dropdowns with inline `Expires: DD MMM YYYY` preview text, revealing **Custom Expiry Date** only when `Custom Expiry Date` is selected.
 
 ## [2.56.0] - 2026-12-31
 

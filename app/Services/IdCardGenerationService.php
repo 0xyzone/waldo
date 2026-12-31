@@ -458,7 +458,7 @@ class IdCardGenerationService
                     ->first();
         }
 
-        $defaultIssued = $issuedDate ?? IdCardPrintReport::computeExpiryDate(now())?->copy()->subYear()->addDay() ?? now();
+        $defaultIssued = $issuedDate ?? now();
         $defaultExpiry = $expiryDate ?? IdCardPrintReport::computeExpiryDate($defaultIssued) ?? now()->addYear()->subDay();
 
         if (! $employee instanceof Employee) {

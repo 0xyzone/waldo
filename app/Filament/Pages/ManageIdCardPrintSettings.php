@@ -63,6 +63,8 @@ class ManageIdCardPrintSettings extends Page
 
     public int|string $default_jpg_quality = IdCardTemplate::DEFAULT_JPG_QUALITY;
 
+    public string $default_tenure = IdCardPrintReport::DEFAULT_TENURE;
+
     /**
      * @var array<string, bool>
      */
@@ -91,6 +93,7 @@ class ManageIdCardPrintSettings extends Page
         $this->default_dpi = $defaults['dpi'];
         $this->default_bleed_mm = $defaults['bleed_mm'];
         $this->default_jpg_quality = $defaults['jpg_quality'];
+        $this->default_tenure = IdCardPrintReport::getDefaultTenure();
 
         $allowedSet = array_flip(IdCardVariableService::allowedKeys());
         $vars = [];
@@ -229,6 +232,18 @@ class ManageIdCardPrintSettings extends Page
                                 ->suffix('%')
                                 ->required()
                                 ->disabled(! $canSave),
+
+                            Select::make('default_tenure')
+                                ->label('Default ID Card Tenure')
+                                ->options(IdCardPrintReport::presetTenureOptions())
+                                ->helperText(function (?string $state): string {
+                                    $sampleExpiry = IdCardPrintReport::computeExpiryDate('2027-01-01', $state)?->format('d M Y') ?? '31 Dec 2027';
+
+                                    return "Pre-selected validity duration (e.g. 01 Jan 2027 → {$sampleExpiry}).";
+                                })
+                                ->required()
+                                ->live()
+                                ->disabled(! $canSave),
                         ]),
 
                     TextEntry::make('default_pixel_preview')
@@ -306,6 +321,7 @@ class ManageIdCardPrintSettings extends Page
             'default_dpi' => ['required', 'integer', 'min:72', 'max:1200'],
             'default_bleed_mm' => ['required', 'numeric', 'min:0', 'max:10'],
             'default_jpg_quality' => ['required', 'integer', 'min:60', 'max:100'],
+            'default_tenure' => ['required', 'in:'.implode(',', array_keys(IdCardPrintReport::tenureMonthsMap()))],
         ]);
 
         $normalizedPath = IdCardPrintReport::normalizeImagePath($this->image_path);
@@ -323,6 +339,7 @@ class ManageIdCardPrintSettings extends Page
         AppSetting::set(IdCardTemplate::SETTING_DEFAULT_DPI, (string) ((int) $this->default_dpi));
         AppSetting::set(IdCardTemplate::SETTING_DEFAULT_BLEED_MM, number_format((float) $this->default_bleed_mm, 2, '.', ''));
         AppSetting::set(IdCardTemplate::SETTING_DEFAULT_JPG_QUALITY, (string) ((int) $this->default_jpg_quality));
+        AppSetting::set(IdCardPrintReport::SETTING_DEFAULT_TENURE, $this->default_tenure);
 
         if ($this->isCurrentUserSuperAdmin()) {
             $enabledKeys = [];
@@ -359,6 +376,7 @@ class ManageIdCardPrintSettings extends Page
                 IdCardTemplate::SETTING_DEFAULT_DPI,
                 IdCardTemplate::SETTING_DEFAULT_BLEED_MM,
                 IdCardTemplate::SETTING_DEFAULT_JPG_QUALITY,
+                IdCardPrintReport::SETTING_DEFAULT_TENURE,
                 IdCardVariableService::SETTING_ALLOWED_VARIABLES,
             ])
             ->orderByDesc('created_at')
@@ -378,6 +396,7 @@ class ManageIdCardPrintSettings extends Page
             IdCardTemplate::SETTING_DEFAULT_DPI => 'Default Print DPI',
             IdCardTemplate::SETTING_DEFAULT_BLEED_MM => 'Default Print Bleed (mm)',
             IdCardTemplate::SETTING_DEFAULT_JPG_QUALITY => 'Default JPG Quality (%)',
+            IdCardPrintReport::SETTING_DEFAULT_TENURE => 'Default ID Card Tenure',
             IdCardVariableService::SETTING_ALLOWED_VARIABLES => 'Allowed Template Variables',
             default => $key,
         };

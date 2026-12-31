@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\IdCardPrintReports\Pages;
 
-use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
+use App\Filament\Components\IdCardValidityFields;
 use App\Filament\Pages\GenerateIdCards;
 use App\Filament\Pages\ManageIdCardPrintSettings;
 use App\Filament\Resources\IdCardPrintReports\IdCardPrintReportResource;
@@ -422,15 +422,21 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                                 ->required(),
                             TextInput::make('notes')->label('Notes'),
                         ])
-                        ->fillForm(fn (IdCardPrintReportItem $record) => [
-                            'employee_name' => $record->employee_name,
-                            'department' => $record->department,
-                            'designation' => $record->designation,
-                            'issued_date' => $record->getEffectiveIssuedDate($this->record)?->toDateString(),
-                            'expiry_date' => $record->getEffectiveExpiryDate($this->record)?->toDateString(),
-                            'status' => $record->status,
-                            'notes' => $record->notes,
-                        ])
+                        ->fillForm(function (IdCardPrintReportItem $record): array {
+                            $issuedYmd = $record->getEffectiveIssuedDate($this->record)?->toDateString();
+                            $expiryYmd = $record->getEffectiveExpiryDate($this->record)?->toDateString();
+
+                            return [
+                                'employee_name' => $record->employee_name,
+                                'department' => $record->department,
+                                'designation' => $record->designation,
+                                'issued_date' => $issuedYmd,
+                                'tenure' => IdCardPrintReport::inferTenureFromDates($issuedYmd, $expiryYmd),
+                                'expiry_date' => $expiryYmd,
+                                'status' => $record->status,
+                                'notes' => $record->notes,
+                            ];
+                        })
                         ->action(function (IdCardPrintReportItem $record, array $data) {
                             $issuedDate = $data['issued_date'] ?? null;
                             $expiryDate = $data['expiry_date'] ?? IdCardPrintReport::computeExpiryDate($issuedDate)?->toDateString();
@@ -634,30 +640,25 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
 
     private function makeIssuedAndExpiryGrid(bool $forAdd = false): Grid
     {
-        $defaultIssued = $this->record->issued_date?->toDateString() ?? now()->toDateString();
-        $defaultExpiry = $this->record->expiry_date?->toDateString()
-            ?? IdCardPrintReport::computeExpiryDate($defaultIssued)?->toDateString();
+        $defaultIssued = $forAdd
+            ? ($this->record->issued_date?->toDateString() ?? now()->toDateString())
+            : null;
+        $defaultExpiry = $forAdd
+            ? ($this->record->expiry_date?->toDateString()
+                ?? IdCardPrintReport::computeExpiryDate($defaultIssued)?->toDateString())
+            : null;
 
-        $issuedField = DatePicker::make('issued_date')
-            ->label('Issued Date')
-            ->live()
-            ->afterStateUpdated(function (Set $set, mixed $state): void {
-                $set('expiry_date', IdCardPrintReport::computeExpiryDate($state)?->toDateString());
-            });
-
-        $expiryField = DatePicker::make('expiry_date')
-            ->label('Expiry Date')
-            ->helperText('Auto-populated as Issued Date + 1 year minus 1 day (e.g. 01 Jan 2027 → 31 Dec 2027).');
-
-        if ($forAdd) {
-            $issuedField->default($defaultIssued)->required();
-            $expiryField->default($defaultExpiry)->required();
-        }
-
-        return Grid::make(2)->schema([
-            $issuedField,
-            $expiryField,
-        ]);
+        return IdCardValidityFields::makeGrid(
+            issuedKey: 'issued_date',
+            tenureKey: 'tenure',
+            expiryKey: 'expiry_date',
+            issuedLabel: 'Issued Date',
+            tenureLabel: 'Card Tenure',
+            expiryLabel: 'Custom Expiry Date',
+            required: $forAdd,
+            defaultIssued: $defaultIssued,
+            defaultExpiry: $defaultExpiry,
+        );
     }
 
     protected function getHeaderActions(): array

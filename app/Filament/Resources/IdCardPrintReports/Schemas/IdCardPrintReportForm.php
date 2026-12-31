@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\IdCardPrintReports\Schemas;
 
 use App\Filament\Components\ActionLogSection;
+use App\Filament\Components\IdCardValidityFields;
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Models\Employee;
 use App\Models\IdCardPrintReport;
@@ -55,20 +56,18 @@ class IdCardPrintReportForm
                                 ])
                                 ->default('active')
                                 ->required(),
-                            DatePicker::make('issued_date')
-                                ->label('ID Card Issued Date')
-                                ->default(now()->toDateString())
-                                ->live()
-                                ->afterStateUpdated(function (Set $set, mixed $state): void {
-                                    $set('expiry_date', IdCardPrintReport::computeExpiryDate($state)?->toDateString());
-                                })
-                                ->helperText('Default Issued Date applied to all employees in this batch.')
-                                ->required(),
-                            DatePicker::make('expiry_date')
-                                ->label('ID Card Expiry Date')
-                                ->default(now()->addYear()->subDay()->toDateString())
-                                ->helperText('Auto-populated as Issued Date + 1 year minus 1 day (e.g. 01 Jan 2027 → 31 Dec 2027).')
-                                ->required(),
+                            ...IdCardValidityFields::schema(
+                                issuedKey: 'issued_date',
+                                tenureKey: 'tenure',
+                                expiryKey: 'expiry_date',
+                                issuedLabel: 'ID Card Issued Date',
+                                tenureLabel: 'Card Tenure',
+                                expiryLabel: 'Custom Expiry Date',
+                                required: true,
+                                defaultIssued: now()->toDateString(),
+                                defaultExpiry: IdCardPrintReport::computeExpiryDate(now())?->toDateString(),
+                                issuedHelper: 'Default Issued Date applied to all employees in this batch.',
+                            ),
                         ]),
                         Textarea::make('notes')
                             ->label('Batch Notes / Instructions')

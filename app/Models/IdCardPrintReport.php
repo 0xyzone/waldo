@@ -21,6 +21,12 @@ class IdCardPrintReport extends Model
 
     public const DEFAULT_IMAGE_EXTENSION = '.png';
 
+    public const SETTING_DEFAULT_TENURE = 'id_card_default_tenure';
+
+    public const DEFAULT_TENURE = '1_year';
+
+    public const TENURE_CUSTOM = 'custom';
+
     protected $fillable = [
         'title',
         'batch_date',
@@ -92,13 +98,114 @@ class IdCardPrintReport extends Model
     }
 
     /**
-     * Calculate ID Card Expiry Date using a 1-year span minus 1 day (e.g. 01 Jan 2027 -> 31 Dec 2027).
+     * Ordered preset and custom ID card validity tenure options for dropdowns.
+     *
+     * @return array<string, string>
      */
-    public static function computeExpiryDate(CarbonInterface|string|null $issuedDate): ?Carbon
+    public static function tenureOptions(): array
+    {
+        return [
+            '1_month' => '1 Month',
+            '2_months' => '2 Months',
+            '3_months' => '3 Months',
+            '6_months' => '6 Months',
+            '9_months' => '9 Months',
+            '1_year' => '1 Year',
+            '2_years' => '2 Years',
+            '3_years' => '3 Years',
+            self::TENURE_CUSTOM => 'Custom Expiry Date',
+        ];
+    }
+
+    /**
+     * Preset tenure keys mapped to month counts.
+     *
+     * @return array<string, int>
+     */
+    public static function tenureMonthsMap(): array
+    {
+        return [
+            '1_month' => 1,
+            '2_months' => 2,
+            '3_months' => 3,
+            '6_months' => 6,
+            '9_months' => 9,
+            '1_year' => 12,
+            '2_years' => 24,
+            '3_years' => 36,
+        ];
+    }
+
+    /**
+     * Preset-only tenure options (excludes Custom Expiry Date for settings defaults).
+     *
+     * @return array<string, string>
+     */
+    public static function presetTenureOptions(): array
+    {
+        $options = self::tenureOptions();
+        unset($options[self::TENURE_CUSTOM]);
+
+        return $options;
+    }
+
+    public static function isPresetTenure(?string $tenure): bool
+    {
+        return $tenure !== null && array_key_exists($tenure, self::tenureMonthsMap());
+    }
+
+    public static function getDefaultTenure(): string
+    {
+        $configured = (string) (AppSetting::get(self::SETTING_DEFAULT_TENURE, self::DEFAULT_TENURE) ?? self::DEFAULT_TENURE);
+
+        return self::isPresetTenure($configured) ? $configured : self::DEFAULT_TENURE;
+    }
+
+    /**
+     * Calculate ID Card Expiry Date using inclusive calendar months minus 1 day
+     * (e.g. 01 Jan 2027 + 1 Month -> 31 Jan 2027, + 3 Months -> 31 Mar 2027, + 1 Year -> 31 Dec 2027).
+     */
+    public static function computeExpiryDate(CarbonInterface|string|null $issuedDate, ?string $tenure = null): ?Carbon
     {
         $parsed = Employee::parseDateValue($issuedDate);
+        if (! $parsed instanceof Carbon) {
+            return null;
+        }
 
-        return $parsed?->copy()->addYear()->subDay();
+        $map = self::tenureMonthsMap();
+        $resolvedKey = self::isPresetTenure($tenure) ? (string) $tenure : self::getDefaultTenure();
+        $months = $map[$resolvedKey] ?? 12;
+
+        return $parsed->copy()->addMonthsNoOverflow($months)->subDay();
+    }
+
+    /**
+     * Match an existing Issued Date + Expiry Date pair back to a preset tenure key, or 'custom'.
+     */
+    public static function inferTenureFromDates(
+        CarbonInterface|string|null $issuedDate,
+        CarbonInterface|string|null $expiryDate,
+    ): string {
+        $issued = Employee::parseDateValue($issuedDate);
+        $expiry = Employee::parseDateValue($expiryDate);
+
+        if (! $issued instanceof Carbon || ! $expiry instanceof Carbon) {
+            return self::getDefaultTenure();
+        }
+
+        $targetYmd = $expiry->toDateString();
+        foreach (array_keys(self::tenureMonthsMap()) as $key) {
+            if (self::computeExpiryDate($issued, $key)?->toDateString() === $targetYmd) {
+                return $key;
+            }
+        }
+
+        return self::TENURE_CUSTOM;
+    }
+
+    public static function formatExpiryPreview(CarbonInterface|string|null $expiryDate): string
+    {
+        return Employee::parseDateValue($expiryDate)?->format('d M Y') ?? '—';
     }
 
     /**

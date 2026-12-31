@@ -3,6 +3,8 @@
 namespace App\Filament\Pages;
 
 use Agroezinger\FilamentShieldEnhanced\Traits\HasPageShield;
+use App\Filament\Components\IdCardValidityFields;
+use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Filament\Resources\EmployeeIdPhotos\Schemas\EmployeeIdPhotoForm;
 use App\Filament\Resources\IdCardTemplates\Pages\CreateIdCardTemplate;
 use App\Filament\Resources\IdCardTemplates\Pages\EditIdCardTemplate;
@@ -82,6 +84,8 @@ class GenerateIdCards extends Page
 
     public ?string $customIssuedDate = null;
 
+    public string $customTenure = IdCardPrintReport::DEFAULT_TENURE;
+
     public ?string $customExpiryDate = null;
 
     public string $missingPhotoPolicy = 'skip'; // 'skip' | 'placeholder'
@@ -136,8 +140,9 @@ class GenerateIdCards extends Page
         }
 
         $today = now();
+        $this->customTenure = IdCardPrintReport::getDefaultTenure();
         $this->customIssuedDate = $today->toDateString();
-        $this->customExpiryDate = IdCardPrintReport::computeExpiryDate($today)?->toDateString();
+        $this->customExpiryDate = IdCardPrintReport::computeExpiryDate($today, $this->customTenure)?->toDateString();
 
         $requestedReportId = $request->integer('report_id');
         $requestedCodes = trim((string) $request->query('codes', ''));
@@ -334,10 +339,20 @@ class GenerateIdCards extends Page
         $this->refreshCardsPayload();
     }
 
+    public function updatedCustomTenure(?string $state): void
+    {
+        if (IdCardPrintReport::isPresetTenure($state) && filled($this->customIssuedDate)) {
+            $this->customExpiryDate = IdCardPrintReport::computeExpiryDate($this->customIssuedDate, $state)?->toDateString();
+        }
+        if (in_array($this->sourceMode, ['employees', 'requests'], true)) {
+            $this->refreshCardsPayload();
+        }
+    }
+
     public function updatedCustomIssuedDate(?string $state): void
     {
-        if (filled($state)) {
-            $this->customExpiryDate = IdCardPrintReport::computeExpiryDate($state)?->toDateString();
+        if (filled($state) && IdCardPrintReport::isPresetTenure($this->customTenure)) {
+            $this->customExpiryDate = IdCardPrintReport::computeExpiryDate($state, $this->customTenure)?->toDateString();
         }
         if (in_array($this->sourceMode, ['employees', 'requests'], true)) {
             $this->refreshCardsPayload();
@@ -494,6 +509,51 @@ class GenerateIdCards extends Page
 
                 $grouped = collect($service->overridableFieldDefinitions())->groupBy('category');
                 foreach ($grouped as $category => $defs) {
+                    if ($category === 'Card Dates') {
+                        $defKeys = $defs->pluck('key')->all();
+                        $hasIssued = in_array('issued_date', $defKeys, true);
+                        $hasExpiry = in_array('expiry_date', $defKeys, true);
+                        $issuedYmd = Employee::parseDateValue($card['variables']['issued_date'] ?? null)?->toDateString();
+                        $expiryYmd = Employee::parseDateValue($card['variables']['expiry_date'] ?? null)?->toDateString();
+
+                        if ($hasIssued && $hasExpiry) {
+                            $schema[] = Section::make((string) $category)
+                                ->schema([
+                                    IdCardValidityFields::makeGrid(
+                                        issuedKey: 'vars.issued_date',
+                                        tenureKey: 'vars_tenure',
+                                        expiryKey: 'vars.expiry_date',
+                                        issuedLabel: 'Issued Date',
+                                        tenureLabel: 'Card Tenure',
+                                        expiryLabel: 'Custom Expiry Date',
+                                        required: false,
+                                        defaultIssued: $issuedYmd,
+                                        defaultExpiry: $expiryYmd,
+                                    ),
+                                ]);
+
+                            continue;
+                        }
+
+                        $dateFields = [];
+                        foreach ($defs as $def) {
+                            $varKey = (string) $def['key'];
+                            $dateYmd = $varKey === 'issued_date' ? $issuedYmd : $expiryYmd;
+
+                            $dateFields[] = DatePicker::make("vars.{$varKey}")
+                                ->label($varKey === 'issued_date' ? 'Issued Date' : 'Expiry Date')
+                                ->helperText((string) ($def['description'] ?? ''))
+                                ->default($dateYmd);
+                        }
+
+                        $schema[] = Section::make((string) $category)
+                            ->schema([
+                                Grid::make(['default' => 1, 'sm' => 2])->schema($dateFields),
+                            ]);
+
+                        continue;
+                    }
+
                     $fields = [];
                     foreach ($defs as $def) {
                         $varKey = (string) $def['key'];
@@ -522,10 +582,22 @@ class GenerateIdCards extends Page
 
                 $tempPhoto = trim((string) ($data['temp_photo_data_url'] ?? ''));
                 $vars = is_array($data['vars'] ?? null) ? $data['vars'] : [];
+                $formattedVars = [];
+                foreach ($vars as $varKey => $varVal) {
+                    $keyStr = (string) $varKey;
+                    $strVal = trim((string) ($varVal ?? ''));
+                    if (in_array($keyStr, ['issued_date', 'expiry_date'], true)) {
+                        $formattedVars[$keyStr] = $strVal !== ''
+                            ? IdCardVariableService::formatDate($strVal)
+                            : '';
+                    } else {
+                        $formattedVars[$keyStr] = $strVal;
+                    }
+                }
 
                 $this->cardOverrides[$cardKey] = [
                     'vars_set' => true,
-                    'variables' => array_map(fn ($v): string => trim((string) ($v ?? '')), $vars),
+                    'variables' => $formattedVars,
                     'temp_photo_data_url' => str_starts_with($tempPhoto, 'data:image/') ? $tempPhoto : '',
                 ];
 

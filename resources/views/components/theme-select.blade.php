@@ -1,6 +1,7 @@
 @props([
     'wireModel' => null,
     'xModel' => null,
+    'onChange' => null,
     'name' => null,
     'id' => null,
     'options' => [],
@@ -24,6 +25,7 @@
 @endphp
 
 <div
+    {{ $attributes->class(['relative w-full']) }}
     x-data="{
         @if ($wireModel)
             value: $wire.entangle('{{ $wireModel }}').live,
@@ -77,7 +79,14 @@
         selectOption(opt) {
             if (@js($disabled)) return;
             this.value = opt.value;
+            @if ($xModel)
+                const num = Number(opt.value);
+                {{ $xModel }} = (!Number.isNaN(num) && String(num) === String(opt.value)) ? num : opt.value;
+            @endif
             this.close();
+            @if ($onChange)
+                this.$nextTick(() => { {{ $onChange }}; });
+            @endif
         },
         focusSelectedOrFirst() {
             const valStr = String(this.value ?? '');

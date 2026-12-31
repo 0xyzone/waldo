@@ -29,6 +29,8 @@ trait InteractsWithIdCardStudio
 
     public ?string $sampleIssuedDate = null;
 
+    public string $sampleTenure = IdCardPrintReport::DEFAULT_TENURE;
+
     public ?string $sampleExpiryDate = null;
 
     public function getMaxContentWidth(): Width|string|null
@@ -40,8 +42,9 @@ trait InteractsWithIdCardStudio
     {
         if ($this->sampleIssuedDate === null) {
             $today = now();
+            $this->sampleTenure = IdCardPrintReport::getDefaultTenure();
             $this->sampleIssuedDate = $today->toDateString();
-            $this->sampleExpiryDate = IdCardPrintReport::computeExpiryDate($today)?->toDateString();
+            $this->sampleExpiryDate = IdCardPrintReport::computeExpiryDate($today, $this->sampleTenure)?->toDateString();
         }
     }
 
@@ -121,6 +124,10 @@ trait InteractsWithIdCardStudio
             'availableFonts' => $generationService->availableFonts(),
             'samplePayload' => $samplePayload,
             'sampleEmployees' => $this->querySampleEmployees(''),
+            'sampleIssuedDate' => $this->sampleIssuedDate,
+            'sampleExpiryDate' => $this->sampleExpiryDate,
+            'sampleTenure' => IdCardPrintReport::inferTenureFromDates($this->sampleIssuedDate, $this->sampleExpiryDate),
+            'tenureMonthsMap' => IdCardPrintReport::tenureMonthsMap(),
             'starterUrl' => null,
             'generateUrl' => $record instanceof IdCardTemplate && GenerateIdCards::canAccess()
                 ? GenerateIdCards::getUrl(['template_id' => $record->id])

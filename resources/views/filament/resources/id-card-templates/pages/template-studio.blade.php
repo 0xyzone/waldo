@@ -126,13 +126,48 @@
 
                     <div class="flex items-center gap-1.5">
                         <span class="text-[11px] text-slate-500 dark:text-slate-400">Issued:</span>
-                        <input type="date" x-model="sampleIssuedDate" @change="refreshSampleDates()"
-                            class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                        <div class="w-[145px]">
+                            <x-ad-date-picker
+                                x-model="sampleIssuedDate"
+                                on-change="onSampleIssuedDateChanged()"
+                                size="sm"
+                                trigger-class="h-[34px]"
+                                placeholder="Issued date"
+                            />
+                        </div>
                     </div>
+
                     <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Tenure:</span>
+                        <div class="w-[155px]">
+                            <x-theme-select
+                                x-model="sampleTenure"
+                                on-change="onSampleTenureChanged()"
+                                :options="\App\Models\IdCardPrintReport::tenureOptions()"
+                                size="sm"
+                                icon="heroicon-m-clock"
+                                panel-min-width="190px"
+                                trigger-class="h-[34px] border border-slate-300 dark:border-white/15 py-1.5 font-medium"
+                            />
+                        </div>
+                        <span
+                            x-show="sampleTenure !== 'custom'"
+                            x-text="`Expires: ${formatSampleExpiryPreview(sampleExpiryDate)}`"
+                            class="whitespace-nowrap text-[11px] font-medium text-slate-500 dark:text-slate-400"
+                        ></span>
+                    </div>
+
+                    <div x-show="sampleTenure === 'custom'" x-cloak class="flex items-center gap-1.5">
                         <span class="text-[11px] text-slate-500 dark:text-slate-400">Expiry:</span>
-                        <input type="date" x-model="sampleExpiryDate" @change="refreshSampleDates()"
-                            class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                        <div class="w-[145px]">
+                            <x-ad-date-picker
+                                x-model="sampleExpiryDate"
+                                on-change="refreshSampleDates()"
+                                size="sm"
+                                trigger-class="h-[34px]"
+                                placeholder="Expiry date"
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -1106,8 +1141,10 @@
                 sampleEmployees: bootstrap.sampleEmployees || [],
                 selectedEmployeeCode: bootstrap.samplePayload?.employee_code || '',
                 employeeSearch: '',
-                sampleIssuedDate: @js($this->sampleIssuedDate),
-                sampleExpiryDate: @js($this->sampleExpiryDate),
+                sampleIssuedDate: bootstrap.sampleIssuedDate || @js($this->sampleIssuedDate),
+                sampleExpiryDate: bootstrap.sampleExpiryDate || @js($this->sampleExpiryDate),
+                sampleTenure: bootstrap.sampleTenure || '1_year',
+                tenureMonthsMap: bootstrap.tenureMonthsMap || {},
                 generateUrl: bootstrap.generateUrl || null,
 
                 selectedLayerId: null,
@@ -2459,6 +2496,44 @@
                         }
                     } finally {
                         this.loadingSample = false;
+                    }
+                },
+
+                computeExpiryYmd(issuedYmd, tenureKey) {
+                    const months = Number(this.tenureMonthsMap?.[tenureKey] || 0);
+                    if (!issuedYmd || !months) return issuedYmd;
+                    const m = String(issuedYmd).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                    if (!m) return issuedYmd;
+                    const y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
+                    const totalMonths = y * 12 + mo + months;
+                    const targetYear = Math.floor(totalMonths / 12);
+                    const targetMonth = totalMonths % 12;
+                    const daysInTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+                    const clampedDay = Math.min(d, daysInTargetMonth);
+                    const dt = new Date(targetYear, targetMonth, clampedDay - 1);
+                    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                },
+
+                formatSampleExpiryPreview(ymd) {
+                    const m = String(ymd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                    if (!m) return '—';
+                    const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                    const monthIdx = Number(m[2]) - 1;
+                    if (monthIdx < 0 || monthIdx > 11) return '—';
+                    return `${m[3]} ${monthsShort[monthIdx]} ${m[1]}`;
+                },
+
+                async onSampleIssuedDateChanged() {
+                    if (this.sampleTenure !== 'custom' && this.tenureMonthsMap?.[this.sampleTenure]) {
+                        this.sampleExpiryDate = this.computeExpiryYmd(this.sampleIssuedDate, this.sampleTenure);
+                    }
+                    await this.refreshSampleDates();
+                },
+
+                async onSampleTenureChanged() {
+                    if (this.sampleTenure !== 'custom' && this.tenureMonthsMap?.[this.sampleTenure]) {
+                        this.sampleExpiryDate = this.computeExpiryYmd(this.sampleIssuedDate, this.sampleTenure);
+                        await this.refreshSampleDates();
                     }
                 },
 

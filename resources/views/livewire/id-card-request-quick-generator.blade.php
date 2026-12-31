@@ -78,18 +78,15 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div>
-                            <label class="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">Issued Date</label>
-                            <input type="date" wire:model.live="issuedDate"
-                                class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white" />
-                        </div>
-                        <div>
-                            <label class="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">Expiry Date</label>
-                            <input type="date" wire:model.live="expiryDate"
-                                class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white" />
-                        </div>
-                    </div>
+                    <x-id-card-date-tenure-controls
+                        issued-model="issuedDate"
+                        tenure-model="tenure"
+                        expiry-model="expiryDate"
+                        :tenure-value="$tenure"
+                        :expiry-preview="\App\Models\IdCardPrintReport::formatExpiryPreview($expiryDate)"
+                        size="sm"
+                        key-prefix="quick-top"
+                    />
                 </div>
 
                 @if ($photoAllowed)
@@ -113,20 +110,37 @@
                     @foreach ($groupedFields as $category => $defs)
                         <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900 space-y-2">
                             <div class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ $category }}</div>
-                            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                @foreach ($defs as $def)
-                                    @php $varKey = (string) $def['key']; @endphp
-                                    <div>
-                                        <label class="mb-0.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                                            {{ $def['label'] }}
-                                        </label>
-                                        <input type="text"
-                                            wire:model.live.debounce.150ms="overrideVars.{{ $varKey }}"
-                                            placeholder="{{ $def['sample'] ?: 'Enter value...' }}"
-                                            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 dark:border-white/15 dark:bg-slate-800 dark:text-white" />
-                                    </div>
-                                @endforeach
-                            </div>
+                            @if ($category === 'Card Dates')
+                                @php
+                                    $cardDateKeys = $defs->pluck('key')->all();
+                                @endphp
+                                <x-id-card-date-tenure-controls
+                                    issued-model="issuedDate"
+                                    tenure-model="tenure"
+                                    expiry-model="expiryDate"
+                                    :tenure-value="$tenure"
+                                    :expiry-preview="\App\Models\IdCardPrintReport::formatExpiryPreview($expiryDate)"
+                                    :show-issued="in_array('issued_date', $cardDateKeys, true)"
+                                    :show-expiry="in_array('expiry_date', $cardDateKeys, true)"
+                                    size="sm"
+                                    key-prefix="quick-override"
+                                />
+                            @else
+                                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                                    @foreach ($defs as $def)
+                                        @php $varKey = (string) $def['key']; @endphp
+                                        <div>
+                                            <label class="mb-0.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                                {{ $def['label'] }}
+                                            </label>
+                                            <input type="text"
+                                                wire:model.live.debounce.150ms="overrideVars.{{ $varKey }}"
+                                                placeholder="{{ $def['sample'] ?: 'Enter value...' }}"
+                                                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 dark:border-white/15 dark:bg-slate-800 dark:text-white" />
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>

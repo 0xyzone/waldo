@@ -81,18 +81,15 @@
                         </div>
                     @elseif ($sourceMode === 'requests')
                         <div class="space-y-2.5">
-                            <div class="grid grid-cols-2 gap-2">
-                                <div>
-                                    <label class="mb-0.5 block text-[11px] text-slate-500">Issued Date</label>
-                                    <input type="date" wire:model.live="customIssuedDate"
-                                        class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white">
-                                </div>
-                                <div>
-                                    <label class="mb-0.5 block text-[11px] text-slate-500">Expiry Date</label>
-                                    <input type="date" wire:model.live="customExpiryDate"
-                                        class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white">
-                                </div>
-                            </div>
+                            <x-id-card-date-tenure-controls
+                                issued-model="customIssuedDate"
+                                tenure-model="customTenure"
+                                expiry-model="customExpiryDate"
+                                :tenure-value="$customTenure"
+                                :expiry-preview="\App\Models\IdCardPrintReport::formatExpiryPreview($customExpiryDate)"
+                                size="sm"
+                                key-prefix="gen-requests"
+                            />
 
                             <div class="flex items-center gap-2">
                                 <input type="text" wire:model.live.debounce.250ms="requestSearch" placeholder="Search ID card requests..."
@@ -125,18 +122,15 @@
                         </div>
                     @else
                         <div class="space-y-2.5">
-                            <div class="grid grid-cols-2 gap-2">
-                                <div>
-                                    <label class="mb-0.5 block text-[11px] text-slate-500">Issued Date</label>
-                                    <input type="date" wire:model.live="customIssuedDate"
-                                        class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white">
-                                </div>
-                                <div>
-                                    <label class="mb-0.5 block text-[11px] text-slate-500">Expiry Date</label>
-                                    <input type="date" wire:model.live="customExpiryDate"
-                                        class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white">
-                                </div>
-                            </div>
+                            <x-id-card-date-tenure-controls
+                                issued-model="customIssuedDate"
+                                tenure-model="customTenure"
+                                expiry-model="customExpiryDate"
+                                :tenure-value="$customTenure"
+                                :expiry-preview="\App\Models\IdCardPrintReport::formatExpiryPreview($customExpiryDate)"
+                                size="sm"
+                                key-prefix="gen-employees"
+                            />
 
                             <div class="grid grid-cols-2 gap-2">
                                 <input type="text" wire:model.live.debounce.250ms="employeeSearch" placeholder="Search code or name..."

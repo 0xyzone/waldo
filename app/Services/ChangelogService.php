@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.56.0';
+    public const CURRENT_VERSION = '2.57.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,25 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.57.0',
+                'date' => '2026-12-31',
+                'type' => 'Minor',
+                'badge' => 'ID Card Tenure',
+                'badge_color' => 'info',
+                'title' => 'Calendar Issued Date & Configurable Card Tenure Dropdown Across All ID Card Workflows',
+                'summary' => 'Replaced manual text/native Issued & Expiry date inputs across ID Card Prints, Generate ID Cards (including Export Override modal), ID Card Requests Quick Generator, and ID Card Template Studio with custom calendar pickers and a Card Tenure dropdown (1–9 Months, 1–3 Years, or Custom Expiry Date), backed by configurable Print Settings defaults.',
+                'sections' => [
+                    'Tenure Calculation & Global Default Setting (`IdCardPrintReport`, `ManageIdCardPrintSettings`)' => [
+                        'Added preset card validity options (`1 Month`, `2 Months`, `3 Months`, `6 Months`, `9 Months`, `1 Year`, `2 Years`, `3 Years`, plus `Custom Expiry Date`) with inclusive calendar calculation (`Issued Date + duration − 1 day`, e.g. `01 Jan 2027 + 1 Month → 31 Jan 2027`, `+ 3 Months → 31 Mar 2027`, `+ 1 Year → 31 Dec 2027`).',
+                        'Added **Default ID Card Tenure** configuration under **IT -> ID Card Print Settings** (`id_card_default_tenure`, defaulting to `1 Year`) with live sample expiry preview and Action Log audit history.',
+                    ],
+                    'Unified Calendar Pickers & Tenure Controls Everywhere (`IdCardValidityFields`, `id-card-date-tenure-controls`, `ad-date-picker`, `theme-select`)' => [
+                        'Replaced raw text and browser-native date inputs across **ID Card Prints** batch create/edit & `Add Employee`/`Edit` row modals (`IdCardPrintReportForm`, `ViewIdCardPrintReport`), **Generate ID Cards** source controls & `Override ID Card Data` modal (`GenerateIdCards`), **ID Card Requests** quick generator top & override sections (`IdCardRequestQuickGenerator`), and **ID Card Template Studio** preview toolbar (`InteractsWithIdCardStudio`, `template-studio`).',
+                        'Shows **Issued Date** (custom calendar picker) and **Card Tenure** (with live `Expires: ...` preview text), automatically revealing the **Custom Expiry Date** calendar picker only when `Custom Expiry Date` is chosen or inferred from existing dates.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.56.0',
                 'date' => '2026-12-31',

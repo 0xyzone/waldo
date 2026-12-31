@@ -1,16 +1,28 @@
 @props([
     'wireModel' => null,
+    'xModel' => null,
+    'onChange' => null,
     'placeholder' => 'Select AD date...',
     'clearable' => false,
     'disabled' => false,
+    'size' => 'md',
+    'triggerClass' => '',
 ])
 
 @php
     $todayYmd = now()->timezone(\Filament\Support\Facades\FilamentTimezone::get())->format('Y-m-d');
+    $maxSelectableYear = max(2040, now()->year + 10);
+    $isSmall = $size === 'sm';
+    $triggerClasses = $isSmall
+        ? 'rounded-xl border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-white/15 dark:bg-slate-800'
+        : 'rounded-lg border-gray-300 bg-white px-2.5 py-1.5 text-sm shadow-2xs dark:border-white/10 dark:bg-white/5';
+    $iconBadgeClasses = $isSmall ? 'h-5 w-5 rounded' : 'h-7 w-7 rounded-md';
+    $iconClasses = $isSmall ? 'h-3.5 w-3.5' : 'h-4 w-4';
 @endphp
 
 <div
-    wire:ignore
+    @if ($wireModel) wire:ignore @endif
+    {{ $attributes->class(['relative w-full']) }}
     x-data="{
         @if ($wireModel)
             state: $wire.entangle('{{ $wireModel }}').live,
@@ -24,13 +36,26 @@
         todayYmd: @js($todayYmd),
         clearable: @js($clearable),
         locked: @js($disabled),
+        isSmall: @js($isSmall),
         weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
         weekdaysShort: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
         monthsFull: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
         monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
         minYear: 1944,
-        maxYear: 2033,
+        maxYear: @js($maxSelectableYear),
         init() {
+            @if ($xModel)
+                this.state = {{ $xModel }} ?? null;
+                this.$watch('{{ $xModel }}', (v) => {
+                    const next = v ?? null;
+                    if (this.state !== next) this.state = next;
+                });
+                this.$watch('state', (v) => {
+                    if (({{ $xModel }} ?? null) !== (v ?? null)) {
+                        {{ $xModel }} = v ?? null;
+                    }
+                });
+            @endif
             this.syncFromState();
             this.$watch('state', () => this.syncFromState());
             if (this.$refs.panel) {
@@ -60,6 +85,9 @@
         get formattedDisplay() {
             const p = this.parseYmd(this.state);
             if (!p) return '';
+            if (this.isSmall) {
+                return `${String(p.day).padStart(2, '0')} ${this.monthsShort[p.month]} ${p.year}`;
+            }
             const dt = new Date(p.year, p.month, p.day);
             const wk = this.weekdays[dt.getDay()];
             return `${wk}, ${String(p.day).padStart(2, '0')} ${this.monthsShort[p.month]} ${p.year}`;
@@ -167,8 +195,14 @@
         selectDate(ymd) {
             if (this.locked || !ymd) return;
             this.state = ymd;
+            @if ($xModel)
+                {{ $xModel }} = ymd;
+            @endif
             this.syncFromState();
             this.closePanel();
+            @if ($onChange)
+                this.$nextTick(() => { {{ $onChange }}; });
+            @endif
         },
         selectToday() {
             this.selectDate(this.todayYmd);
@@ -182,11 +216,16 @@
         clearDate() {
             if (this.locked || !this.clearable) return;
             this.state = null;
+            @if ($xModel)
+                {{ $xModel }} = null;
+            @endif
             this.closePanel();
+            @if ($onChange)
+                this.$nextTick(() => { {{ $onChange }}; });
+            @endif
         }
     }"
     x-on:keydown.esc="if ($refs.panel?._x_isShown) { $event.stopPropagation(); closePanel(); }"
-    class="relative w-full"
 >
     <div class="fi-input-wrp overflow-visible">
         <button
@@ -194,11 +233,11 @@
             type="button"
             @disabled($disabled)
             x-on:click="togglePanel()"
-            class="flex w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-left text-sm shadow-2xs transition hover:border-orange-400 focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:hover:border-orange-500/50"
+            class="flex w-full min-w-0 items-center justify-between gap-2 overflow-hidden border text-left transition hover:border-orange-400 focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:hover:border-orange-500/50 cursor-pointer {{ $triggerClasses }} {{ $triggerClass }}"
         >
             <span class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-50 text-orange-600 ring-1 ring-orange-200/70 dark:bg-orange-500/15 dark:text-orange-400 dark:ring-orange-500/25">
-                    <x-filament::icon icon="heroicon-o-calendar-days" class="h-4 w-4" />
+                <span class="flex {{ $iconBadgeClasses }} shrink-0 items-center justify-center bg-orange-50 text-orange-600 ring-1 ring-orange-200/70 dark:bg-orange-500/15 dark:text-orange-400 dark:ring-orange-500/25">
+                    <x-filament::icon icon="heroicon-o-calendar-days" class="{{ $iconClasses }}" />
                 </span>
                 <span
                     x-show="formattedDisplay !== ''"
@@ -211,7 +250,7 @@
                 >{{ $placeholder }}</span>
                 <span
                     x-cloak
-                    x-show="isSelectedToday"
+                    x-show="!isSmall && isSelectedToday"
                     class="hidden shrink-0 items-center rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-600 sm:inline-flex dark:bg-orange-500/20 dark:text-orange-300"
                 >Today</span>
             </span>
@@ -242,7 +281,7 @@
         x-cloak
         x-float.teleport.placement.bottom-start.offset.flip.shift="{ offset: 8 }"
         x-on:click.stop
-        class="z-50 w-[312px] overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-gray-900 dark:ring-white/10"
+        class="z-[95] w-[312px] overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-gray-900 dark:ring-white/10"
     >
         {{-- Header Bar --}}
         <div class="flex items-center justify-between border-b border-gray-100 bg-gradient-to-r from-orange-50/70 via-amber-50/40 to-white px-3.5 py-2.5 dark:border-white/[0.06] dark:from-orange-950/25 dark:via-gray-900 dark:to-gray-900">
