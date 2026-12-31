@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\IdCardRequests\Tables;
 
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
+use App\Filament\Pages\GenerateIdCards;
 use App\Filament\Resources\IdCardFines\IdCardFineResource;
 use App\Filament\Resources\IdCardRequests\IdCardRequestResource;
 use App\Models\DiscordSetting;
@@ -36,6 +37,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\HtmlString;
 
 class IdCardRequestsTable
 {
@@ -407,6 +410,26 @@ class IdCardRequestsTable
                     }),
             ])
             ->recordActions([
+                Action::make('generate_id_card')
+                    ->icon(Heroicon::OutlinedIdentification)
+                    ->color('success')
+                    ->hiddenLabel()
+                    ->tooltip('Design & Download ID Card (.jpg)')
+                    ->visible(fn (): bool => GenerateIdCards::canAccess())
+                    ->modalHeading(fn (IdCardRequest $record): string => 'Generate ID Card — '.(filled($record->employee_code) ? strtoupper((string) $record->employee_code).' • ' : '').$record->employee_name)
+                    ->modalDescription('Preview the ID card, override any fields or upload a temporary circular photo if needed, and download directly as a print-ready .jpg.')
+                    ->modalWidth('5xl')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Close')
+                    ->modalContent(fn (IdCardRequest $record): HtmlString => new HtmlString(
+                        Blade::render(
+                            '@livewire(\'id-card-request-quick-generator\', [\'requestId\' => $requestId], key($componentKey))',
+                            [
+                                'requestId' => $record->id,
+                                'componentKey' => 'quick-id-req-'.$record->id.'-'.($record->updated_at?->timestamp ?? 0),
+                            ]
+                        )
+                    )),
                 Action::make('advance_status')
                     ->icon(Heroicon::OutlinedArrowRightCircle)
                     ->color('primary')
@@ -591,6 +614,17 @@ class IdCardRequestsTable
             ], position: RecordActionsPosition::BeforeColumns)
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('generate_selected_id_cards_zip')
+                        ->label('Generate ID Cards (ZIP)')
+                        ->icon('heroicon-m-archive-box-arrow-down')
+                        ->color('success')
+                        ->visible(fn (): bool => GenerateIdCards::canAccess())
+                        ->action(function (Collection $records, $livewire): void {
+                            $ids = $records->pluck('id')->filter()->values()->all();
+                            $livewire->redirect(GenerateIdCards::getUrl([
+                                'request_ids' => implode(',', $ids),
+                            ]));
+                        }),
                     BulkAction::make('bulk_status')
                         ->label('Update Status')
                         ->icon(Heroicon::OutlinedCheckBadge)

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.55.2';
+    public const CURRENT_VERSION = '2.56.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,25 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.56.0',
+                'date' => '2026-12-31',
+                'type' => 'Minor',
+                'badge' => 'ID Card Studio',
+                'badge_color' => 'success',
+                'title' => 'Export-Only Card Data Overrides & Direct Generator Modal on ID Card Requests',
+                'summary' => 'Added export-only temporary field & circular photo overrides in Generate ID Cards, added an ID Card Requests source tab, and integrated a live Quick ID Card Generator modal + ZIP bulk action directly into ID Card Requests with automatic Pending-to-Designed tracking.',
+                'sections' => [
+                    'Card-Only Data & Photo Overrides (`GenerateIdCards`, `IdCardGenerationService`, `id-card-circle-cropper`)' => [
+                        'Added `Override Card Data` actions and per-row `Override` / `Reset` controls in **Generate ID Cards** covering every enabled template variable plus an inline drag-and-zoom **Circle Portrait Cropper** (`temp_photo_data_url`), updating previews and JPG/ZIP filenames dynamically without modifying `Employee` or `EmployeeIdPhoto` records.',
+                        'Added an **ID Card Requests** source selector tab (`sourceMode = \'requests\'`, `?request_ids=...`) supporting both linked `Existing Employee` records and `Custom Entry` requests (even without employee codes or directory entries).',
+                    ],
+                    'Direct ID Card Generation from ID Card Requests (`IdCardRequestQuickGenerator`, `IdCardRequestsTable`, `ListIdCardRequests`)' => [
+                        'Added a row action modal (`IdCardRequestQuickGenerator`) on **ID Card Requests** for selecting a template, overriding any allowed field or uploading a temporary circle portrait, previewing the live `<canvas>` card, and downloading a print-ready `.jpg` directly on the page, alongside a **Generate ID Cards (ZIP)** bulk action.',
+                        'Automatically transitions `Pending` ID Card Requests to `Designed` (`IdCardRequestLog`, `ActionLog`, badge & tab cache flush) as soon as a card `.jpg` or batch `.zip` is downloaded.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.55.2',
                 'date' => '2026-12-31',

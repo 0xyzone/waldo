@@ -10,12 +10,20 @@ use App\Models\Department;
 use App\Models\Employee;
 use App\Models\EmployeeIdPhoto;
 use App\Models\IdCardPrintReport;
+use App\Models\IdCardRequest;
 use App\Models\IdCardTemplate;
 use App\Services\IdCardGenerationService;
+use App\Services\IdCardVariableService;
+use App\Support\NavigationBadgeCache;
+use App\Support\TabCountCache;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Str;
@@ -43,7 +51,7 @@ class GenerateIdCards extends Page
 
     public ?int $templateId = null;
 
-    public string $sourceMode = 'report'; // 'report' | 'employees'
+    public string $sourceMode = 'report'; // 'report' | 'employees' | 'requests'
 
     public ?int $reportId = null;
 
@@ -61,6 +69,13 @@ class GenerateIdCards extends Page
      */
     public array $selectedEmployeeCodes = [];
 
+    /**
+     * @var list<int>
+     */
+    public array $selectedRequestIds = [];
+
+    public string $requestSearch = '';
+
     public ?int $customDepartmentId = null;
 
     public string $employeeSearch = '';
@@ -74,6 +89,13 @@ class GenerateIdCards extends Page
     public int $jpgQuality = 96;
 
     public string $zipFilename = '';
+
+    /**
+     * Session-only temporary card overrides keyed by card key (never modifies DB records).
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    public array $cardOverrides = [];
 
     /**
      * @var list<array<string, mixed>>
@@ -119,6 +141,7 @@ class GenerateIdCards extends Page
 
         $requestedReportId = $request->integer('report_id');
         $requestedCodes = trim((string) $request->query('codes', ''));
+        $requestedRequestIds = trim((string) $request->query('request_ids', ''));
 
         if ($requestedReportId > 0) {
             $this->sourceMode = 'report';
@@ -130,6 +153,12 @@ class GenerateIdCards extends Page
             if ($rawItemIds !== '') {
                 $this->selectedItemIds = array_values(array_filter(array_map('intval', explode(',', $rawItemIds))));
             }
+        } elseif ($requestedRequestIds !== '') {
+            $this->sourceMode = 'requests';
+            $this->selectedRequestIds = array_values(array_unique(array_filter(
+                array_map('intval', explode(',', $requestedRequestIds)),
+                fn (int $id): bool => $id > 0
+            )));
         } elseif ($requestedCodes !== '') {
             $this->sourceMode = 'employees';
             $this->selectedEmployeeCodes = array_values(array_filter(array_map(
@@ -237,6 +266,40 @@ class GenerateIdCards extends Page
             ->all();
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function getRequestDirectoryOptionsProperty(): array
+    {
+        $query = IdCardRequest::query();
+
+        $search = trim($this->requestSearch);
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('employee_name', 'like', "%{$search}%")
+                    ->orWhere('employee_code', 'like', "%{$search}%")
+                    ->orWhere('employee_department', 'like', "%{$search}%")
+                    ->orWhere('employee_designation', 'like', "%{$search}%");
+            });
+        }
+
+        return $query
+            ->orderByDesc('id')
+            ->limit(80)
+            ->get()
+            ->map(fn (IdCardRequest $req): array => [
+                'id' => (int) $req->id,
+                'employee_code' => strtoupper(trim((string) ($req->employee_code ?? ''))),
+                'employee_name' => trim((string) $req->employee_name),
+                'department' => trim((string) ($req->employee_department ?? '')),
+                'designation' => trim((string) ($req->employee_designation ?? '')),
+                'status' => (string) $req->status,
+                'source' => (string) $req->source,
+            ])
+            ->values()
+            ->all();
+    }
+
     public function updatedTemplateId(): void
     {
         if ($this->selectedTemplate) {
@@ -276,14 +339,14 @@ class GenerateIdCards extends Page
         if (filled($state)) {
             $this->customExpiryDate = IdCardPrintReport::computeExpiryDate($state)?->toDateString();
         }
-        if ($this->sourceMode === 'employees') {
+        if (in_array($this->sourceMode, ['employees', 'requests'], true)) {
             $this->refreshCardsPayload();
         }
     }
 
     public function updatedCustomExpiryDate(): void
     {
-        if ($this->sourceMode === 'employees') {
+        if (in_array($this->sourceMode, ['employees', 'requests'], true)) {
             $this->refreshCardsPayload();
         }
     }
@@ -328,6 +391,25 @@ class GenerateIdCards extends Page
         $this->refreshCardsPayload();
     }
 
+    public function toggleRequestSelection(int $requestId): void
+    {
+        if ($requestId <= 0) {
+            return;
+        }
+        if (in_array($requestId, $this->selectedRequestIds, true)) {
+            $this->selectedRequestIds = array_values(array_diff($this->selectedRequestIds, [$requestId]));
+        } else {
+            $this->selectedRequestIds[] = $requestId;
+        }
+        $this->refreshCardsPayload();
+    }
+
+    public function clearSelectedRequests(): void
+    {
+        $this->selectedRequestIds = [];
+        $this->refreshCardsPayload();
+    }
+
     public function refreshCardsPayload(bool $notifyFrontend = true): void
     {
         $service = app(IdCardGenerationService::class);
@@ -335,7 +417,7 @@ class GenerateIdCards extends Page
         if ($this->sourceMode === 'report' && $this->reportId) {
             $report = IdCardPrintReport::query()->find($this->reportId);
             if ($report instanceof IdCardPrintReport) {
-                $this->cards = $service->buildCardsFromReport(
+                $rawCards = $service->buildCardsFromReport(
                     report: $report,
                     department: $this->reportDepartment,
                     status: $this->reportStatus,
@@ -343,10 +425,17 @@ class GenerateIdCards extends Page
                 );
                 $this->zipFilename = $this->buildDefaultZipFilename($report);
             } else {
-                $this->cards = [];
+                $rawCards = [];
             }
+        } elseif ($this->sourceMode === 'requests') {
+            $rawCards = $service->buildCardsFromRequests(
+                requestIds: $this->selectedRequestIds,
+                issuedDate: $this->customIssuedDate,
+                expiryDate: $this->customExpiryDate,
+            );
+            $this->zipFilename = 'id-card-requests-'.now()->format('Y-m-d').'.zip';
         } else {
-            $this->cards = $service->buildCardsFromEmployees(
+            $rawCards = $service->buildCardsFromEmployees(
                 employeeCodes: $this->selectedEmployeeCodes,
                 issuedDate: $this->customIssuedDate,
                 expiryDate: $this->customExpiryDate,
@@ -354,9 +443,179 @@ class GenerateIdCards extends Page
             $this->zipFilename = 'id-cards-'.now()->format('Y-m-d').'.zip';
         }
 
+        $this->cards = array_map(
+            fn (array $card): array => $service->applyCardOverrides(
+                $card,
+                $this->cardOverrides[(string) ($card['key'] ?? '')] ?? []
+            ),
+            $rawCards
+        );
+
         if ($notifyFrontend) {
             $this->dispatchGeneratorState();
         }
+    }
+
+    public function overrideCardAction(): Action
+    {
+        return Action::make('overrideCard')
+            ->label('Override Card Data')
+            ->icon(Heroicon::OutlinedPencilSquare)
+            ->modalWidth('4xl')
+            ->slideOver(false)
+            ->modalHeading(function (array $arguments): string {
+                $card = $this->findCardByKey((string) ($arguments['cardKey'] ?? ''));
+
+                return $card
+                    ? 'Override ID Card Data — '.($card['employee_name'] ?: $card['employee_code']).' (Export Only)'
+                    : 'Override ID Card Data (Export Only)';
+            })
+            ->modalDescription('Temporarily customize any field or upload a one-off circular photo for this card export. Master Employee Directory and Employee ID Photos records are not modified.')
+            ->modalSubmitActionLabel('Apply Override')
+            ->schema(function (array $arguments): array {
+                $cardKey = (string) ($arguments['cardKey'] ?? '');
+                $card = $this->findCardByKey($cardKey) ?? [];
+                $service = app(IdCardGenerationService::class);
+                $schema = [];
+
+                if (in_array('photo', IdCardVariableService::allowedKeys(), true)) {
+                    $schema[] = Section::make('Temporary Photo Override (This Card Only)')
+                        ->schema([
+                            ViewField::make('temp_photo_data_url')
+                                ->hiddenLabel()
+                                ->view('filament.components.temp-circle-photo-field')
+                                ->viewData([
+                                    'basePhotoUrl' => $card['base_photo_url'] ?? ($card['photo_url'] ?? null),
+                                ])
+                                ->default((string) ($this->cardOverrides[$cardKey]['temp_photo_data_url'] ?? ''))
+                                ->columnSpanFull(),
+                        ]);
+                }
+
+                $grouped = collect($service->overridableFieldDefinitions())->groupBy('category');
+                foreach ($grouped as $category => $defs) {
+                    $fields = [];
+                    foreach ($defs as $def) {
+                        $varKey = (string) $def['key'];
+                        $currentVal = (string) ($card['variables'][$varKey] ?? '');
+
+                        $fields[] = TextInput::make("vars.{$varKey}")
+                            ->label((string) $def['label'])
+                            ->placeholder((string) ($def['sample'] ?: 'Leave blank or enter custom value...'))
+                            ->helperText((string) ($def['description'] ?? ''))
+                            ->default($currentVal);
+                    }
+
+                    $schema[] = Section::make((string) $category)
+                        ->schema([
+                            Grid::make(['default' => 1, 'sm' => 2])->schema($fields),
+                        ]);
+                }
+
+                return $schema;
+            })
+            ->action(function (array $data, array $arguments): void {
+                $cardKey = (string) ($arguments['cardKey'] ?? '');
+                if ($cardKey === '' || $this->findCardByKey($cardKey) === null) {
+                    return;
+                }
+
+                $tempPhoto = trim((string) ($data['temp_photo_data_url'] ?? ''));
+                $vars = is_array($data['vars'] ?? null) ? $data['vars'] : [];
+
+                $this->cardOverrides[$cardKey] = [
+                    'vars_set' => true,
+                    'variables' => array_map(fn ($v): string => trim((string) ($v ?? '')), $vars),
+                    'temp_photo_data_url' => str_starts_with($tempPhoto, 'data:image/') ? $tempPhoto : '',
+                ];
+
+                $this->refreshCardsPayload();
+
+                Notification::make()
+                    ->title('Temporary Override Applied')
+                    ->body('Preview and export updated using custom values (directory records unchanged).')
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public function openOverrideCardModal(string $cardKey): void
+    {
+        $this->mountAction('overrideCard', ['cardKey' => $cardKey]);
+    }
+
+    public function resetCardOverride(string $cardKey): void
+    {
+        if (! isset($this->cardOverrides[$cardKey])) {
+            return;
+        }
+
+        unset($this->cardOverrides[$cardKey]);
+        $this->refreshCardsPayload();
+
+        Notification::make()
+            ->title('Override Cleared')
+            ->body('Restored original employee/request data and directory photo.')
+            ->info()
+            ->send();
+    }
+
+    public static function canGenerate(): bool
+    {
+        return (new static)->canShield('generate');
+    }
+
+    /**
+     * Transition Pending ID Card Request records to Designed after card export completes.
+     *
+     * @param  list<int|string>  $requestIds
+     */
+    public function markExportedRequestsAsDesigned(array $requestIds): void
+    {
+        abort_unless(static::canGenerate(), 403);
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $requestIds), fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return;
+        }
+
+        $pending = IdCardRequest::query()
+            ->whereIn('id', $ids)
+            ->where('status', 'pending')
+            ->get();
+
+        if ($pending->isEmpty()) {
+            return;
+        }
+
+        foreach ($pending as $req) {
+            $req->update(['status' => 'designed']);
+        }
+
+        TabCountCache::flush();
+        NavigationBadgeCache::flush();
+
+        $this->refreshCardsPayload();
+
+        Notification::make()
+            ->title('Request Status Updated')
+            ->body($pending->count().' pending ID card request(s) automatically marked as Designed.')
+            ->success()
+            ->send();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function findCardByKey(string $cardKey): ?array
+    {
+        foreach ($this->cards as $card) {
+            if (($card['key'] ?? '') === $cardKey) {
+                return $card;
+            }
+        }
+
+        return null;
     }
 
     public function uploadPhotoAction(): Action

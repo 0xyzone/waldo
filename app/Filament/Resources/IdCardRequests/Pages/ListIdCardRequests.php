@@ -10,7 +10,9 @@ use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\On;
 
 class ListIdCardRequests extends ListRecords
 {
@@ -66,5 +68,18 @@ class ListIdCardRequests extends ListRecords
 
         TabCountCache::flush();
         unset($this->cachedTabs, $this->cachedSchemas['content']);
+    }
+
+    #[On('id-card-request-status-updated')]
+    public function refreshAfterCardGeneration(): void
+    {
+        TabCountCache::flush();
+        unset($this->cachedTabs, $this->cachedSchemas['content']);
+        $this->resetTable();
+    }
+
+    public function getFooter(): ?View
+    {
+        return view('components.id-card-assets');
     }
 }

@@ -1,8 +1,5 @@
 <x-filament-panels::page>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300..900;1,300..900&family=JetBrains+Mono:wght@400..800&family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400;1,700&family=Montserrat:ital,wght@0,300..900;1,300..900&family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Oswald:wght@300..700&family=Outfit:wght@300..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600;1,700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400;1,700&display=swap" rel="stylesheet">
-    @vite(['resources/js/id-card-engine.js'])
+    <x-id-card-assets />
 
     @php
         $templates = $this->availableTemplates;
@@ -30,6 +27,10 @@
                             <button type="button" wire:click="$set('sourceMode', 'employees')"
                                 class="rounded-lg px-2.5 py-1 font-semibold transition cursor-pointer {{ $sourceMode === 'employees' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300' }}">
                                 Pick Employees
+                            </button>
+                            <button type="button" wire:click="$set('sourceMode', 'requests')"
+                                class="rounded-lg px-2.5 py-1 font-semibold transition cursor-pointer {{ $sourceMode === 'requests' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300' }}">
+                                Requests
                             </button>
                         </div>
                     </div>
@@ -77,6 +78,50 @@
                                     </button>
                                 </div>
                             @endif
+                        </div>
+                    @elseif ($sourceMode === 'requests')
+                        <div class="space-y-2.5">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="mb-0.5 block text-[11px] text-slate-500">Issued Date</label>
+                                    <input type="date" wire:model.live="customIssuedDate"
+                                        class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="mb-0.5 block text-[11px] text-slate-500">Expiry Date</label>
+                                    <input type="date" wire:model.live="customExpiryDate"
+                                        class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <input type="text" wire:model.live.debounce.250ms="requestSearch" placeholder="Search ID card requests..."
+                                    class="flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                                @if (! empty($selectedRequestIds))
+                                    <button type="button" wire:click="clearSelectedRequests"
+                                        class="shrink-0 text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer">
+                                        Clear ({{ count($selectedRequestIds) }})
+                                    </button>
+                                @endif
+                            </div>
+
+                            <div class="max-h-36 overflow-y-auto rounded-xl border border-slate-200 p-1.5 space-y-1 dark:border-white/10">
+                                @foreach ($this->requestDirectoryOptions as $reqOpt)
+                                    @php $isChecked = in_array($reqOpt['id'], $selectedRequestIds, true); @endphp
+                                    <button type="button" wire:click="toggleRequestSelection({{ $reqOpt['id'] }})"
+                                        class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition cursor-pointer {{ $isChecked ? 'bg-orange-50 text-orange-900 dark:bg-orange-500/20 dark:text-orange-100 font-semibold' : 'hover:bg-slate-50 text-slate-700 dark:hover:bg-slate-800 dark:text-slate-300' }}">
+                                        <span class="truncate">
+                                            #{{ $reqOpt['id'] }} • {{ $reqOpt['employee_code'] ?: 'Custom' }} — {{ $reqOpt['employee_name'] }}
+                                            @if ($reqOpt['department'])
+                                                ({{ $reqOpt['department'] }})
+                                            @endif
+                                        </span>
+                                        <span class="shrink-0 text-[10px] font-semibold {{ $isChecked ? 'text-orange-600 dark:text-orange-300' : 'text-slate-400' }}">
+                                            {{ $isChecked ? 'Selected' : ucwords($reqOpt['status']) }}
+                                        </span>
+                                    </button>
+                                @endforeach
+                            </div>
                         </div>
                     @else
                         <div class="space-y-2.5">
@@ -249,15 +294,20 @@
                                 </div>
                             </div>
 
-                            @if (! empty($mCard['id_photo_id']))
+                            <div class="flex shrink-0 items-center gap-1.5">
+                                @if (! empty($mCard['id_photo_id']))
+                                    <button type="button"
+                                        wire:click="openUploadPhotoModal({{ (int) $mCard['id_photo_id'] }})"
+                                        class="rounded-lg bg-orange-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-orange-700 cursor-pointer">
+                                        Save DB Photo
+                                    </button>
+                                @endif
                                 <button type="button"
-                                    wire:click="openUploadPhotoModal({{ (int) $mCard['id_photo_id'] }})"
-                                    class="shrink-0 rounded-lg bg-orange-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-orange-700 cursor-pointer">
-                                    Upload Photo
+                                    wire:click="openOverrideCardModal('{{ $mCard['key'] }}')"
+                                    class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200 cursor-pointer">
+                                    Temp Photo / Override
                                 </button>
-                            @else
-                                <span class="shrink-0 text-[11px] font-medium text-slate-400">Not in Directory</span>
-                            @endif
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -323,9 +373,31 @@
                     <canvas x-ref="mainPreviewCanvas" class="max-w-full rounded-lg shadow-lg ring-1 ring-slate-900/10" style="max-height: 440px;"></canvas>
 
                     <template x-if="selectedPreviewCard">
-                        <div class="mt-3 w-full rounded-xl border border-slate-200 bg-white p-2.5 text-[11px] text-slate-600 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300 space-y-1">
-                            <div><strong>Issued:</strong> <span x-text="selectedPreviewCard.issued_date || 'Not set'"></span> • <strong>Expiry:</strong> <span x-text="selectedPreviewCard.expiry_date || 'Not set'"></span></div>
-                            <div><strong>Output JPG:</strong> <span class="font-mono" x-text="`${selectedPreviewCard.filename_base}.jpg`"></span></div>
+                        <div class="mt-3 w-full rounded-xl border border-slate-200 bg-white p-2.5 text-[11px] text-slate-600 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300 space-y-2">
+                            <div class="space-y-1">
+                                <div><strong>Issued:</strong> <span x-text="selectedPreviewCard.issued_date || 'Not set'"></span> • <strong>Expiry:</strong> <span x-text="selectedPreviewCard.expiry_date || 'Not set'"></span></div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span><strong>Output JPG:</strong> <span class="font-mono" x-text="`${selectedPreviewCard.filename_base}.jpg`"></span></span>
+                                    <span x-show="selectedPreviewCard.has_overrides" x-cloak
+                                        class="inline-flex rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-800 dark:bg-orange-500/20 dark:text-orange-300">
+                                        Overridden (Export Only)
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100 dark:border-white/10">
+                                <button type="button"
+                                    @click="$wire.openOverrideCardModal(selectedPreviewCard.key)"
+                                    class="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-sky-700 cursor-pointer">
+                                    Override Card Data
+                                </button>
+                                <button type="button"
+                                    x-show="selectedPreviewCard.has_overrides"
+                                    x-cloak
+                                    @click="$wire.resetCardOverride(selectedPreviewCard.key)"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200 cursor-pointer">
+                                    Reset
+                                </button>
+                            </div>
                         </div>
                     </template>
                 </div>
@@ -347,13 +419,14 @@
                                     <th class="px-3 py-2">Department</th>
                                     <th class="px-3 py-2">Dates</th>
                                     <th class="px-3 py-2">Photo</th>
+                                    <th class="px-3 py-2 text-right">Data Override</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-white/5">
                                 <template x-if="filteredCards().length === 0">
                                     <tr>
-                                        <td colspan="5" class="px-4 py-8 text-center text-xs text-slate-500">
-                                            No employees loaded yet. Choose a Print Batch or select employees above.
+                                        <td colspan="6" class="px-4 py-8 text-center text-xs text-slate-500">
+                                            No employees loaded yet. Choose a Print Batch, Employees, or Requests above.
                                         </td>
                                     </tr>
                                 </template>
@@ -362,14 +435,33 @@
                                         :class="selectedPreviewCard?.key === card.key ? 'bg-orange-50/70 dark:bg-orange-500/15' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'"
                                         class="cursor-pointer transition">
                                         <td class="px-3 py-2 text-slate-400" x-text="idx + 1"></td>
-                                        <td class="px-3 py-2 font-semibold text-slate-900 dark:text-white" x-text="`${card.filename_base}.jpg`"></td>
+                                        <td class="px-3 py-2 font-semibold text-slate-900 dark:text-white">
+                                            <span x-text="`${card.filename_base}.jpg`"></span>
+                                        </td>
                                         <td class="px-3 py-2 text-slate-600 dark:text-slate-300" x-text="card.department || '—'"></td>
                                         <td class="px-3 py-2 text-[11px] text-slate-500 dark:text-slate-400"
                                             x-text="[card.issued_date, card.expiry_date].filter(Boolean).join(' → ') || '—'"></td>
                                         <td class="px-3 py-2">
                                             <span :class="card.has_photo ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'"
                                                 class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold"
-                                                x-text="card.has_photo ? 'Ready' : (missingPhotoPolicy === 'skip' ? 'Missing (Skipped)' : 'Missing (Initials)')"></span>
+                                                x-text="card.has_temp_photo ? 'Temp Photo' : (card.has_photo ? 'Ready' : (missingPhotoPolicy === 'skip' ? 'Missing (Skipped)' : 'Missing (Initials)'))"></span>
+                                        </td>
+                                        <td class="px-3 py-2 text-right">
+                                            <div class="inline-flex items-center gap-1.5">
+                                                <button type="button"
+                                                    @click.stop="$wire.openOverrideCardModal(card.key)"
+                                                    :class="card.has_overrides ? 'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-500/20 dark:text-orange-200 dark:border-orange-500/40' : 'bg-white text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-white/15'"
+                                                    class="rounded-lg border px-2 py-0.5 text-[11px] font-semibold hover:brightness-95 cursor-pointer"
+                                                    x-text="card.has_overrides ? 'Edited' : 'Override'">
+                                                </button>
+                                                <button type="button"
+                                                    x-show="card.has_overrides"
+                                                    x-cloak
+                                                    @click.stop="$wire.resetCardOverride(card.key)"
+                                                    class="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer">
+                                                    Reset
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 </template>
@@ -477,6 +569,9 @@
                             jpgQuality: this.jpgQuality,
                         });
                         window.WaldoIdCardEngine.triggerBlobDownload(blob, `${this.selectedPreviewCard.filename_base}.jpg`);
+                        if (this.selectedPreviewCard.request_id) {
+                            await this.$wire.markExportedRequestsAsDesigned([this.selectedPreviewCard.request_id]);
+                        }
                     } finally {
                         this.exporting = false;
                         this.progressText = '';
@@ -512,6 +607,11 @@
                         const finalZipName = rawName.toLowerCase().endsWith('.zip') ? rawName : `${rawName}.zip`;
                         window.WaldoIdCardEngine.triggerBlobDownload(zipBlob, finalZipName);
                         this.lastCompletedMsg = `Downloaded ${finalZipName} with ${targetCards.length} print-ready JPG files.`;
+
+                        const exportedReqIds = targetCards.map((c) => c.request_id).filter(Boolean);
+                        if (exportedReqIds.length > 0) {
+                            await this.$wire.markExportedRequestsAsDesigned(exportedReqIds);
+                        }
                     } catch (err) {
                         alert(err?.message || 'Could not generate ID cards ZIP.');
                     } finally {

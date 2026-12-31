@@ -1198,6 +1198,71 @@ async function inspectAndPrepareBatchPhoto(file) {
     }
 }
 
+/**
+ * Load an image File into an HTMLImageElement for interactive circle cropping.
+ */
+function readFileAsImage(file) {
+    return new Promise((resolve, reject) => {
+        if (!file) {
+            reject(new Error('No file provided'));
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('Could not decode image file'));
+            img.src = String(reader.result || '');
+        };
+        reader.onerror = () => reject(new Error('Could not read selected file'));
+        reader.readAsDataURL(file);
+    });
+}
+
+/**
+ * Render an image centered + panned + zoomed inside a circular transparent PNG data URL.
+ */
+function renderCircularPortraitDataUrl(img, options = {}) {
+    const size = Math.max(180, Math.min(800, Number(options.outputSize || 480)));
+    const zoom = Math.max(1, Math.min(4, Number(options.zoom || 1)));
+    const offsetX = Number(options.offsetX || 0);
+    const offsetY = Number(options.offsetY || 0);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx || !img) {
+        return '';
+    }
+
+    const natW = Math.max(1, img.naturalWidth || img.width || size);
+    const natH = Math.max(1, img.naturalHeight || img.height || size);
+    const baseScale = Math.max(size / natW, size / natH);
+    const scale = baseScale * zoom;
+    const drawW = natW * scale;
+    const drawH = natH * scale;
+
+    const maxPanX = Math.max(0, (drawW - size) / 2);
+    const maxPanY = Math.max(0, (drawH - size) / 2);
+    const clampedX = Math.max(-maxPanX, Math.min(maxPanX, offsetX));
+    const clampedY = Math.max(-maxPanY, Math.min(maxPanY, offsetY));
+
+    const drawX = (size - drawW) / 2 + clampedX;
+    const drawY = (size - drawH) / 2 + clampedY;
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    ctx.restore();
+
+    return canvas.toDataURL('image/png');
+}
+
 window.WaldoIdCardEngine = {
     loadImage,
     ensureFontsLoaded,
@@ -1205,6 +1270,8 @@ window.WaldoIdCardEngine = {
     exportCardJpgBlob,
     generateBatchZip,
     triggerBlobDownload,
+    readFileAsImage,
+    renderCircularPortraitDataUrl,
 };
 
 window.WaldoQrScanner = {

@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.56.0] - 2026-12-31
+
+### Added & Improved
+- **Export-Only ID Card Overrides & Direct ID Card Request Generation (`IdCardGenerationService`, `GenerateIdCards`, `IdCardRequestQuickGenerator`, `IdCardRequestsTable`, `ListIdCardRequests`, `id-card-circle-cropper`)**:
+  - Added per-card temporary overrides in `GenerateIdCards` (`Override Card Data` + inline `Override`/`Reset` controls) supporting all enabled template variables and an interactive drag-and-zoom inline circle portrait cropper without mutating `Employee` or `EmployeeIdPhoto` directory records.
+  - Added `Requests` source mode in `GenerateIdCards` (`?request_ids=...`) and `IdCardGenerationService::buildCardFromRequest()` / `applyCardOverrides()` supporting both `Existing Employee` and `Custom Entry` requests cleanly.
+  - Added a direct **Design & Download ID Card (.jpg)** modal (`IdCardRequestQuickGenerator`) and **Generate ID Cards (ZIP)** bulk action on **ID Card Requests**, automatically advancing `Pending` requests to `Designed` upon JPG/ZIP export.
+
 ## [2.55.2] - 2026-12-31
 
 ### Fixed & Improved

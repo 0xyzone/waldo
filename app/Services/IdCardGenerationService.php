@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\EmployeeIdPhoto;
 use App\Models\IdCardPrintReport;
 use App\Models\IdCardPrintReportItem;
+use App\Models\IdCardRequest;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Storage;
 
@@ -203,6 +204,228 @@ class IdCardGenerationService
                 'variables' => $variables,
             ];
         })->values()->all();
+    }
+
+    /**
+     * Build hydrated card payloads from selected ID Card Request records (both Existing Employee & Custom Entry).
+     *
+     * @param  list<int>  $requestIds
+     * @return list<array<string, mixed>>
+     */
+    public function buildCardsFromRequests(
+        array $requestIds,
+        CarbonInterface|string|null $issuedDate = null,
+        CarbonInterface|string|null $expiryDate = null,
+    ): array {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $requestIds), fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return [];
+        }
+
+        $requests = IdCardRequest::query()
+            ->whereIn('id', $ids)
+            ->orderByDesc('id')
+            ->get();
+
+        return $requests->map(fn (IdCardRequest $request): array => $this->buildCardFromRequest(
+            request: $request,
+            issuedDate: $issuedDate,
+            expiryDate: $expiryDate,
+        ))->values()->all();
+    }
+
+    /**
+     * Build a hydrated card payload from a single IdCardRequest (supporting Existing Employee & Custom Entry).
+     *
+     * @return array<string, mixed>
+     */
+    public function buildCardFromRequest(
+        IdCardRequest $request,
+        CarbonInterface|string|null $issuedDate = null,
+        CarbonInterface|string|null $expiryDate = null,
+    ): array {
+        $allowedKeys = IdCardVariableService::allowedKeys();
+        $photoAllowed = in_array('photo', $allowedKeys, true);
+
+        $code = strtoupper(trim((string) ($request->employee_code ?? '')));
+        $employee = $code !== ''
+            ? Employee::query()
+                ->with(['department', 'designation', 'idPhoto', 'idVerification'])
+                ->where('employee_code', $code)
+                ->first()
+            : null;
+
+        $reqName = trim((string) ($request->employee_name ?? ''));
+        $reqDept = trim((string) ($request->employee_department ?? ''));
+        $reqDesig = trim((string) ($request->employee_designation ?? ''));
+
+        if ($employee instanceof Employee) {
+            $variables = IdCardVariableService::resolveEmployeeVariables(
+                employee: $employee,
+                issuedDate: $issuedDate,
+                expiryDate: $expiryDate,
+                onlyAllowedKeys: $allowedKeys,
+                ensureVerificationToken: true,
+            );
+
+            if (in_array('name', $allowedKeys, true) && $reqName !== '') {
+                $variables['name'] = $reqName;
+            }
+            if (in_array('department', $allowedKeys, true) && $reqDept !== '') {
+                $variables['department'] = $reqDept;
+            }
+            if (in_array('designation', $allowedKeys, true) && $reqDesig !== '') {
+                $variables['designation'] = $reqDesig;
+            }
+
+            $photoInfo = $this->resolvePhotoInfo($employee);
+            $displayName = $reqName !== '' ? $reqName : trim((string) ($employee->name ?: $employee->employee_code));
+            $deptName = $reqDept !== '' ? $reqDept : trim((string) ($employee->department?->name ?? ''));
+            $desigName = $reqDesig !== '' ? $reqDesig : trim((string) ($employee->designation?->name ?? ''));
+            $empStatus = $employee->employee_status ?? 'Active';
+        } else {
+            $displayName = $reqName !== '' ? $reqName : ($code !== '' ? $code : 'Custom Card #'.$request->id);
+            $deptName = $reqDept;
+            $desigName = $reqDesig;
+            $empStatus = 'Custom Entry';
+            $variables = $this->filterVariablesMap([
+                'employee_code' => $code,
+                'name' => $displayName,
+                'first_name' => $displayName !== '' ? explode(' ', $displayName)[0] : '',
+                'middle_name' => '',
+                'last_name' => '',
+                'department' => $deptName,
+                'designation' => $desigName,
+                'issued_date' => IdCardVariableService::formatDate($issuedDate),
+                'expiry_date' => IdCardVariableService::formatDate($expiryDate),
+                'employee_status' => 'Custom',
+                'qr_code' => '',
+            ], $allowedKeys);
+
+            $photoInfo = [
+                'has_photo' => false,
+                'photo_url' => null,
+                'id_photo_id' => null,
+            ];
+        }
+
+        return [
+            'key' => 'req_'.$request->id,
+            'request_id' => $request->id,
+            'request_status' => $request->status,
+            'source' => $request->source,
+            'employee_code' => $code,
+            'employee_name' => $displayName,
+            'department' => $deptName,
+            'designation' => $desigName,
+            'employee_status' => $empStatus,
+            'issued_date' => IdCardVariableService::formatDate($issuedDate),
+            'expiry_date' => IdCardVariableService::formatDate($expiryDate),
+            'filename_base' => self::buildFilenameBase($code, $displayName),
+            'has_photo' => $photoInfo['has_photo'],
+            'photo_url' => $photoAllowed ? $photoInfo['photo_url'] : null,
+            'id_photo_id' => $photoInfo['id_photo_id'],
+            'can_upload_photo' => $photoInfo['id_photo_id'] !== null,
+            'photo_required' => $photoAllowed,
+            'variables' => $variables,
+        ];
+    }
+
+    /**
+     * Apply temporary export-only variable and photo overrides to a hydrated card payload
+     * without altering any persisted Employee or EmployeeIdPhoto directory records.
+     *
+     * @param  array<string, mixed>  $card
+     * @param  array<string, mixed>  $override
+     * @return array<string, mixed>
+     */
+    public function applyCardOverrides(array $card, array $override): array
+    {
+        $card['base_photo_url'] ??= $card['photo_url'] ?? null;
+
+        if ($override === []) {
+            $card['has_overrides'] = false;
+            $card['has_temp_photo'] = false;
+
+            return $card;
+        }
+
+        $allowedKeys = IdCardVariableService::allowedKeys();
+        $photoAllowed = in_array('photo', $allowedKeys, true);
+        $variables = is_array($card['variables'] ?? null) ? $card['variables'] : [];
+        $hasFieldOverride = false;
+
+        $overrideVars = is_array($override['variables'] ?? null) ? $override['variables'] : [];
+        foreach ($overrideVars as $key => $val) {
+            if (! in_array((string) $key, $allowedKeys, true) || $key === 'photo') {
+                continue;
+            }
+            $normalized = trim((string) ($val ?? ''));
+            $current = (string) ($variables[$key] ?? '');
+            if ($normalized !== $current) {
+                $hasFieldOverride = true;
+            }
+            $variables[$key] = $normalized;
+        }
+
+        $code = isset($overrideVars['employee_code']) && in_array('employee_code', $allowedKeys, true)
+            ? strtoupper(trim((string) $overrideVars['employee_code']))
+            : (string) ($card['employee_code'] ?? '');
+        if (isset($overrideVars['employee_code']) && in_array('employee_code', $allowedKeys, true)) {
+            $variables['employee_code'] = $code;
+        }
+
+        $name = isset($overrideVars['name']) && in_array('name', $allowedKeys, true)
+            ? trim((string) $overrideVars['name'])
+            : (string) ($card['employee_name'] ?? '');
+        $dept = isset($overrideVars['department']) && in_array('department', $allowedKeys, true)
+            ? trim((string) $overrideVars['department'])
+            : (string) ($card['department'] ?? '');
+        $desig = isset($overrideVars['designation']) && in_array('designation', $allowedKeys, true)
+            ? trim((string) $overrideVars['designation'])
+            : (string) ($card['designation'] ?? '');
+        $issued = isset($overrideVars['issued_date']) && in_array('issued_date', $allowedKeys, true)
+            ? trim((string) $overrideVars['issued_date'])
+            : (string) ($card['issued_date'] ?? '');
+        $expiry = isset($overrideVars['expiry_date']) && in_array('expiry_date', $allowedKeys, true)
+            ? trim((string) $overrideVars['expiry_date'])
+            : (string) ($card['expiry_date'] ?? '');
+
+        $hasTempPhoto = false;
+        $tempPhotoUrl = trim((string) ($override['temp_photo_data_url'] ?? ''));
+        if ($tempPhotoUrl !== '' && str_starts_with($tempPhotoUrl, 'data:image/')) {
+            $card['photo_url'] = $photoAllowed ? $tempPhotoUrl : null;
+            $card['has_photo'] = true;
+            $hasTempPhoto = true;
+        } else {
+            $card['photo_url'] = $photoAllowed ? $card['base_photo_url'] : null;
+        }
+
+        $card['employee_code'] = $code;
+        $card['employee_name'] = $name;
+        $card['department'] = $dept;
+        $card['designation'] = $desig;
+        $card['issued_date'] = $issued;
+        $card['expiry_date'] = $expiry;
+        $card['filename_base'] = self::buildFilenameBase($code, $name);
+        $card['variables'] = $variables;
+        $card['has_temp_photo'] = $hasTempPhoto;
+        $card['has_overrides'] = $hasFieldOverride || $hasTempPhoto;
+
+        return $card;
+    }
+
+    /**
+     * Build the dynamic list of overridable variable definitions allowed by super_admin.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function overridableFieldDefinitions(): array
+    {
+        return array_values(array_filter(
+            IdCardVariableService::allowedDefinitions(),
+            fn (array $def): bool => ($def['kind'] ?? 'variable') !== 'photo'
+        ));
     }
 
     /**
