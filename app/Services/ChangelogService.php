@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.57.5';
+    public const CURRENT_VERSION = '2.57.6';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.57.6',
+                'date' => '2026-12-31',
+                'type' => 'Patch',
+                'badge' => 'Employees',
+                'badge_color' => 'success',
+                'title' => 'Inline SSF ID Entry Directly on Employee Directory Cards',
+                'summary' => 'Replaced the quick-assign modal dialog with true inline editing right on the Employee card when clicking "SSID not assigned".',
+                'sections' => [
+                    'Employee Directory Inline SSID Editor (`EmployeesTable`, `ListEmployees`, `employee-ssid-inline`)' => [
+                        'Swapped `TextColumn::make(\'ssid\')` in `EmployeesTable` for a searchable `ViewColumn` (`employee-ssid-inline.blade.php`) so clicking `SSID not assigned` opens an inline autofocused text input with Save/Cancel icons right inside the card cell without opening a modal or breaking the card grid.',
+                        'Added `ListEmployees::assignSsidInline()` and `EmployeesTable::assignSsid()` with `EmployeeResource::canEdit()` enforcement, Enter/Escape/Spacebar event isolation inside `<button class="fi-ta-record-content">`, `TabCountCache` invalidation, and automatic Google Sheets sync while preserving click-to-copy for existing SSIDs.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.57.5',
                 'date' => '2026-12-31',

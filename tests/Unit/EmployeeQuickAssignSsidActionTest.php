@@ -20,12 +20,8 @@ class EmployeeQuickAssignSsidActionTest extends TestCase
         $this->assertFalse(EmployeesTable::canQuickAssignSsid($assigned));
     }
 
-    public function test_quick_assign_ssid_action_configuration_is_compact_centered_modal(): void
+    public function test_resolve_quick_assign_employee_returns_null_for_empty_code(): void
     {
-        $action = EmployeesTable::makeQuickAssignSsidAction();
-
-        $this->assertSame('assignSsid', $action->getName());
-        $this->assertFalse($action->isModalSlideOver());
-        $this->assertSame('md', $action->getModalWidth());
+        $this->assertNull(EmployeesTable::resolveQuickAssignEmployee('   '));
     }
 }

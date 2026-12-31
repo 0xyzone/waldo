@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.57.6] - 2026-12-31
+
+### Changed
+- **Employee Cards Inline SSF ID Entry (`EmployeesTable`, `ListEmployees`, `employee-ssid-inline`)**:
+  - Replaced the quick-entry dialog with true inline editing directly on the Employee card when clicking `SSID not assigned` (`ViewColumn` + Alpine editor with immediate autofocus, Enter to save, Escape/outside-click to cancel, and Save/Cancel controls).
+  - Enforced `Update:Employee` authorization server-side via `EmployeesTable::assignSsid()` / `ListEmployees::assignSsidInline()`, isolated input/Space/Enter events from the outer card `<button>` wrapper, preserved SSID searchability and click-to-copy on filled SSIDs, flushed `TabCountCache`, and synced via `EmployeeObserver`.
+
 ## [2.57.5] - 2026-12-31
 
 ### Fixed

@@ -296,19 +296,23 @@ class ListEmployees extends ListRecords
         ];
     }
 
-    public function openAssignSsidModal(string $employeeCode): void
+    public function assignSsidInline(string $employeeCode, string $ssid): ?string
     {
-        $employee = EmployeesTable::resolveQuickAssignEmployee(['employeeCode' => $employeeCode]);
+        $saved = EmployeesTable::assignSsid($employeeCode, $ssid);
 
-        if (! EmployeesTable::canQuickAssignSsid($employee)) {
-            return;
+        if ($saved === null) {
+            Notification::make()
+                ->title('Unable to Save SSF ID')
+                ->body('Please enter a valid SSF ID or ensure you have permission to update this employee.')
+                ->danger()
+                ->send();
+
+            return null;
         }
 
-        $this->mountAction('assignSsid', ['employeeCode' => $employeeCode]);
-    }
+        unset($this->cachedTabs, $this->cachedSchemas['content']);
+        $this->flushCachedTableRecords();
 
-    public function assignSsidAction(): Action
-    {
-        return EmployeesTable::makeQuickAssignSsidAction();
+        return $saved;
     }
 }
