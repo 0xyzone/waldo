@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.57.0';
+    public const CURRENT_VERSION = '2.57.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,24 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.57.1',
+                'date' => '2026-12-31',
+                'type' => 'Patch',
+                'badge' => 'Date Picker Scroll',
+                'badge_color' => 'success',
+                'title' => 'Preserve Modal Scroll Position & Focus When Choosing Issued / Expiry Dates',
+                'summary' => 'Fixed scrollable modals (such as Override ID Card Data) and scrollable ID Card Request drawers jumping back to the top when selecting dates in CleanDatePicker or AdDatePicker, and fixed Quick ID Card Request date/tenure selections reverting to today.',
+                'sections' => [
+                    'Calendar Panel Focus & Morph Scroll Preservation (`clean-date-picker`, `ad-date-picker`, `modal-scroll-lock-guard`)' => [
+                        'Prevented non-input mouse clicks inside `CleanDatePicker` and `AdDatePicker` calendar popovers (`x-on:mousedown` + clear button `x-on:mousedown.prevent.stop`) from pulling focus away from the trigger button, and restored trigger focus with `{ preventScroll: true }` on `selectDate()`, `clearDate()`, toggle close, and `Escape` so Filament\'s `x-trap` focus trap never falls to `document.body` or jumps focus to the top field.',
+                        'Wrapped `Alpine.morph` in `modal-scroll-lock-guard.blade.php` to strip `x-cloak` from incoming morph nodes matching already-open `.fi-modal` elements (eliminating mid-morph `display: none` collapses) and to snapshot/restore `.fi-modal-content` and `.overflow-y-auto` scroll offsets across Livewire partial & component updates.',
+                    ],
+                    'Quick ID Card Request State Persistence (`IdCardRequestQuickGenerator`, `id-card-request-quick-generator`)' => [
+                        'Removed duplicate default date/tenure resets inside `IdCardRequestQuickGenerator::getQuickPayloadProperty()` so user-selected `Issued Date`, `Card Tenure`, and `Custom Expiry Date` values persist cleanly across Livewire re-renders, and keyed the scrollable left form column (`quick-generator-left-scroll-*`) to preserve scroll position.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.57.0',
                 'date' => '2026-12-31',

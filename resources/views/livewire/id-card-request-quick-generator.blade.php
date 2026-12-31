@@ -51,7 +51,7 @@
 
         <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
             {{-- Left Column: Template, Temp Photo & Field Overrides --}}
-            <div class="lg:col-span-7 space-y-3.5 max-h-[68vh] overflow-y-auto pr-1">
+            <div wire:key="quick-generator-left-scroll-{{ $record->id }}" class="lg:col-span-7 space-y-3.5 max-h-[68vh] overflow-y-auto pr-1">
                 <div class="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3 dark:border-white/10 dark:bg-slate-900">
                     <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
                         <div class="sm:col-span-8">

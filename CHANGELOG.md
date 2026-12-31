@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.57.1] - 2026-12-31
+
+### Fixed
+- **Calendar Date Picker Modal Scroll-Jump & Focus Loss (`clean-date-picker`, `ad-date-picker`, `modal-scroll-lock-guard`, `IdCardRequestQuickGenerator`, `id-card-request-quick-generator`)**:
+  - Prevented calendar buttons in `CleanDatePicker` and `AdDatePicker` from stranding focus on `document.body` when the popover closes, restoring focus cleanly to the trigger button using `{ preventScroll: true }` so Filament modal focus traps (`x-trap`) never jump back to the top input on subsequent interaction or `Tab`.
+  - Wrapped `Alpine.morph` in `modal-scroll-lock-guard.blade.php` to prevent server-rendered `x-cloak` attributes from temporarily collapsing already-open `.fi-modal` containers to `display: none` during `->live()` partial updates, while snapshotting and restoring `.fi-modal-content` and scrollable `.overflow-y-auto` offsets across morphs.
+  - Fixed `IdCardRequestQuickGenerator::getQuickPayloadProperty()` resetting `issuedDate`, `tenure`, and `expiryDate` back to today on every Livewire render and added a stable `wire:key` to the Quick Generator scrollable form column.
+
 ## [2.57.0] - 2026-12-31
 
 ### Added & Improved

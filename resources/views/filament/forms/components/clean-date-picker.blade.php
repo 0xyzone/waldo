@@ -180,15 +180,25 @@
                 togglePanel() {
                     if (this.locked) return;
                     const currentlyOpen = this.$refs.panel?.style.display === 'block';
-                    if (!currentlyOpen) {
-                        this.syncFromState();
-                        this.viewMode = 'days';
+                    if (currentlyOpen) {
+                        this.closePanel(true);
+                        return;
                     }
+                    this.syncFromState();
+                    this.viewMode = 'days';
                     this.$refs.panel.toggle(this.$refs.trigger);
                 },
-                closePanel() {
+                closePanel(restoreFocus = false) {
+                    const focusWasInPanel = Boolean(this.$refs.panel?.contains(document.activeElement));
                     this.$refs.panel?.close();
                     this.open = false;
+                    if (restoreFocus || focusWasInPanel) {
+                        this.$nextTick(() => {
+                            if (this.$refs.trigger?.isConnected) {
+                                this.$refs.trigger.focus({ preventScroll: true });
+                            }
+                        });
+                    }
                 },
                 prevMonth() {
                     if (this.viewMonth === 0) {
@@ -210,7 +220,7 @@
                     if (this.locked || this.isOutOfRange(ymd)) return;
                     this.state = ymd;
                     this.syncFromState();
-                    this.closePanel();
+                    this.closePanel(true);
                 },
                 selectToday() {
                     this.selectDate(this.todayYmd);
@@ -224,10 +234,10 @@
                 clearDate() {
                     if (this.locked || !this.clearable) return;
                     this.state = null;
-                    this.closePanel();
+                    this.closePanel(true);
                 }
             }"
-            x-on:keydown.esc="if ($refs.panel?._x_isShown) { $event.stopPropagation(); closePanel(); }"
+            x-on:keydown.esc="if ($refs.panel?._x_isShown) { $event.stopPropagation(); closePanel(true); }"
             {{ $getExtraAlpineAttributeBag() }}
             class="relative w-full"
         >
@@ -263,6 +273,7 @@
                     <span
                         x-cloak
                         x-show="clearable && !locked && formattedDisplay !== ''"
+                        x-on:mousedown.prevent.stop
                         x-on:click.stop="clearDate()"
                         title="Clear date"
                         role="button"
@@ -283,6 +294,7 @@
                 x-ref="panel"
                 x-cloak
                 x-float.teleport.placement.bottom-start.offset.flip.shift="{ offset: 8 }"
+                x-on:mousedown="if (!$event.target.closest('input, textarea, select')) $event.preventDefault()"
                 x-on:click.stop
                 class="z-50 w-[312px] overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-gray-900 dark:ring-white/10"
             >

@@ -99,11 +99,6 @@ class IdCardRequestQuickGenerator extends Component
      */
     public function getQuickPayloadProperty(): array
     {
-        $today = now();
-        $this->tenure = IdCardPrintReport::getDefaultTenure();
-        $this->issuedDate = $today->toDateString();
-        $this->expiryDate = IdCardPrintReport::computeExpiryDate($today, $this->tenure)?->toDateString();
-
         $service = app(IdCardGenerationService::class);
         $requestRecord = $this->requestRecord;
 
