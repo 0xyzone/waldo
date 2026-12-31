@@ -5,12 +5,14 @@ namespace App\Filament\Resources\Employees\Tables;
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Filament\Resources\EmployeeContracts\Schemas\EmployeeContractForm;
 use App\Filament\Resources\Employees\Actions\EmployeeActions;
+use App\Filament\Resources\Employees\EmployeeResource;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Models\User;
 use App\Services\EmployeeExportService;
+use App\Support\TabCountCache;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -21,6 +23,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\ImageColumn;
@@ -180,8 +183,12 @@ class EmployeesTable
                                 ->searchable()
                                 ->color(fn (Employee $record): string => $record->ssid ? 'gray' : 'danger')
                                 ->size('sm')
-                                ->copyable()
-                                ->copyMessage('SSID copied'),
+                                ->copyable(fn (Employee $record): bool => filled($record->ssid))
+                                ->copyMessage('SSID copied')
+                                ->tooltip(fn (Employee $record): ?string => self::canQuickAssignSsid($record) ? 'Click to add SSF ID' : null)
+                                ->extraAttributes(fn (Employee $record): array => self::canQuickAssignSsid($record) ? ['class' => 'cursor-pointer underline decoration-dashed underline-offset-4 hover:opacity-80'] : [])
+                                ->disabledClick(fn (Employee $record): bool => ! self::canQuickAssignSsid($record))
+                                ->action(self::makeQuickAssignSsidAction()),
                             TextColumn::make('email')
                                 ->icon('heroicon-m-envelope')
                                 ->iconColor('primary')
@@ -570,5 +577,60 @@ class EmployeesTable
                         }),
                 ]),
             ]);
+    }
+
+    /**
+     * Determine whether clicking the SSID label should open the quick SSF ID assignment dialog.
+     */
+    public static function canQuickAssignSsid(?Employee $record): bool
+    {
+        return $record instanceof Employee
+            && blank($record->ssid)
+            && EmployeeResource::canEdit($record);
+    }
+
+    /**
+     * Quick-entry modal action for assigning a missing SSF ID directly from the employee card.
+     */
+    public static function makeQuickAssignSsidAction(): Action
+    {
+        return Action::make('assign_ssid')
+            ->label('Assign SSF ID')
+            ->slideOver(false)
+            ->modalWidth('md')
+            ->modalIcon('heroicon-o-identification')
+            ->modalHeading(fn (Employee $record): string => 'Assign SSF ID — '.($record->name ?: $record->employee_code))
+            ->modalDescription(fn (Employee $record): string => "{$record->employee_code} • ".($record->department?->name ?? 'Unassigned'))
+            ->modalSubmitActionLabel('Save SSF ID')
+            ->visible(fn (?Employee $record): bool => self::canQuickAssignSsid($record))
+            ->authorize(fn (?Employee $record): bool => self::canQuickAssignSsid($record))
+            ->schema([
+                TextInput::make('ssid')
+                    ->label('SSF ID (SSID)')
+                    ->placeholder('Enter employee SSF ID...')
+                    ->required()
+                    ->maxLength(255)
+                    ->autofocus()
+                    ->autocomplete(false),
+            ])
+            ->action(function (Employee $record, array $data): void {
+                $ssid = trim((string) ($data['ssid'] ?? ''));
+
+                if ($ssid === '') {
+                    return;
+                }
+
+                $record->update([
+                    'ssid' => $ssid,
+                ]);
+
+                TabCountCache::flush();
+
+                Notification::make()
+                    ->title('SSF ID Assigned')
+                    ->body("Saved SSF ID {$ssid} for {$record->name} ({$record->employee_code}).")
+                    ->success()
+                    ->send();
+            });
     }
 }

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.57.3';
+    public const CURRENT_VERSION = '2.57.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.57.4',
+                'date' => '2026-12-31',
+                'type' => 'Patch',
+                'badge' => 'Employees',
+                'badge_color' => 'info',
+                'title' => 'Quick Entry SSF ID Assignment Directly from Employee Cards',
+                'summary' => 'Made the "SSID not assigned" label on Employee cards clickable for authorized editors, opening a compact quick-entry dialog to assign the SSF ID directly.',
+                'sections' => [
+                    'Employee Directory Cards (`EmployeesTable`)' => [
+                        'Enabled `assign_ssid` quick-entry modal (`->slideOver(false)->modalWidth(\'md\')`) on `TextColumn::make(\'ssid\')` whenever an employee has no `ssid` assigned and the user has `Update:Employee` permission (`EmployeeResource::canEdit()`).',
+                        'Restricted clipboard copy (`copyable`) strictly to employees that already have an assigned SSF ID so clicking `SSID not assigned` opens the quick-entry dialog instead of copying placeholder text, while preserving copy-on-click for assigned SSIDs, syncing to Google Sheets via `EmployeeObserver`, and flushing `TabCountCache` (`No SSF` badge).',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.57.3',
                 'date' => '2026-12-31',

@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.57.4] - 2026-12-31
+
+### Added
+- **Employee Cards Quick SSF ID Assignment (`EmployeesTable`)**:
+  - Clicking `SSID not assigned` on an employee card (when authorized via `EmployeeResource::canEdit()`) now opens a compact quick-entry modal (`assign_ssid`) with an autofocused SSF ID input instead of copying placeholder text.
+  - Preserves click-to-copy when an SSID is already present, automatically syncs updates via `EmployeeObserver`, and flushes `TabCountCache` so `No SSF` counts update immediately.
+
 ## [2.57.3] - 2026-12-31
 
 ### Fixed
