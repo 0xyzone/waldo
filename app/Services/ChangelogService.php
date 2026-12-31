@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.57.1';
+    public const CURRENT_VERSION = '2.57.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.57.2',
+                'date' => '2026-12-31',
+                'type' => 'Patch',
+                'badge' => 'Biometrics',
+                'badge_color' => 'info',
+                'title' => 'Converted Employee Profile Shortcut & Role Permission on Biometric Allotments',
+                'summary' => 'Added a compact icon action button on converted Biometric Allotment rows that opens the matching employee\'s View modal directly in Employee Directory, controlled via Shield Roles & Permissions.',
+                'sections' => [
+                    'Biometric Allotments Employee Profile Button (`BiometricAllotment`, `BiometricAllotmentsTable`, `BiometricAllotmentResource`)' => [
+                        'Added a `viewConvertedEmployee` icon button (`heroicon-o-user`) alongside row actions for biometric allotment rows that already have a converted `Employee` record (`BiometricAllotment::employee()` eager-loaded to prevent N+1 queries).',
+                        'Navigates directly in the same tab to `EmployeeResource` (`tableAction=view&tableActionRecord=...`), automatically appending `tab=all` for non-Active employees so their View modal still resolves cleanly.',
+                        'Registered custom Shield permission `ViewConvertedEmployee:BiometricAllotment` via `HasResourceShield`, synced initially to `HR` and `super_admin` (`2026_12_31_170501_sync_biometric_allotment_view_converted_employee_permission`), and gated visibility on both `ViewConvertedEmployee:BiometricAllotment` and `EmployeeResource` view access (`ViewAny:Employee` + `View:Employee`).',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.57.1',
                 'date' => '2026-12-31',

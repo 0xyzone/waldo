@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\HasActionLogs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class BiometricAllotment extends Model
 {
@@ -73,5 +74,13 @@ class BiometricAllotment extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * Get the converted employee record matching this biometric code, if any.
+     */
+    public function employee(): HasOne
+    {
+        return $this->hasOne(Employee::class, 'employee_code', 'code');
     }
 }

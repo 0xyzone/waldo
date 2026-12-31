@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.57.2] - 2026-12-31
+
+### Added
+- **Biometric Allotments Converted Employee Shortcut & Permission Control (`BiometricAllotment`, `BiometricAllotmentResource`, `BiometricAllotmentsTable`)**:
+  - Added a `viewConvertedEmployee` icon button on converted Biometric Allotment rows that navigates directly in the same tab to `EmployeeResource` (`tableAction=view&tableActionRecord=...`, including `tab=all` for non-Active staff) and opens that employee's View modal.
+  - Added Shield permission `ViewConvertedEmployee:BiometricAllotment` (granted initially to `HR` and `super_admin` via `2026_12_31_170501_sync_biometric_allotment_view_converted_employee_permission`), requiring both the Biometric Allotment permission and `EmployeeResource` view access (`ViewAny:Employee` + `View:Employee`), while eager-loading `BiometricAllotment::employee()` to avoid per-row queries.
+
 ## [2.57.1] - 2026-12-31
 
 ### Fixed

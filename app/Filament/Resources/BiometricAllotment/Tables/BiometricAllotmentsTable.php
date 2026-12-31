@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\BiometricAllotment\Tables;
 
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
+use App\Filament\Resources\BiometricAllotment\BiometricAllotmentResource;
+use App\Filament\Resources\Employees\EmployeeResource;
 use App\Models\BiometricAllotment;
 use App\Models\DiscordSetting;
 use App\Models\Employee;
@@ -101,7 +103,9 @@ class BiometricAllotmentsTable
                     ->dateTime('M d, Y H:i A')
                     ->toggleable(isToggledHiddenByDefault: false),
             ])
-            ->modifyQueryUsing(fn (Builder $query) => $query->orderByRaw('CAST(REGEXP_REPLACE(code, "[^0-9]", "") AS UNSIGNED) DESC'))
+            ->modifyQueryUsing(fn (Builder $query) => $query
+                ->with(['department', 'employee:employee_code,employee_status'])
+                ->orderByRaw('CAST(REGEXP_REPLACE(code, "[^0-9]", "") AS UNSIGNED) DESC'))
             ->filters([
                 SelectFilter::make('department_id')
                     ->label('Department')
@@ -147,15 +151,21 @@ class BiometricAllotmentsTable
                     ->openUrlInNewTab(false)
                     ->requiresConfirmation()
                     ->visible(fn ($record) => filled($record->phone)),
+                Action::make('viewConvertedEmployee')
+                    ->label('View Employee')
+                    ->tooltip('View Converted Employee')
+                    ->icon('heroicon-o-user')
+                    ->color('success')
+                    ->iconButton()
+                    ->visible(fn (BiometricAllotment $record): bool => self::canViewConvertedEmployee($record->employee))
+                    ->url(fn (BiometricAllotment $record): string => self::convertedEmployeeUrl($record)),
                 Action::make('add to employee')
                     ->label('Convert')
                     ->button()
                     ->visible(function ($record) {
                         $auth = auth()->user();
                         if ($auth->hasRole('HR')) {
-                            $employee = Employee::where('employee_code', $record->code)->first();
-
-                            return ! $employee && $record?->status !== 'Bio Not Required';
+                            return ! ($record->employee instanceof Employee) && $record?->status !== 'Bio Not Required';
                         }
 
                         return false;
@@ -385,6 +395,54 @@ class BiometricAllotmentsTable
                         }),
                 ]),
             ]);
+    }
+
+    /**
+     * Check whether the current user may jump from a converted biometric allotment row to the employee's View modal.
+     */
+    public static function canViewConvertedEmployee(?Employee $employee): bool
+    {
+        if (! $employee instanceof Employee) {
+            return false;
+        }
+
+        return BiometricAllotmentResource::canShield('ViewConvertedEmployee')
+            && EmployeeResource::canViewAny()
+            && EmployeeResource::canView($employee);
+    }
+
+    /**
+     * Build the Employees list URL that opens the converted employee's View modal in the same tab.
+     */
+    public static function convertedEmployeeUrl(BiometricAllotment $record): string
+    {
+        $employee = $record->employee;
+
+        if (! $employee instanceof Employee) {
+            return EmployeeResource::getUrl('index');
+        }
+
+        return EmployeeResource::getUrl('index', self::convertedEmployeeUrlParameters($employee));
+    }
+
+    /**
+     * Compute query parameters needed to deep-link to an employee's View modal across all status tabs.
+     *
+     * @return array<string, string>
+     */
+    public static function convertedEmployeeUrlParameters(Employee $employee): array
+    {
+        $parameters = [
+            'tableAction' => 'view',
+            'tableActionRecord' => (string) $employee->employee_code,
+        ];
+
+        // Non-active employees are filtered out of the default 'active' tab on ListEmployees.
+        if ($employee->employee_status !== 'Active') {
+            $parameters['tab'] = 'all';
+        }
+
+        return $parameters;
     }
 
     /**

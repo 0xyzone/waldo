@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\BiometricAllotment;
 
+use Agroezinger\FilamentShieldEnhanced\Traits\HasResourceShield;
 use App\Filament\Resources\BiometricAllotment\Pages\ListBiometricAllotments;
 use App\Filament\Resources\BiometricAllotment\Schemas\BiometricAllotmentForm;
 use App\Filament\Resources\BiometricAllotment\Tables\BiometricAllotmentsTable;
@@ -16,6 +17,18 @@ use UnitEnum;
 
 class BiometricAllotmentResource extends Resource
 {
+    use HasResourceShield;
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getShieldResourcePermissions(): array
+    {
+        return [
+            'ViewConvertedEmployee' => 'View Converted Employee',
+        ];
+    }
+
     protected static ?string $model = BiometricAllotment::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFingerPrint;

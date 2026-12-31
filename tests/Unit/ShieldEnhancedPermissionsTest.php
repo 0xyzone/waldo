@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Filament\Pages\Changelog;
 use App\Filament\Pages\ManageLoyaltyBonusSettings;
 use App\Filament\Pages\SsfUploadGenerator;
+use App\Filament\Resources\BiometricAllotment\BiometricAllotmentResource;
 use App\Filament\Resources\EmployeePromotions\EmployeePromotionResource;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\EmployeeTransfers\EmployeeTransferResource;
@@ -66,5 +67,8 @@ class ShieldEnhancedPermissionsTest extends TestCase
 
         $idCardPerms = IdCardRequestResource::getShieldResourcePermissions();
         $this->assertArrayHasKey('SendDiscordNotification', $idCardPerms);
+
+        $bioPerms = BiometricAllotmentResource::getShieldResourcePermissions();
+        $this->assertArrayHasKey('ViewConvertedEmployee', $bioPerms);
     }
 }
