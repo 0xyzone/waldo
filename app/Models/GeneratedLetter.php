@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\HasActionLogs;
 use Illuminate\Database\Eloquent\Model;
 
 class GeneratedLetter extends Model
 {
+    use HasActionLogs;
+
     protected $fillable = [
         'letter_template_id',
         'employee_code',

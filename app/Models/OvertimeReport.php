@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasActionLogs;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Gate;
 
 class OvertimeReport extends Model
 {
+    use HasActionLogs;
+
     protected $fillable = [
         'month',
         'year',

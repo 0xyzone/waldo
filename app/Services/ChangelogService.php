@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.57.6';
+    public const CURRENT_VERSION = '2.58.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,24 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.58.0',
+                'date' => '2026-12-31',
+                'type' => 'Minor',
+                'badge' => 'Feature',
+                'badge_color' => 'primary',
+                'title' => 'ID Card Print Item Action Logs & App-Wide Audit Coverage',
+                'summary' => 'Added Action Logs viewing (with historical timestamp fallback) to ID Card Print batch rows and header, and enabled HasActionLogs across remaining operational models.',
+                'sections' => [
+                    'ID Card Print Action Logs' => [
+                        'Added Action Logs slide-over modal on every row in ViewIdCardPrintReport plus a Batch & Item Action Logs header button, displaying ActionLog entries alongside historical created_at/status_updated_at fallback entries (with Done By left blank for pre-logging records).',
+                        'Updated Resolve Records in ViewIdCardPrintReport to delete items via Eloquent so each removal is recorded in action_logs.',
+                    ],
+                    'App-Wide Action Logging' => [
+                        'Added HasActionLogs to IdCardPrintReportItem, OvertimeReport, OtBlock, OtSpecialDate, GeneratedLetter, TipsReportItem, MonthlyManualAttendanceItem, MonthlyManualRosterItem, TipsYearlyEomGomReportEntry, LetterGlobalVariable, and CustomFont.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.57.6',
                 'date' => '2026-12-31',

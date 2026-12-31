@@ -6,10 +6,12 @@ use App\Filament\Components\IdCardValidityFields;
 use App\Filament\Pages\GenerateIdCards;
 use App\Filament\Pages\ManageIdCardPrintSettings;
 use App\Filament\Resources\IdCardPrintReports\IdCardPrintReportResource;
+use App\Models\ActionLog;
 use App\Models\Employee;
 use App\Models\IdCardPrintReport;
 use App\Models\IdCardPrintReportItem;
 use App\Services\IdCardPrintProcessingService;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -27,6 +29,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -460,6 +463,23 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             $this->resetTable();
                         }),
 
+                    Action::make('logs')
+                        ->label('Action Logs')
+                        ->icon('heroicon-m-clock')
+                        ->color('gray')
+                        ->slideOver()
+                        ->modalWidth('2xl')
+                        ->modalHeading(fn (IdCardPrintReportItem $record): string => "Action Logs — {$record->employee_code} ({$record->employee_name})")
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('Close')
+                        ->modalContent(fn (IdCardPrintReportItem $record): View => view(
+                            'filament.resources.id-card-print-reports.components.item-action-logs-modal',
+                            [
+                                'entries' => $this->buildItemTimeline($record),
+                                'showItemColumn' => false,
+                            ]
+                        )),
+
                     Action::make('deleteItem')
                         ->label('Remove')
                         ->icon('heroicon-m-trash')
@@ -770,7 +790,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                 })
                 ->modalSubmitActionLabel('Remove Pending Records')
                 ->action(function (): void {
-                    $deleted = $this->resolvablePendingItemsQuery()->delete();
+                    $items = $this->resolvablePendingItemsQuery()->get();
+                    $deleted = $items->count();
 
                     if ($deleted === 0) {
                         Notification::make()
@@ -781,6 +802,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
 
                         return;
                     }
+
+                    $items->each->delete();
 
                     $this->record->update([
                         'total_records' => $this->record->items()->count(),
@@ -795,8 +818,184 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     $this->resetTable();
                 }),
 
+            Action::make('batchActionLogs')
+                ->label('Action Logs')
+                ->icon('heroicon-m-clock')
+                ->color('gray')
+                ->slideOver()
+                ->modalWidth('4xl')
+                ->modalHeading('Batch & Item Action Logs')
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel('Close')
+                ->modalContent(fn (): View => view(
+                    'filament.resources.id-card-print-reports.components.item-action-logs-modal',
+                    [
+                        'entries' => $this->buildBatchTimeline(),
+                        'showItemColumn' => true,
+                    ]
+                )),
+
             EditAction::make(),
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function buildItemTimeline(IdCardPrintReportItem $item): array
+    {
+        $logs = ActionLog::query()
+            ->where('actionable_type', $item->getMorphClass())
+            ->where('actionable_id', (string) $item->getKey())
+            ->orderByDesc('created_at')
+            ->get();
+
+        $entries = [];
+        $hasCreatedLog = false;
+
+        foreach ($logs as $log) {
+            if ($log->action === 'created') {
+                $hasCreatedLog = true;
+            }
+
+            $entries[] = [
+                'timestamp' => $log->created_at,
+                'action' => $log->action,
+                'status' => $log->to_status ?: ($log->action === 'deleted' ? 'deleted' : null),
+                'description' => $log->action_description,
+                'done_by' => $log->user_name,
+                'changes' => $log->changes,
+                'item_label' => "{$item->employee_code} • {$item->employee_name}",
+            ];
+        }
+
+        $hasLoggedNear = function (?Carbon $target) use ($logs): bool {
+            if (! $target) {
+                return true;
+            }
+
+            return $logs->contains(fn (ActionLog $log): bool => $log->created_at && abs($log->created_at->diffInSeconds($target)) <= 5);
+        };
+
+        if (! $hasCreatedLog && $item->created_at) {
+            $entries[] = [
+                'timestamp' => $item->created_at,
+                'action' => 'created',
+                'status' => $item->status_updated_at === null ? $item->status : null,
+                'description' => 'Added to batch (historical record)',
+                'done_by' => '',
+                'changes' => null,
+                'item_label' => "{$item->employee_code} • {$item->employee_name}",
+            ];
+        }
+
+        if ($item->status_updated_at && ! $hasLoggedNear($item->status_updated_at)) {
+            $desc = 'Status set to '.ucwords((string) $item->status);
+            if (filled($item->notes)) {
+                $desc .= ' • Notes: '.$item->notes;
+            }
+
+            $entries[] = [
+                'timestamp' => $item->status_updated_at,
+                'action' => 'status_changed',
+                'status' => $item->status,
+                'description' => $desc,
+                'done_by' => '',
+                'changes' => null,
+                'item_label' => "{$item->employee_code} • {$item->employee_name}",
+            ];
+        } elseif ($item->updated_at && $item->created_at && $item->updated_at->ne($item->created_at) && ! $hasLoggedNear($item->updated_at)) {
+            $desc = 'Record updated (current status: '.ucwords((string) $item->status).')';
+            if (filled($item->notes)) {
+                $desc .= ' • Notes: '.$item->notes;
+            }
+
+            $entries[] = [
+                'timestamp' => $item->updated_at,
+                'action' => 'updated',
+                'status' => $item->status,
+                'description' => $desc,
+                'done_by' => '',
+                'changes' => null,
+                'item_label' => "{$item->employee_code} • {$item->employee_name}",
+            ];
+        }
+
+        usort($entries, fn (array $a, array $b): int => ($b['timestamp']?->getTimestamp() ?? 0) <=> ($a['timestamp']?->getTimestamp() ?? 0));
+
+        return $entries;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function buildBatchTimeline(): array
+    {
+        $entries = [];
+
+        $batchLogs = ActionLog::query()
+            ->where('actionable_type', $this->record->getMorphClass())
+            ->where('actionable_id', (string) $this->record->getKey())
+            ->orderByDesc('created_at')
+            ->get();
+
+        foreach ($batchLogs as $log) {
+            $entries[] = [
+                'timestamp' => $log->created_at,
+                'action' => $log->action,
+                'status' => $log->to_status,
+                'description' => $log->action_description,
+                'done_by' => $log->user_name,
+                'changes' => $log->changes,
+                'item_label' => 'Batch #'.$this->record->id,
+            ];
+        }
+
+        $items = $this->record->items()->get();
+        $itemIds = $items->pluck('id')->map(fn ($id): string => (string) $id)->all();
+        $itemsById = $items->keyBy(fn (IdCardPrintReportItem $item): string => (string) $item->getKey());
+
+        if (! empty($itemIds)) {
+            $itemLogs = ActionLog::query()
+                ->where('actionable_type', (new IdCardPrintReportItem)->getMorphClass())
+                ->whereIn('actionable_id', $itemIds)
+                ->orderByDesc('created_at')
+                ->limit(250)
+                ->get();
+
+            foreach ($itemLogs as $log) {
+                $item = $itemsById->get((string) $log->actionable_id);
+                $entries[] = [
+                    'timestamp' => $log->created_at,
+                    'action' => $log->action,
+                    'status' => $log->to_status ?: ($log->action === 'deleted' ? 'deleted' : null),
+                    'description' => $log->action_description,
+                    'done_by' => $log->user_name,
+                    'changes' => $log->changes,
+                    'item_label' => $item ? "{$item->employee_code} • {$item->employee_name}" : "Item #{$log->actionable_id}",
+                ];
+            }
+
+            if ($itemLogs->isEmpty()) {
+                foreach ($items->sortByDesc('status_updated_at')->take(100) as $item) {
+                    if ($item->status_updated_at) {
+                        $entries[] = [
+                            'timestamp' => $item->status_updated_at,
+                            'action' => 'status_changed',
+                            'status' => $item->status,
+                            'description' => 'Status set to '.ucwords((string) $item->status).(filled($item->notes) ? ' • Notes: '.$item->notes : ''),
+                            'done_by' => '',
+                            'changes' => null,
+                            'item_label' => "{$item->employee_code} • {$item->employee_name}",
+                        ];
+                    }
+                }
+            }
+        }
+
+        usort($entries, fn (array $a, array $b): int => ($b['timestamp']?->getTimestamp() ?? 0) <=> ($a['timestamp']?->getTimestamp() ?? 0));
+
+        return array_slice($entries, 0, 250);
     }
 
     private function resolvablePendingItemsQuery(): Builder

@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\HasActionLogs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TipsYearlyEomGomReportEntry extends Model
 {
+    use HasActionLogs;
+
     protected $fillable = [
         'report_id',
         'month_number',
