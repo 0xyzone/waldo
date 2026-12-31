@@ -684,93 +684,6 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('generateIdCardsZip')
-                ->label('Generate ID Cards (ZIP)')
-                ->icon('heroicon-m-archive-box-arrow-down')
-                ->color('warning')
-                ->visible(fn (): bool => GenerateIdCards::canAccess())
-                ->url(fn (): string => GenerateIdCards::getUrl([
-                    'report_id' => $this->record->id,
-                    'department' => $this->activeDepartment !== 'ALL' ? $this->activeDepartment : null,
-                    'status' => $this->activeStatus !== 'ALL' ? $this->activeStatus : null,
-                ])),
-
-            Action::make('downloadCsv')
-                ->label('Download CSV')
-                ->icon('heroicon-m-arrow-down-tray')
-                ->color('primary')
-                ->action(fn (): StreamedResponse => $this->downloadFilteredCsv()),
-
-            Action::make('printFullSheet')
-                ->label('Print Sheet')
-                ->icon('heroicon-m-printer')
-                ->color('success')
-                ->url(fn () => route('id-card-print-reports.print', [
-                    'report' => $this->record->id,
-                    'department' => $this->activeDepartment !== 'ALL' ? $this->activeDepartment : null,
-                ]))
-                ->openUrlInNewTab(),
-
-            Action::make('idCardSettings')
-                ->label('Photo Settings')
-                ->icon('heroicon-m-cog-6-tooth')
-                ->color('gray')
-                ->url(fn (): string => ManageIdCardPrintSettings::getUrl())
-                ->visible(fn (): bool => ManageIdCardPrintSettings::canAccess()),
-
-            Action::make('importCsv')
-                ->label('Import CSV')
-                ->icon('heroicon-m-arrow-up-tray')
-                ->color('info')
-                ->modalHeading('Import Employees from CSV / Excel')
-                ->modalDescription('Upload a CSV or Excel file containing columns: code, name, depart. This will match employee codes with the master database and import them into this batch.')
-                ->schema([
-                    FileUpload::make('uploaded_file')
-                        ->label('CSV / Excel File (.csv / .xlsx)')
-                        ->disk('public')
-                        ->directory('id-card-batches')
-                        ->acceptedFileTypes([
-                            'text/csv',
-                            'text/plain',
-                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                            'application/vnd.ms-excel',
-                            'application/csv',
-                        ])
-                        ->required(),
-                ])
-                ->action(function (array $data) {
-                    $this->record->update([
-                        'csv_file_path' => $data['uploaded_file'],
-                    ]);
-
-                    $count = app(IdCardPrintProcessingService::class)->processUploadedFile($this->record);
-
-                    Notification::make()
-                        ->title('CSV Imported')
-                        ->body("Successfully imported {$count} employee records into this batch.")
-                        ->success()
-                        ->send();
-
-                    $this->resetTable();
-                }),
-
-            Action::make('syncDb')
-                ->label('Re-sync from Employee DB')
-                ->icon('heroicon-m-arrow-path')
-                ->color('gray')
-                ->requiresConfirmation()
-                ->modalHeading('Synchronize with Employee Master Data')
-                ->modalDescription('This will refresh Names, Departments, and Designations from the master Employee database for all codes in this batch. Card statuses will not be modified. Proceed?')
-                ->action(function () {
-                    $updated = app(IdCardPrintProcessingService::class)->syncFromEmployeeDb($this->record);
-                    Notification::make()
-                        ->title('Synced with Employee DB')
-                        ->body("Refreshed data for {$updated} employee records.")
-                        ->success()
-                        ->send();
-                    $this->resetTable();
-                }),
-
             Action::make('resolveRecords')
                 ->label('Resolve Records')
                 ->icon('heroicon-m-wrench-screwdriver')
@@ -834,6 +747,72 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         'showItemColumn' => true,
                     ]
                 )),
+
+            ActionGroup::make([
+                Action::make('importCsv')
+                    ->label('Import CSV')
+                    ->icon('heroicon-m-arrow-up-tray')
+                    ->color('info')
+                    ->modalHeading('Import Employees from CSV / Excel')
+                    ->modalDescription('Upload a CSV or Excel file containing columns: code, name, depart. This will match employee codes with the master database and import them into this batch.')
+                    ->schema([
+                        FileUpload::make('uploaded_file')
+                            ->label('CSV / Excel File (.csv / .xlsx)')
+                            ->disk('public')
+                            ->directory('id-card-batches')
+                            ->acceptedFileTypes([
+                                'text/csv',
+                                'text/plain',
+                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                'application/vnd.ms-excel',
+                                'application/csv',
+                            ])
+                            ->required(),
+                    ])
+                    ->action(function (array $data) {
+                        $this->record->update([
+                            'csv_file_path' => $data['uploaded_file'],
+                        ]);
+
+                        $count = app(IdCardPrintProcessingService::class)->processUploadedFile($this->record);
+
+                        Notification::make()
+                            ->title('CSV Imported')
+                            ->body("Successfully imported {$count} employee records into this batch.")
+                            ->success()
+                            ->send();
+
+                        $this->resetTable();
+                    }),
+
+                Action::make('syncDb')
+                    ->label('Re-sync from Employee DB')
+                    ->icon('heroicon-m-arrow-path')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalHeading('Synchronize with Employee Master Data')
+                    ->modalDescription('This will refresh Names, Departments, and Designations from the master Employee database for all codes in this batch. Card statuses will not be modified. Proceed?')
+                    ->action(function () {
+                        $updated = app(IdCardPrintProcessingService::class)->syncFromEmployeeDb($this->record);
+                        Notification::make()
+                            ->title('Synced with Employee DB')
+                            ->body("Refreshed data for {$updated} employee records.")
+                            ->success()
+                            ->send();
+                        $this->resetTable();
+                    }),
+
+                Action::make('idCardSettings')
+                    ->label('Photo Settings')
+                    ->icon('heroicon-m-cog-6-tooth')
+                    ->color('gray')
+                    ->url(fn (): string => ManageIdCardPrintSettings::getUrl())
+                    ->visible(fn (): bool => ManageIdCardPrintSettings::canAccess()),
+            ])
+                ->label('Batch Tools')
+                ->icon('heroicon-m-ellipsis-vertical')
+                ->color('gray')
+                ->button(),
 
             EditAction::make(),
         ];

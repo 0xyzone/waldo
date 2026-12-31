@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.58.0';
+    public const CURRENT_VERSION = '2.58.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.58.1',
+                'date' => '2026-12-31',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Clean Up ID Card Print Header Actions & Remove Duplicates',
+                'summary' => 'Removed duplicate ZIP, CSV, and Print buttons from the View ID Card Print page header and grouped secondary utilities into a compact Batch Tools dropdown.',
+                'sections' => [
+                    'UI Polish' => [
+                        'Removed duplicate Generate ID Cards (ZIP), Download CSV, and Print Sheet buttons from ViewIdCardPrintReport::getHeaderActions() (already present in the batch banner below).',
+                        'Grouped Import CSV, Re-sync from Employee DB, and Photo Settings into a compact Batch Tools dropdown so the page title and Edit button fit cleanly.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.58.0',
                 'date' => '2026-12-31',

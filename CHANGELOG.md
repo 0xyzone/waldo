@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.58.1] - 2026-12-31
+
+### Changed
+- **ID Card Print Header Layout (`ViewIdCardPrintReport`)**:
+  - Removed duplicate `Generate ID Cards (ZIP)`, `Download CSV`, and `Print Sheet` buttons from the top header (already shown in the batch banner below) and grouped `Import CSV`, `Re-sync from Employee DB`, and `Photo Settings` into a compact `Batch Tools` dropdown.
+
 ## [2.58.0] - 2026-12-31
 
 ### Added
