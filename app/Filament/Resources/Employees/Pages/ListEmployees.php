@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Employees\Pages;
 
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Filament\Resources\Employees\EmployeeResource;
+use App\Filament\Resources\Employees\Tables\EmployeesTable;
 use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Services\EmployeeExportService;
@@ -293,5 +294,21 @@ class ListEmployees extends ListRecords
                 ->url('https://docs.google.com/spreadsheets/d/1i8M_P8KejphnCEFpiUWIhaTvkDZtGqt1_AuWt-vNJGE/edit?gid=0#gid=0', true)
                 ->openUrlInNewTab(),
         ];
+    }
+
+    public function openAssignSsidModal(string $employeeCode): void
+    {
+        $employee = EmployeesTable::resolveQuickAssignEmployee(['employeeCode' => $employeeCode]);
+
+        if (! EmployeesTable::canQuickAssignSsid($employee)) {
+            return;
+        }
+
+        $this->mountAction('assignSsid', ['employeeCode' => $employeeCode]);
+    }
+
+    public function assignSsidAction(): Action
+    {
+        return EmployeesTable::makeQuickAssignSsidAction();
     }
 }

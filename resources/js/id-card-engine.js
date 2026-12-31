@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import QRCode from 'qrcode';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 
 const imageCache = new Map();
 const loadedFontKeys = new Set();
@@ -1274,10 +1274,367 @@ window.WaldoIdCardEngine = {
     renderCircularPortraitDataUrl,
 };
 
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+async function openPreferredCameraStream(deviceId) {
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        throw new Error('Camera access is not supported in this browser.');
+    }
+
+    const attempts = deviceId
+        ? [
+            { audio: false, video: { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+            { audio: false, video: { deviceId: { exact: deviceId } } },
+            { audio: false, video: true },
+        ]
+        : [
+            { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+            { audio: false, video: { facingMode: 'environment' } },
+            { audio: false, video: true },
+        ];
+
+    let lastError = null;
+    for (const constraints of attempts) {
+        try {
+            return await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (err) {
+            lastError = err;
+        }
+    }
+
+    throw lastError || new Error('Unable to start camera stream.');
+}
+
+async function createNativeQrDetector() {
+    if (!('BarcodeDetector' in window)) {
+        return null;
+    }
+
+    try {
+        if (typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+            const formats = await window.BarcodeDetector.getSupportedFormats();
+            if (!Array.isArray(formats) || !formats.includes('qr_code')) {
+                return null;
+            }
+        }
+
+        return new window.BarcodeDetector({ formats: ['qr_code'] });
+    } catch (_e) {
+        return null;
+    }
+}
+
+function createScannerOverlay(container) {
+    const overlay = document.createElement('div');
+    overlay.className = 'waldo-qr-reticle pointer-events-none absolute inset-0 flex items-center justify-center';
+
+    const frame = document.createElement('div');
+    frame.style.position = 'relative';
+    frame.style.borderRadius = '14px';
+    frame.style.boxShadow = '0 0 0 9999px rgba(0, 0, 0, 0.42)';
+    frame.style.transition = 'transform 150ms ease';
+
+    const corners = [
+        { top: '-2px', left: '-2px', borderTop: '3.5px solid #ffffff', borderLeft: '3.5px solid #ffffff', borderTopLeftRadius: '10px' },
+        { top: '-2px', right: '-2px', borderTop: '3.5px solid #ffffff', borderRight: '3.5px solid #ffffff', borderTopRightRadius: '10px' },
+        { bottom: '-2px', left: '-2px', borderBottom: '3.5px solid #ffffff', borderLeft: '3.5px solid #ffffff', borderBottomLeftRadius: '10px' },
+        { bottom: '-2px', right: '-2px', borderBottom: '3.5px solid #ffffff', borderRight: '3.5px solid #ffffff', borderBottomRightRadius: '10px' },
+    ];
+
+    const cornerNodes = corners.map((cfg) => {
+        const c = document.createElement('span');
+        c.style.position = 'absolute';
+        c.style.width = '28px';
+        c.style.height = '28px';
+        c.style.transition = 'border-color 150ms ease';
+        Object.assign(c.style, cfg);
+        frame.appendChild(c);
+        return c;
+    });
+
+    const updateSize = () => {
+        const cw = container.clientWidth || 300;
+        const ch = container.clientHeight || 220;
+        const size = clamp(Math.round(Math.min(cw, ch) * 0.7), 128, 220);
+        frame.style.width = `${size}px`;
+        frame.style.height = `${size}px`;
+    };
+
+    updateSize();
+    overlay.appendChild(frame);
+    container.appendChild(overlay);
+
+    return {
+        updateSize,
+        flashMatch() {
+            cornerNodes.forEach((node) => {
+                if (node.style.borderTop) node.style.borderTopColor = '#34d399';
+                if (node.style.borderBottom) node.style.borderBottomColor = '#34d399';
+                if (node.style.borderLeft) node.style.borderLeftColor = '#34d399';
+                if (node.style.borderRight) node.style.borderRightColor = '#34d399';
+            });
+            setTimeout(() => {
+                cornerNodes.forEach((node) => {
+                    if (node.style.borderTop) node.style.borderTopColor = '#ffffff';
+                    if (node.style.borderBottom) node.style.borderBottomColor = '#ffffff';
+                    if (node.style.borderLeft) node.style.borderLeftColor = '#ffffff';
+                    if (node.style.borderRight) node.style.borderRightColor = '#ffffff';
+                });
+            }, 350);
+        },
+        destroy() {
+            overlay.remove();
+        },
+    };
+}
+
 window.WaldoQrScanner = {
     Html5Qrcode,
+    Html5QrcodeSupportedFormats,
     async getCameras() {
         return Html5Qrcode.getCameras();
+    },
+    async startLiveScanner({ containerId, deviceId = null, onDecode, onError }) {
+        const container = document.getElementById(containerId);
+        if (!container) {
+            throw new Error(`Scanner container #${containerId} not found.`);
+        }
+
+        let stopped = false;
+        let paused = false;
+        let scanTimer = null;
+        let scanning = false;
+        let passIndex = 0;
+        let nativeFailCount = 0;
+
+        const stream = await openPreferredCameraStream(deviceId);
+        if (stopped) {
+            stream.getTracks().forEach((t) => t.stop());
+            throw new Error('Scanner stopped during initialization.');
+        }
+
+        const track = stream.getVideoTracks()[0] || null;
+        const applyContinuousFocus = () => {
+            if (!track || typeof track.getCapabilities !== 'function' || typeof track.applyConstraints !== 'function') {
+                return;
+            }
+            try {
+                const caps = track.getCapabilities();
+                if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+                    track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                }
+            } catch (_e) {
+                // Track capabilities unsupported on virtual/desktop cameras
+            }
+        };
+        applyContinuousFocus();
+
+        container.innerHTML = '';
+        container.style.position = 'relative';
+        container.style.overflow = 'hidden';
+
+        const video = document.createElement('video');
+        video.autoplay = true;
+        video.muted = true;
+        video.setAttribute('muted', 'true');
+        video.playsInline = true;
+        video.setAttribute('playsinline', 'true');
+        video.style.width = '100%';
+        video.style.height = '100%';
+        video.style.objectFit = 'cover';
+        video.style.objectPosition = 'center center';
+        video.style.display = 'block';
+        container.appendChild(video);
+
+        const decoderHostId = `${containerId}-zxing-host`;
+        const decoderHost = document.createElement('div');
+        decoderHost.id = decoderHostId;
+        decoderHost.style.display = 'none';
+        container.appendChild(decoderHost);
+
+        const overlay = createScannerOverlay(container);
+        const resizeObserver = typeof ResizeObserver === 'function'
+            ? new ResizeObserver(() => overlay.updateSize())
+            : null;
+        resizeObserver?.observe(container);
+
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+
+        if (stopped) {
+            resizeObserver?.disconnect();
+            stream.getTracks().forEach((t) => t.stop());
+            container.innerHTML = '';
+            throw new Error('Scanner stopped.');
+        }
+
+        const zxingQr = new Html5Qrcode(decoderHostId, {
+            formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+            useBarCodeDetectorIfSupported: false,
+            verbose: false,
+        });
+
+        let nativeDetector = await createNativeQrDetector();
+        const decodeCanvas = document.createElement('canvas');
+        const decodeCtx = decodeCanvas.getContext('2d', { willReadFrequently: true });
+
+        const decodeWithZxingCrop = async (cropMode) => {
+            if (!decodeCtx || video.videoWidth <= 0 || video.videoHeight <= 0) {
+                return null;
+            }
+
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            const cw = container.clientWidth || vw;
+            const ch = container.clientHeight || vh;
+            const coverScale = Math.max(cw / vw, ch / vh);
+            const visW = Math.min(vw, cw / coverScale);
+            const visH = Math.min(vh, ch / coverScale);
+            const visMin = Math.min(visW, visH);
+            const maxSquare = Math.min(vw, vh);
+
+            let side;
+            let targetSide;
+            if (cropMode === 1) {
+                side = maxSquare;
+                targetSide = clamp(side, 320, 720);
+            } else if (cropMode === 2) {
+                side = clamp(Math.round(visMin * 0.58), Math.min(120, maxSquare), maxSquare);
+                targetSide = clamp(Math.max(side, 480), 320, 640);
+            } else {
+                side = clamp(Math.round(visMin * 0.85), Math.min(120, maxSquare), maxSquare);
+                targetSide = clamp(Math.max(side, 520), 320, 680);
+            }
+
+            const sx = Math.max(0, Math.round((vw - side) / 2));
+            const sy = Math.max(0, Math.round((vh - side) / 2));
+            const pad = 24;
+            const canvasSize = targetSide + pad * 2;
+
+            if (decodeCanvas.width !== canvasSize || decodeCanvas.height !== canvasSize) {
+                decodeCanvas.width = canvasSize;
+                decodeCanvas.height = canvasSize;
+            }
+
+            // Crisp white quiet-zone padding helps ZXing lock onto badges held close to borders
+            decodeCtx.fillStyle = '#ffffff';
+            decodeCtx.fillRect(0, 0, canvasSize, canvasSize);
+            decodeCtx.imageSmoothingEnabled = false;
+            decodeCtx.drawImage(video, sx, sy, side, side, pad, pad, targetSide, targetSide);
+
+            try {
+                const res = await zxingQr.qrcode.decodeAsync(decodeCanvas);
+                return res?.text || null;
+            } catch (_notFound) {
+                return null;
+            }
+        };
+
+        const tick = async () => {
+            if (stopped) {
+                return;
+            }
+
+            if (paused || scanning || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
+                scanTimer = setTimeout(tick, 90);
+                return;
+            }
+
+            scanning = true;
+            try {
+                let decoded = null;
+
+                if (nativeDetector) {
+                    try {
+                        const detected = await nativeDetector.detect(video);
+                        nativeFailCount = 0;
+                        const match = Array.isArray(detected)
+                            ? detected.find((item) => typeof item?.rawValue === 'string' && item.rawValue.trim() !== '')
+                            : null;
+                        if (match) {
+                            decoded = match.rawValue;
+                        }
+                    } catch (_e) {
+                        nativeFailCount += 1;
+                        if (nativeFailCount >= 5) {
+                            nativeDetector = null;
+                        }
+                    }
+                }
+
+                if (!decoded && !stopped && !paused) {
+                    const mode = passIndex % 3;
+                    passIndex += 1;
+                    decoded = await decodeWithZxingCrop(mode);
+                }
+
+                if (decoded && !stopped && !paused) {
+                    overlay.flashMatch();
+                    onDecode?.(decoded);
+                }
+            } catch (err) {
+                onError?.(err);
+            } finally {
+                scanning = false;
+                if (!stopped) {
+                    scanTimer = setTimeout(tick, 85);
+                }
+            }
+        };
+
+        scanTimer = setTimeout(tick, 60);
+
+        return {
+            isPaused() {
+                return paused;
+            },
+            pause(pauseVideo = true) {
+                paused = true;
+                if (pauseVideo && typeof video.pause === 'function') {
+                    try {
+                        video.pause();
+                    } catch (_e) {
+                        // Ignore play/pause race errors
+                    }
+                }
+            },
+            resume() {
+                if (stopped) {
+                    return;
+                }
+                paused = false;
+                if (video.paused && typeof video.play === 'function') {
+                    video.play().catch(() => {});
+                }
+                applyContinuousFocus();
+            },
+            refocus() {
+                applyContinuousFocus();
+            },
+            async stop() {
+                if (stopped) {
+                    return;
+                }
+                stopped = true;
+                if (scanTimer) {
+                    clearTimeout(scanTimer);
+                    scanTimer = null;
+                }
+                resizeObserver?.disconnect();
+                overlay.destroy();
+                stream.getTracks().forEach((t) => {
+                    try {
+                        t.stop();
+                    } catch (_e) {
+                        // Ignore
+                    }
+                });
+                video.srcObject = null;
+                container.innerHTML = '';
+            },
+        };
     },
 };
 

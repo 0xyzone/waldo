@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.57.5] - 2026-12-31
+
+### Fixed
+- **Employees Card Grid Layout & Quick SSF ID Assignment (`EmployeesTable`, `ListEmployees`)**:
+  - Removed the column-level `->action(...)` on `TextColumn::make('ssid')` that rendered a nested `<button>` inside `<button class="fi-ta-record-content">` and broke card alignment across the grid.
+  - Moved the modal handler to `ListEmployees::assignSsidAction()` / `openAssignSsidModal()` triggered via Alpine `x-on:click.prevent.stop` + keyboard handlers on `SSID not assigned` badges (`role="button"`), preserving valid DOM structure and click-to-copy for assigned SSF IDs.
+- **Verify ID Card In-App QR Camera Scanner (`id-card-engine.js`, `verify-id-card`)**:
+  - Replaced `Html5Qrcode.start()`'s CSS-coupled frame sampling (which skewed aspect ratios under `object-fit: cover` and downsampled QR frames to CSS pixel sizes) with `WaldoQrScanner.startLiveScanner()`.
+  - Pairs native full-frame HD `BarcodeDetector` (`qr_code`) with un-distorted 1:1 multi-scale QR-only ZXing canvas crops (`reticle`, `full square`, `zoomed center` with white quiet-zone padding), continuous autofocus constraints, tap-to-refocus, and `Auto (Rear Camera)` default selection.
+
 ## [2.57.4] - 2026-12-31
 
 ### Added

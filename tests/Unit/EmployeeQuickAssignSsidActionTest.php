@@ -24,7 +24,7 @@ class EmployeeQuickAssignSsidActionTest extends TestCase
     {
         $action = EmployeesTable::makeQuickAssignSsidAction();
 
-        $this->assertSame('assign_ssid', $action->getName());
+        $this->assertSame('assignSsid', $action->getName());
         $this->assertFalse($action->isModalSlideOver());
         $this->assertSame('md', $action->getModalWidth());
     }

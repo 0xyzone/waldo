@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Js;
 
 class EmployeesTable
 {
@@ -186,9 +187,22 @@ class EmployeesTable
                                 ->copyable(fn (Employee $record): bool => filled($record->ssid))
                                 ->copyMessage('SSID copied')
                                 ->tooltip(fn (Employee $record): ?string => self::canQuickAssignSsid($record) ? 'Click to add SSF ID' : null)
-                                ->extraAttributes(fn (Employee $record): array => self::canQuickAssignSsid($record) ? ['class' => 'cursor-pointer underline decoration-dashed underline-offset-4 hover:opacity-80'] : [])
-                                ->disabledClick(fn (Employee $record): bool => ! self::canQuickAssignSsid($record))
-                                ->action(self::makeQuickAssignSsidAction()),
+                                ->extraAttributes(function (Employee $record): array {
+                                    if (! self::canQuickAssignSsid($record)) {
+                                        return [];
+                                    }
+
+                                    $recordCode = Js::from((string) $record->employee_code);
+
+                                    return [
+                                        'role' => 'button',
+                                        'tabindex' => '0',
+                                        'x-on:click.prevent.stop' => "\$wire.openAssignSsidModal({$recordCode})",
+                                        'x-on:keydown.enter.prevent.stop' => "\$wire.openAssignSsidModal({$recordCode})",
+                                        'x-on:keydown.space.prevent.stop' => "\$wire.openAssignSsidModal({$recordCode})",
+                                        'class' => 'cursor-pointer underline decoration-dashed underline-offset-4 hover:opacity-80',
+                                    ];
+                                }),
                             TextColumn::make('email')
                                 ->icon('heroicon-m-envelope')
                                 ->iconColor('primary')
@@ -590,20 +604,50 @@ class EmployeesTable
     }
 
     /**
+     * Resolve an Employee record from quick-assign page action arguments.
+     *
+     * @param  array<string, mixed>  $arguments
+     */
+    public static function resolveQuickAssignEmployee(array $arguments): ?Employee
+    {
+        $employeeCode = trim((string) ($arguments['employeeCode'] ?? ''));
+
+        if ($employeeCode === '') {
+            return null;
+        }
+
+        return Employee::query()
+            ->with('department')
+            ->find($employeeCode);
+    }
+
+    /**
      * Quick-entry modal action for assigning a missing SSF ID directly from the employee card.
      */
     public static function makeQuickAssignSsidAction(): Action
     {
-        return Action::make('assign_ssid')
+        return Action::make('assignSsid')
             ->label('Assign SSF ID')
             ->slideOver(false)
             ->modalWidth('md')
             ->modalIcon('heroicon-o-identification')
-            ->modalHeading(fn (Employee $record): string => 'Assign SSF ID — '.($record->name ?: $record->employee_code))
-            ->modalDescription(fn (Employee $record): string => "{$record->employee_code} • ".($record->department?->name ?? 'Unassigned'))
+            ->modalHeading(function (array $arguments): string {
+                $record = self::resolveQuickAssignEmployee($arguments);
+
+                return $record
+                    ? 'Assign SSF ID — '.($record->name ?: $record->employee_code)
+                    : 'Assign SSF ID';
+            })
+            ->modalDescription(function (array $arguments): ?string {
+                $record = self::resolveQuickAssignEmployee($arguments);
+
+                return $record
+                    ? "{$record->employee_code} • ".($record->department?->name ?? 'Unassigned')
+                    : null;
+            })
             ->modalSubmitActionLabel('Save SSF ID')
-            ->visible(fn (?Employee $record): bool => self::canQuickAssignSsid($record))
-            ->authorize(fn (?Employee $record): bool => self::canQuickAssignSsid($record))
+            ->visible(fn (array $arguments): bool => self::canQuickAssignSsid(self::resolveQuickAssignEmployee($arguments)))
+            ->authorize(fn (array $arguments): bool => self::canQuickAssignSsid(self::resolveQuickAssignEmployee($arguments)))
             ->schema([
                 TextInput::make('ssid')
                     ->label('SSF ID (SSID)')
@@ -613,7 +657,13 @@ class EmployeesTable
                     ->autofocus()
                     ->autocomplete(false),
             ])
-            ->action(function (Employee $record, array $data): void {
+            ->action(function (array $arguments, array $data): void {
+                $record = self::resolveQuickAssignEmployee($arguments);
+
+                if (! self::canQuickAssignSsid($record)) {
+                    return;
+                }
+
                 $ssid = trim((string) ($data['ssid'] ?? ''));
 
                 if ($ssid === '') {

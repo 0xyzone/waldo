@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.57.4';
+    public const CURRENT_VERSION = '2.57.5';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,25 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.57.5',
+                'date' => '2026-12-31',
+                'type' => 'Patch',
+                'badge' => 'Bug Fixes',
+                'badge_color' => 'success',
+                'title' => 'Fix Employee Card Layout & In-App QR Camera Scanner Decoding',
+                'summary' => 'Fixed the broken Employee card grid caused by nested action buttons and rebuilt live camera QR frame decoding to eliminate mobile aspect distortion and low-resolution crop failures.',
+                'sections' => [
+                    'Employee Card Layout & Quick SSF ID Modal (`EmployeesTable`, `ListEmployees`)' => [
+                        'Removed column-level `->action(...)` from `TextColumn::make(\'ssid\')` inside the card-clickable `EmployeesTable` (`->recordAction(ViewAction::class)`), preventing Filament from nesting a `<button>` inside `<button class="fi-ta-record-content">` and splitting cards across the grid.',
+                        'Moved the quick-entry SSF ID modal (`assignSsid`) to `ListEmployees::assignSsidAction()` / `openAssignSsidModal()`, invoked cleanly via Alpine `x-on:click.prevent.stop` and keyboard handlers on missing-SSID badges (`role="button"`), while keeping click-to-copy active for filled SSIDs.',
+                    ],
+                    'Verify ID Card In-App QR Camera Scanner (`id-card-engine.js`, `verify-id-card`)' => [
+                        'Replaced `Html5Qrcode.start()`\'s CSS-coupled frame sampling (which distorted QR aspect ratios under `object-fit: cover` and downsampled to ~143px squares) with `WaldoQrScanner.startLiveScanner()`.',
+                        'Combines native full-frame HD `BarcodeDetector` (`qr_code`) with un-distorted 1:1 multi-scale QR-only ZXing crop decoding (`reticle`, `full square`, `zoomed center` with white quiet-zone padding), `focusMode: \'continuous\'` track constraints, tap-to-refocus, and `Auto (Rear Camera)` selection.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.57.4',
                 'date' => '2026-12-31',

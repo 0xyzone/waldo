@@ -14,15 +14,17 @@
             height: 100% !important;
             border: 0 !important;
             position: relative !important;
+            overflow: hidden !important;
+            border-radius: 0.75rem;
         }
         #security-qr-reader video {
             width: 100% !important;
             height: 100% !important;
             object-fit: cover !important;
+            object-position: center center !important;
             display: block !important;
             border-radius: 0.75rem;
         }
-        #security-qr-reader > div:last-child,
         #security-qr-reader__dashboard_section,
         #security-qr-reader img[alt="Info icon"] {
             display: none !important;
@@ -56,8 +58,8 @@
                     </div>
 
                     {{-- Bounded Full-Bleed Camera Viewport --}}
-                    <div class="relative w-full h-[210px] sm:h-[250px] overflow-hidden rounded-xl border border-slate-200 bg-slate-950 dark:border-white/10">
-                        <div id="security-qr-reader" class="w-full h-full"></div>
+                    <div class="relative w-full h-[230px] sm:h-[260px] overflow-hidden rounded-xl border border-slate-200 bg-slate-950 dark:border-white/10">
+                        <div id="security-qr-reader" @click="scannerInstance?.refocus?.()" title="Tap to focus camera" class="w-full h-full cursor-pointer"></div>
 
                         <div x-show="!scanning" class="absolute inset-0 flex flex-col items-center justify-center p-5 text-center bg-slate-950/90">
                             <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-orange-400 mb-2">
@@ -73,8 +75,9 @@
                     <div x-show="cameraError" x-cloak class="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200" x-text="cameraError"></div>
 
                     <div class="flex flex-wrap items-center gap-2">
-                        <select x-model="selectedCameraId" x-show="cameras.length > 1" @change="restartIfScanning()"
+                        <select x-model="selectedCameraId" x-show="cameras.length > 0" @change="restartIfScanning()"
                             class="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs dark:border-white/15 dark:bg-slate-800 dark:text-white">
+                            <option value="">Auto (Rear Camera)</option>
                             <template x-for="cam in cameras" :key="cam.id">
                                 <option :value="cam.id" x-text="cam.label || 'Camera'"></option>
                             </template>
@@ -354,45 +357,40 @@
                 lastScannedAt: 0,
                 _initialized: false,
 
-                async init() {
-                    if (this._initialized) return;
-                    this._initialized = true;
-                    if (!this.canScan) return;
+                async refreshCameraList() {
                     try {
                         if (window.WaldoQrScanner) {
                             const cams = await window.WaldoQrScanner.getCameras();
                             this.cameras = cams || [];
-                            const backCam = this.cameras.find((c) => /back|rear|environment/i.test(c.label || ''));
-                            this.selectedCameraId = backCam ? backCam.id : (this.cameras[0]?.id || '');
                         }
                     } catch {
                         // Permission not granted yet; user clicks Start Camera
                     }
                 },
 
+                async init() {
+                    if (this._initialized) return;
+                    this._initialized = true;
+                    if (!this.canScan) return;
+                    await this.refreshCameraList();
+                },
+
                 async startScanner() {
                     if (!this.canScan || !window.WaldoQrScanner) return;
                     this.cameraError = '';
+                    this.lastScannedText = '';
+                    this.lastScannedAt = 0;
 
                     try {
                         if (this.scannerInstance) {
                             await this.stopScanner();
                         }
 
-                        const html5Qr = new window.WaldoQrScanner.Html5Qrcode('security-qr-reader');
-                        this.scannerInstance = html5Qr;
-
-                        const cameraTarget = this.selectedCameraId || { facingMode: 'environment' };
-                        await html5Qr.start(
-                            cameraTarget,
-                            {
-                                fps: 10,
-                                qrbox: (viewfinderW, viewfinderH) => {
-                                    const size = Math.max(130, Math.round(Math.min(viewfinderW, viewfinderH) * 0.68));
-                                    return { width: size, height: size };
-                                },
-                            },
-                            async (decodedText) => {
+                        const cameraTarget = this.selectedCameraId || null;
+                        this.scannerInstance = await window.WaldoQrScanner.startLiveScanner({
+                            containerId: 'security-qr-reader',
+                            deviceId: cameraTarget,
+                            onDecode: async (decodedText) => {
                                 const now = Date.now();
                                 if (decodedText === this.lastScannedText && (now - this.lastScannedAt) < 3500) {
                                     return;
@@ -412,9 +410,9 @@
                                     anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                 }
                             },
-                            () => {}
-                        );
+                        });
                         this.scanning = true;
+                        this.refreshCameraList();
                     } catch (err) {
                         this.cameraError = err?.message || 'Unable to access camera. Check HTTPS/camera permissions or use Manual Check below.';
                         this.scanning = false;
@@ -425,7 +423,9 @@
                     if (this.scannerInstance) {
                         try {
                             await this.scannerInstance.stop();
-                            await this.scannerInstance.clear();
+                            if (typeof this.scannerInstance.clear === 'function') {
+                                await this.scannerInstance.clear();
+                            }
                         } catch {}
                         this.scannerInstance = null;
                     }
