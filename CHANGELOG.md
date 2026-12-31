@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.57.3] - 2026-12-31
+
+### Fixed
+- **Quick ID Card Request Live Preview Inside Action Modal (`id-card-request-quick-generator`)**:
+  - Removed the trailing `<script>` block outside the Livewire single-root `<div>` (which was stripped/unexecuted when injected via Filament Action modal `partials` updates) and inlined the Alpine preview component (`initialPayload: @js($payload)`), restoring live `<canvas>` preview rendering, metadata display, and JPG download button text/state.
+
 ## [2.57.2] - 2026-12-31
 
 ### Added

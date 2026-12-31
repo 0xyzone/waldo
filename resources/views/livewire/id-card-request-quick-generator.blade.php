@@ -149,7 +149,89 @@
             {{-- Right Column: Live Canvas Preview & Download --}}
             <div
                 wire:ignore
-                x-data="idCardRequestQuickPreview(@js($payload))"
+                x-data="{
+                    initialPayload: @js($payload),
+                    template: null,
+                    card: null,
+                    availableFonts: [],
+                    jpgQuality: 96,
+                    exporting: false,
+                    _initialized: false,
+                    init() {
+                        if (this._initialized) return;
+                        this._initialized = true;
+
+                        const payload = this.initialPayload || {};
+                        this.template = payload.template || null;
+                        this.card = payload.card || null;
+                        this.availableFonts = payload.availableFonts || [];
+                        this.jpgQuality = payload.jpgQuality || 96;
+
+                        this.$wire.on('quick-id-card-updated', (event) => {
+                            const data = event.payload || event;
+                            const previousTempPhoto = this.card?.has_temp_photo ? this.card.photo_url : '';
+                            this.template = data.template || null;
+                            this.card = data.card || null;
+                            this.availableFonts = data.availableFonts || [];
+                            this.jpgQuality = data.jpgQuality || 96;
+
+                            if (this.card && previousTempPhoto && !this.card.has_temp_photo && this.card.photo_required !== false) {
+                                this.card.photo_url = previousTempPhoto;
+                                this.card.has_photo = true;
+                                this.card.has_temp_photo = true;
+                            }
+
+                            this.waitAndRender();
+                        });
+
+                        this.$nextTick(() => this.waitAndRender());
+                    },
+                    applyTempPhoto(dataUrl) {
+                        if (!this.card) return;
+                        if (dataUrl) {
+                            this.card.photo_url = this.card.photo_required === false ? null : dataUrl;
+                            this.card.has_photo = true;
+                            this.card.has_temp_photo = true;
+                            this.card.has_overrides = true;
+                        } else {
+                            this.card.photo_url = this.card.photo_required === false ? null : (this.card.base_photo_url || null);
+                            this.card.has_photo = Boolean(this.card.base_photo_url);
+                            this.card.has_temp_photo = false;
+                        }
+                        this.waitAndRender();
+                    },
+                    waitAndRender(attempts = 0) {
+                        const canvas = this.$refs.previewCanvas;
+                        if (!canvas || !this.template || !this.card) return;
+
+                        if (!window.WaldoIdCardEngine) {
+                            if (attempts < 40) {
+                                setTimeout(() => this.waitAndRender(attempts + 1), 75);
+                            }
+                            return;
+                        }
+
+                        window.WaldoIdCardEngine.renderCardToCanvas(canvas, this.template, this.card, {
+                            showGuides: false,
+                            showCornerMask: true,
+                            availableFonts: this.availableFonts,
+                        });
+                    },
+                    async downloadCardJpg() {
+                        if (!this.template || !this.card || !window.WaldoIdCardEngine) return;
+                        this.exporting = true;
+                        try {
+                            const blob = await window.WaldoIdCardEngine.exportCardJpgBlob(this.template, this.card, {
+                                availableFonts: this.availableFonts,
+                                jpgQuality: this.jpgQuality,
+                            });
+                            window.WaldoIdCardEngine.triggerBlobDownload(blob, `${this.card.filename_base}.jpg`);
+                            await this.$wire.markAsDesignedIfPending();
+                        } finally {
+                            this.exporting = false;
+                        }
+                    },
+                }"
                 @id-card-temp-photo-updated.window="if ($event.detail?.statePath === 'tempPhotoDataUrl') { applyTempPhoto($event.detail.dataUrl || ''); }"
                 class="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-100/80 p-4 dark:border-white/10 dark:bg-slate-950 flex flex-col items-center space-y-3"
             >
@@ -191,88 +273,3 @@
         </div>
     @endif
 </div>
-
-<script>
-    function idCardRequestQuickPreview(initialPayload) {
-        return {
-            template: initialPayload.template || null,
-            card: initialPayload.card || null,
-            availableFonts: initialPayload.availableFonts || [],
-            jpgQuality: initialPayload.jpgQuality || 96,
-            exporting: false,
-            _initialized: false,
-
-            init() {
-                if (this._initialized) return;
-                this._initialized = true;
-
-                this.$wire.on('quick-id-card-updated', (event) => {
-                    const data = event.payload || event;
-                    const previousTempPhoto = this.card?.has_temp_photo ? this.card.photo_url : '';
-                    this.template = data.template || null;
-                    this.card = data.card || null;
-                    this.availableFonts = data.availableFonts || [];
-                    this.jpgQuality = data.jpgQuality || 96;
-
-                    if (this.card && previousTempPhoto && !this.card.has_temp_photo && this.card.photo_required !== false) {
-                        this.card.photo_url = previousTempPhoto;
-                        this.card.has_photo = true;
-                        this.card.has_temp_photo = true;
-                    }
-
-                    this.waitAndRender();
-                });
-
-                this.$nextTick(() => this.waitAndRender());
-            },
-
-            applyTempPhoto(dataUrl) {
-                if (!this.card) return;
-                if (dataUrl) {
-                    this.card.photo_url = this.card.photo_required === false ? null : dataUrl;
-                    this.card.has_photo = true;
-                    this.card.has_temp_photo = true;
-                    this.card.has_overrides = true;
-                } else {
-                    this.card.photo_url = this.card.photo_required === false ? null : (this.card.base_photo_url || null);
-                    this.card.has_photo = Boolean(this.card.base_photo_url);
-                    this.card.has_temp_photo = false;
-                }
-                this.waitAndRender();
-            },
-
-            waitAndRender(attempts = 0) {
-                const canvas = this.$refs.previewCanvas;
-                if (!canvas || !this.template || !this.card) return;
-
-                if (!window.WaldoIdCardEngine) {
-                    if (attempts < 40) {
-                        setTimeout(() => this.waitAndRender(attempts + 1), 75);
-                    }
-                    return;
-                }
-
-                window.WaldoIdCardEngine.renderCardToCanvas(canvas, this.template, this.card, {
-                    showGuides: false,
-                    showCornerMask: true,
-                    availableFonts: this.availableFonts,
-                });
-            },
-
-            async downloadCardJpg() {
-                if (!this.template || !this.card || !window.WaldoIdCardEngine) return;
-                this.exporting = true;
-                try {
-                    const blob = await window.WaldoIdCardEngine.exportCardJpgBlob(this.template, this.card, {
-                        availableFonts: this.availableFonts,
-                        jpgQuality: this.jpgQuality,
-                    });
-                    window.WaldoIdCardEngine.triggerBlobDownload(blob, `${this.card.filename_base}.jpg`);
-                    await this.$wire.markAsDesignedIfPending();
-                } finally {
-                    this.exporting = false;
-                }
-            },
-        };
-    }
-</script>

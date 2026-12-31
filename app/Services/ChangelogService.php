@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.57.2';
+    public const CURRENT_VERSION = '2.57.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.57.3',
+                'date' => '2026-12-31',
+                'type' => 'Patch',
+                'badge' => 'Quick Preview',
+                'badge_color' => 'success',
+                'title' => 'Fix Quick ID Card Request Live Canvas Preview Inside Action Modal',
+                'summary' => 'Moved the ID Card Request Quick Generator preview state directly into inline Alpine x-data and removed the sibling <script> block so Filament AJAX modals initialize the canvas, metadata, and JPG download controls reliably.',
+                'sections' => [
+                    'AJAX Modal Initialization Fix (`id-card-request-quick-generator`)' => [
+                        'Replaced the trailing `<script>` block outside the root Livewire `<div>` (which Filament `partials` DOM morphing dropped when loading `IdCardRequestQuickGenerator` inside the `Generate ID Card` row action modal) with inline Alpine state (`initialPayload: @js($payload)`), restoring live `<canvas>` rendering, filename/photo metadata, and `Download Designed Card (.jpg)` button state.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.57.2',
                 'date' => '2026-12-31',

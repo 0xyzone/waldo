@@ -50,5 +50,7 @@ class DatePickerFocusAndModalScrollTest extends TestCase
         $viewContent = file_get_contents(dirname(__DIR__, 2).'/resources/views/livewire/id-card-request-quick-generator.blade.php');
         $this->assertIsString($viewContent);
         $this->assertStringContainsString('wire:key="quick-generator-left-scroll-{{ $record->id }}"', $viewContent);
+        $this->assertStringNotContainsString('<script', $viewContent);
+        $this->assertStringContainsString('initialPayload: @js($payload)', $viewContent);
     }
 }
