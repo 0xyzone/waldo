@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.58.2] - 2026-12-31
+
+### Changed
+- **ID Card Print Action Logs UI (`item-action-logs-modal.blade.php`, `ViewIdCardPrintReport`)**:
+  - Updated the row and batch `Action Logs` slide-over modals to match `ActionLogSection`'s collapsible card UI (uppercase status badge, record badge, bold description, `X field diffs` pill, `by User`, timestamp, `Collapse all` / `Expand all`, and shared `action-log-changes-table`).
+  - Added `All`, `Batch Only`, and `Items Only` filter pills with counts to the Batch & Item Action Logs modal.
+
 ## [2.58.1] - 2026-12-31
 
 ### Changed

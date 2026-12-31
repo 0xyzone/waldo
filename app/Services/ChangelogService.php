@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.58.1';
+    public const CURRENT_VERSION = '2.58.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.58.2',
+                'date' => '2026-12-31',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Standardize ID Card Print Action Logs Modal UI',
+                'summary' => 'Matched the ID Card Print row and batch Action Logs modals to the app-wide ActionLogSection collapsible card UI and added All / Batch Only / Items Only filter pills.',
+                'sections' => [
+                    'Action Logs UI Consistency' => [
+                        'Redesigned item-action-logs-modal.blade.php to match ActionLogSection with collapsible cards, uppercase status pills, field diff count badges, Collapse all / Expand all controls, and the shared action-log-changes-table diff view.',
+                        'Added All / Batch Only / Items Only filter pills with counts in the Batch & Item Action Logs modal.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.58.1',
                 'date' => '2026-12-31',

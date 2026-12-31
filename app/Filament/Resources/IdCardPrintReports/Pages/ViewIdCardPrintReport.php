@@ -845,6 +845,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                 'done_by' => $log->user_name,
                 'changes' => $log->changes,
                 'item_label' => "{$item->employee_code} • {$item->employee_name}",
+                'scope' => 'item',
+                'log_model' => $log,
             ];
         }
 
@@ -865,6 +867,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                 'done_by' => '',
                 'changes' => null,
                 'item_label' => "{$item->employee_code} • {$item->employee_name}",
+                'scope' => 'item',
+                'log_model' => null,
             ];
         }
 
@@ -882,6 +886,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                 'done_by' => '',
                 'changes' => null,
                 'item_label' => "{$item->employee_code} • {$item->employee_name}",
+                'scope' => 'item',
+                'log_model' => null,
             ];
         } elseif ($item->updated_at && $item->created_at && $item->updated_at->ne($item->created_at) && ! $hasLoggedNear($item->updated_at)) {
             $desc = 'Record updated (current status: '.ucwords((string) $item->status).')';
@@ -897,6 +903,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                 'done_by' => '',
                 'changes' => null,
                 'item_label' => "{$item->employee_code} • {$item->employee_name}",
+                'scope' => 'item',
+                'log_model' => null,
             ];
         }
 
@@ -927,6 +935,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                 'done_by' => $log->user_name,
                 'changes' => $log->changes,
                 'item_label' => 'Batch #'.$this->record->id,
+                'scope' => 'batch',
+                'log_model' => $log,
             ];
         }
 
@@ -952,6 +962,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     'done_by' => $log->user_name,
                     'changes' => $log->changes,
                     'item_label' => $item ? "{$item->employee_code} • {$item->employee_name}" : "Item #{$log->actionable_id}",
+                    'scope' => 'item',
+                    'log_model' => $log,
                 ];
             }
 
@@ -966,6 +978,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             'done_by' => '',
                             'changes' => null,
                             'item_label' => "{$item->employee_code} • {$item->employee_name}",
+                            'scope' => 'item',
+                            'log_model' => null,
                         ];
                     }
                 }
