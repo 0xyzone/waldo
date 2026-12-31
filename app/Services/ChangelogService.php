@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.55.1';
+    public const CURRENT_VERSION = '2.55.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.55.2',
+                'date' => '2026-12-31',
+                'type' => 'Patch',
+                'badge' => 'ID Card Prints',
+                'badge_color' => 'info',
+                'title' => 'Progressive Row Actions & Compact Action Dropdown on ID Card Prints',
+                'summary' => 'Fixed ID Card Prints row actions so Mark as Printed only appears for Sent for Print cards, added sequential 1-click next-step progression (Printed -> In Office -> Released), and grouped Edit/Remove into a compact dropdown to prevent horizontal clipping.',
+                'sections' => [
+                    'Workflow Progression & Table Layout (`IdCardPrintReportItem`, `ViewIdCardPrintReport`)' => [
+                        'Added `IdCardPrintReportItem::workflowSteps()`, `normalizeStatus()`, and `getNextWorkflowStep()` defining strict sequential row transitions (`pending` -> `Send for Print`, `sent for print` -> `Mark as Printed`, `printed` -> `Mark In Office`, `in office` -> `Mark Released`, with none shown once `released` or `on hold`).',
+                        'Replaced the flawed `!== \'printed\'` visibility check on `markAsPrinted` (which previously displayed on `Released`, `In Office`, and `Pending` cards) with step-mapped progressive actions built via `makeProgressiveStatusActions()`.',
+                        'Grouped `Edit` and `Remove` inside an `ActionGroup` (`More actions`) alongside `Status` so action buttons no longer clip off the right edge of the table.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.55.1',
                 'date' => '2026-12-30',

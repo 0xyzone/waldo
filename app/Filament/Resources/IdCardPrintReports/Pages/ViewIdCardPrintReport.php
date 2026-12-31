@@ -11,6 +11,7 @@ use App\Models\IdCardPrintReport;
 use App\Models\IdCardPrintReportItem;
 use App\Services\IdCardPrintProcessingService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -356,45 +357,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     ->openUrlInNewTab(),
             ])
             ->actions([
-                Action::make('sendForPrint')
-                    ->label('Send for Print')
-                    ->icon('heroicon-m-arrow-up-tray')
-                    ->color('info')
-                    ->visible(fn (IdCardPrintReportItem $record): bool => strtolower($record->status) === 'pending')
-                    ->action(function (IdCardPrintReportItem $record) {
-                        $record->update([
-                            'status' => 'sent for print',
-                            'status_updated_at' => now(),
-                        ]);
-
-                        Notification::make()
-                            ->title('Sent for Print')
-                            ->body("{$record->employee_name} ({$record->employee_code}) moved to Sent for Print.")
-                            ->success()
-                            ->send();
-
-                        $this->resetTable();
-                    }),
-
-                Action::make('markAsPrinted')
-                    ->label('Mark as Printed')
-                    ->icon('heroicon-m-check-badge')
-                    ->color('success')
-                    ->visible(fn (IdCardPrintReportItem $record): bool => strtolower($record->status) !== 'printed')
-                    ->action(function (IdCardPrintReportItem $record) {
-                        $record->update([
-                            'status' => 'printed',
-                            'status_updated_at' => now(),
-                        ]);
-
-                        Notification::make()
-                            ->title('Card Marked as Printed')
-                            ->body("{$record->employee_name} ({$record->employee_code}) marked as Printed.")
-                            ->success()
-                            ->send();
-
-                        $this->resetTable();
-                    }),
+                ...$this->makeProgressiveStatusActions(),
 
                 Action::make('updateStatus')
                     ->label('Status')
@@ -436,76 +399,79 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         $this->resetTable();
                     }),
 
-                Action::make('editItem')
-                    ->label('Edit')
-                    ->icon('heroicon-m-pencil-square')
-                    ->color('gray')
-                    ->schema([
-                        TextInput::make('employee_name')->label('Name')->required(),
-                        TextInput::make('department')->label('Department'),
-                        TextInput::make('designation')->label('Designation'),
-                        $this->makeIssuedAndExpiryGrid(forAdd: false),
-                        Select::make('status')
-                            ->label('Status')
-                            ->options([
-                                'pending' => 'Pending',
-                                'sent for print' => 'Sent for Print',
-                                'printed' => 'Printed',
-                                'in office' => 'In Office',
-                                'released' => 'Released',
-                                'on hold' => 'On Hold',
-                            ])
-                            ->required(),
-                        TextInput::make('notes')->label('Notes'),
-                    ])
-                    ->fillForm(fn (IdCardPrintReportItem $record) => [
-                        'employee_name' => $record->employee_name,
-                        'department' => $record->department,
-                        'designation' => $record->designation,
-                        'issued_date' => $record->getEffectiveIssuedDate($this->record)?->toDateString(),
-                        'expiry_date' => $record->getEffectiveExpiryDate($this->record)?->toDateString(),
-                        'status' => $record->status,
-                        'notes' => $record->notes,
-                    ])
-                    ->action(function (IdCardPrintReportItem $record, array $data) {
-                        $issuedDate = $data['issued_date'] ?? null;
-                        $expiryDate = $data['expiry_date'] ?? IdCardPrintReport::computeExpiryDate($issuedDate)?->toDateString();
+                ActionGroup::make([
+                    Action::make('editItem')
+                        ->label('Edit')
+                        ->icon('heroicon-m-pencil-square')
+                        ->color('gray')
+                        ->schema([
+                            TextInput::make('employee_name')->label('Name')->required(),
+                            TextInput::make('department')->label('Department'),
+                            TextInput::make('designation')->label('Designation'),
+                            $this->makeIssuedAndExpiryGrid(forAdd: false),
+                            Select::make('status')
+                                ->label('Status')
+                                ->options([
+                                    'pending' => 'Pending',
+                                    'sent for print' => 'Sent for Print',
+                                    'printed' => 'Printed',
+                                    'in office' => 'In Office',
+                                    'released' => 'Released',
+                                    'on hold' => 'On Hold',
+                                ])
+                                ->required(),
+                            TextInput::make('notes')->label('Notes'),
+                        ])
+                        ->fillForm(fn (IdCardPrintReportItem $record) => [
+                            'employee_name' => $record->employee_name,
+                            'department' => $record->department,
+                            'designation' => $record->designation,
+                            'issued_date' => $record->getEffectiveIssuedDate($this->record)?->toDateString(),
+                            'expiry_date' => $record->getEffectiveExpiryDate($this->record)?->toDateString(),
+                            'status' => $record->status,
+                            'notes' => $record->notes,
+                        ])
+                        ->action(function (IdCardPrintReportItem $record, array $data) {
+                            $issuedDate = $data['issued_date'] ?? null;
+                            $expiryDate = $data['expiry_date'] ?? IdCardPrintReport::computeExpiryDate($issuedDate)?->toDateString();
 
-                        $record->update([
-                            'employee_name' => $data['employee_name'],
-                            'department' => $data['department'],
-                            'designation' => $data['designation'],
-                            'issued_date' => $issuedDate,
-                            'expiry_date' => $expiryDate,
-                            'status' => $data['status'],
-                            'notes' => $data['notes'],
-                            'status_updated_at' => now(),
-                        ]);
+                            $record->update([
+                                'employee_name' => $data['employee_name'],
+                                'department' => $data['department'],
+                                'designation' => $data['designation'],
+                                'issued_date' => $issuedDate,
+                                'expiry_date' => $expiryDate,
+                                'status' => $data['status'],
+                                'notes' => $data['notes'],
+                                'status_updated_at' => now(),
+                            ]);
 
-                        Notification::make()
-                            ->title('Item Updated')
-                            ->success()
-                            ->send();
+                            Notification::make()
+                                ->title('Item Updated')
+                                ->success()
+                                ->send();
 
-                        $this->resetTable();
-                    }),
+                            $this->resetTable();
+                        }),
 
-                Action::make('deleteItem')
-                    ->label('Remove')
-                    ->icon('heroicon-m-trash')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->action(function (IdCardPrintReportItem $record) {
-                        $record->delete();
-                        $this->record->decrement('total_records');
+                    Action::make('deleteItem')
+                        ->label('Remove')
+                        ->icon('heroicon-m-trash')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->action(function (IdCardPrintReportItem $record) {
+                            $record->delete();
+                            $this->record->decrement('total_records');
 
-                        Notification::make()
-                            ->title('Item Removed')
-                            ->success()
-                            ->send();
+                            Notification::make()
+                                ->title('Item Removed')
+                                ->success()
+                                ->send();
 
-                        $this->resetTable();
-                    }),
+                            $this->resetTable();
+                        }),
+                ])
+                    ->tooltip('More actions'),
             ])
             ->bulkActions([
                 BulkAction::make('markAsPrintedBulk')
@@ -634,6 +600,36 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
             activeDepartment: $this->activeDepartment,
             activeStatus: $this->activeStatus,
         );
+    }
+
+    /**
+     * Build sequential 1-click progression actions from IdCardPrintReportItem workflow map.
+     *
+     * @return list<Action>
+     */
+    private function makeProgressiveStatusActions(): array
+    {
+        return array_map(function (array $step): Action {
+            return Action::make($step['action'])
+                ->label($step['label'])
+                ->icon($step['icon'])
+                ->color($step['color'])
+                ->visible(fn (IdCardPrintReportItem $record): bool => IdCardPrintReportItem::normalizeStatus($record->status) === $step['from'])
+                ->action(function (IdCardPrintReportItem $record) use ($step): void {
+                    $record->update([
+                        'status' => $step['target'],
+                        'status_updated_at' => now(),
+                    ]);
+
+                    Notification::make()
+                        ->title($step['title'])
+                        ->body("{$record->employee_name} ({$record->employee_code}) {$step['verb']}.")
+                        ->success()
+                        ->send();
+
+                    $this->resetTable();
+                });
+        }, IdCardPrintReportItem::workflowSteps());
     }
 
     private function makeIssuedAndExpiryGrid(bool $forAdd = false): Grid

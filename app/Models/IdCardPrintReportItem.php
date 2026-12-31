@@ -74,6 +74,101 @@ class IdCardPrintReportItem extends Model
     }
 
     /**
+     * Normalize stored status string for reliable comparison.
+     */
+    public static function normalizeStatus(?string $status): string
+    {
+        return strtolower(trim((string) ($status ?? '')));
+    }
+
+    /**
+     * Resolve the next sequential print-workflow step for a given status, or null when terminal/on hold.
+     *
+     * @return array{
+     *     from: string,
+     *     action: string,
+     *     label: string,
+     *     target: string,
+     *     title: string,
+     *     verb: string,
+     *     icon: string,
+     *     color: string
+     * }|null
+     */
+    public static function getNextWorkflowStep(?string $status): ?array
+    {
+        $normalized = self::normalizeStatus($status);
+
+        foreach (self::workflowSteps() as $step) {
+            if ($step['from'] === $normalized) {
+                return $step;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Ordered sequential print-workflow transitions shown as 1-click row actions.
+     *
+     * @return list<array{
+     *     from: string,
+     *     action: string,
+     *     label: string,
+     *     target: string,
+     *     title: string,
+     *     verb: string,
+     *     icon: string,
+     *     color: string
+     * }>
+     */
+    public static function workflowSteps(): array
+    {
+        return [
+            [
+                'from' => 'pending',
+                'action' => 'sendForPrint',
+                'label' => 'Send for Print',
+                'target' => 'sent for print',
+                'title' => 'Sent for Print',
+                'verb' => 'moved to Sent for Print',
+                'icon' => 'heroicon-m-arrow-up-tray',
+                'color' => 'info',
+            ],
+            [
+                'from' => 'sent for print',
+                'action' => 'markAsPrinted',
+                'label' => 'Mark as Printed',
+                'target' => 'printed',
+                'title' => 'Card Marked as Printed',
+                'verb' => 'marked as Printed',
+                'icon' => 'heroicon-m-check-badge',
+                'color' => 'success',
+            ],
+            [
+                'from' => 'printed',
+                'action' => 'markInOffice',
+                'label' => 'Mark In Office',
+                'target' => 'in office',
+                'title' => 'Marked In Office',
+                'verb' => 'moved to In Office',
+                'icon' => 'heroicon-m-building-office-2',
+                'color' => 'warning',
+            ],
+            [
+                'from' => 'in office',
+                'action' => 'markReleased',
+                'label' => 'Mark Released',
+                'target' => 'released',
+                'title' => 'Card Released',
+                'verb' => 'marked as Released',
+                'icon' => 'heroicon-m-check-circle',
+                'color' => 'success',
+            ],
+        ];
+    }
+
+    /**
      * Scope query to order by numeric portion of employee code.
      */
     public function scopeOrderByNumericCode(Builder $query, string $direction = 'asc'): Builder

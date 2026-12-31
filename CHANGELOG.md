@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.55.2] - 2026-12-31
+
+### Fixed & Improved
+- **ID Card Prints Sequential Row Actions & Compact Action Menu (`IdCardPrintReportItem`, `ViewIdCardPrintReport`)**:
+  - Fixed `Mark as Printed` visibility on `ViewIdCardPrintReport` (which previously showed on `Released`, `In Office`, `Pending`, and `On Hold` rows) so it appears strictly on `Sent for Print` cards.
+  - Implemented sequential 1-click row actions via `IdCardPrintReportItem::workflowSteps()`: `Pending` -> **Send for Print**, `Sent for Print` -> **Mark as Printed**, `Printed` -> **Mark In Office**, `In Office` -> **Mark Released** (hidden once `Released` or `On Hold`, while keeping **Status** available for manual transitions).
+  - Grouped **Edit** and **Remove** into an `ActionGroup` (`More actions`) dropdown so row buttons no longer clip off the right edge of the batch table.
+
 ## [2.55.1] - 2026-12-30
 
 ### Fixed & Improved
