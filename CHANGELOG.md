@@ -4,6 +4,17 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.61.0] - 2027-01-01
+
+### Changed & Added
+- **Split-Screen ID Card Print Workspace (`ViewIdCardPrintReport`, `view-id-card-print-report.blade.php`, `theme.css`)**:
+  - Replaced stacked header banners, redundant status bar, and multi-row department pills with a clean `~30% / ~70%` two-column layout: left sidebar hosts the batch overview card, export/print buttons, compact searchable **Department Filter** dropdown with live counts, 2-column clickable status filter cards (`toggleStatusFilter()`), and exception alerts.
+  - Dedicated the right ~70% panel to the ID card items table with a sticky column header (`position: sticky` below `.fi-topbar-ctn` using `overflow-x: clip`), consolidated status/department count queries into `GROUP BY` aggregates, and refined default visible columns (`#`, `Code`, `Employee` with `Department • Designation` and `Live DB:` diff subtext, `Employee Status`, `ID Card Status`, Actions) while preserving full toggleable columns.
+- **ID Card Print Record View Modal (`item-view-modal.blade.php`, `ViewIdCardPrintReport`)**:
+  - Added `Action::make('viewItem')` triggered by clicking any row (`->recordAction('viewItem')`) or the row **View** button, displaying the employee's circular ID photo, QR verification status/link, untruncated batch card details & notes, Live Employee Directory diff highlights, recent Action Logs, and quick status/exception actions.
+- **Permanent Test-Leak Lockdown (`DetectsTestingEnvironment`, `GoogleSheetsService`, `BiometricSheetsService`, `tests/TestCase.php`)**:
+  - Guarded `GoogleSheetsService` and `BiometricSheetsService` with `DetectsTestingEnvironment::isTestingEnvironment()` so tests/PHPUnit never initialize live Google Clients or mutate live Sheets, and locked `Tests\TestCase` to `testing` + `sqlite::memory:` with `Http::preventStrayRequests()`.
+
 ## [2.60.1] - 2027-01-01
 
 ### Fixed

@@ -2566,5 +2566,34 @@ table.fi-ta-table > tbody > tr > td:has(.fi-ta-actions) .fi-ta-actions {
     border-color: rgba(251, 146, 60, 0.5) !important;
 }
 
+/* ==========================================================================
+   View ID Card Print Split Workspace & Sticky Table Header (Full-Page Scroll)
+   ========================================================================== */
+@media (min-width: 1024px) {
+    .idcard-print-right-pane .fi-ta-ctn,
+    .idcard-print-right-pane .fi-ta-main,
+    .idcard-print-right-pane .fi-ta-content-ctn {
+        overflow: visible !important;
+        overflow-x: clip !important;
+    }
+
+    .idcard-print-right-pane table.fi-ta-table > thead {
+        position: sticky !important;
+        top: var(--idcard-sticky-top, 4rem) !important;
+        z-index: 20 !important;
+    }
+
+    .idcard-print-right-pane table.fi-ta-table > thead > tr > th {
+        background-color: var(--surface-card-subtle) !important;
+        box-shadow: inset 0 -1px 0 var(--surface-border);
+    }
+
+    :is(.dark, :root.dark) .idcard-print-right-pane table.fi-ta-table > thead > tr > th {
+        background-color: #111726 !important;
+        box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    }
+}
+
+
 
 

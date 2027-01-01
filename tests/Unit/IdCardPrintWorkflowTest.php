@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Filament\Resources\IdCardPrintReports\Pages\ViewIdCardPrintReport;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
@@ -82,5 +83,75 @@ class IdCardPrintWorkflowTest extends TestCase
             'designation' => 'pit supervisor',
         ]);
         $this->assertNull($service->describeDirectoryDiff($itemSynced, $emp));
+    }
+
+    public function test_view_id_card_print_uses_split_workspace_clickable_cards_searchable_dept_and_view_modal(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $pagePhp = file_get_contents($root.'/app/Filament/Resources/IdCardPrintReports/Pages/ViewIdCardPrintReport.php');
+        $pageBlade = file_get_contents($root.'/resources/views/filament/resources/id-card-print-reports/pages/view-id-card-print-report.blade.php');
+        $viewModalBlade = file_get_contents($root.'/resources/views/filament/resources/id-card-print-reports/components/item-view-modal.blade.php');
+        $themeCss = file_get_contents($root.'/resources/css/filament/kamkaj/theme.css');
+
+        $this->assertIsString($pagePhp);
+        $this->assertIsString($pageBlade);
+        $this->assertIsString($viewModalBlade);
+        $this->assertIsString($themeCss);
+
+        // Split workspace (~30% left sidebar + ~70% right table) with old horizontal status bar removed.
+        $this->assertStringContainsString('lg:grid-cols-[minmax(290px,30%)_minmax(0,1fr)]', $pageBlade);
+        $this->assertStringNotContainsString('All Status', $pageBlade);
+        $this->assertStringContainsString('wire:click="toggleStatusFilter(', $pageBlade);
+        $this->assertStringContainsString('placeholder="Search department..."', $pageBlade);
+        $this->assertStringContainsString('idcard-print-right-pane', $pageBlade);
+
+        // Full-page sticky thead styles.
+        $this->assertStringContainsString('.idcard-print-right-pane table.fi-ta-table > thead', $themeCss);
+        $this->assertStringContainsString('var(--idcard-sticky-top, 4rem)', $themeCss);
+
+        // Record View Modal & click-to-view + compact non-truncated columns.
+        $this->assertStringContainsString("->recordAction('viewItem')", $pagePhp);
+        $this->assertStringContainsString("Action::make('viewItem')", $pagePhp);
+        $this->assertStringContainsString('public function toggleStatusFilter(string $status): void', $pagePhp);
+        $this->assertStringContainsString('public function quickAdvanceItemStatus(int $itemId): void', $pagePhp);
+        $this->assertStringContainsString('public function openItemTableAction(string $actionName, int $itemId): void', $pagePhp);
+
+        // View modal renders photo, non-truncated card details, live directory comparison, quick actions & logs.
+        $this->assertStringContainsString('Printed ID Card Details', $viewModalBlade);
+        $this->assertStringContainsString('Live Employee Directory', $viewModalBlade);
+        $this->assertStringContainsString('Recent Action Logs', $viewModalBlade);
+        $this->assertStringContainsString('quickAdvanceItemStatus', $viewModalBlade);
+    }
+
+    public function test_toggle_status_filter_and_clear_filters_update_state_and_reset_table(): void
+    {
+        $page = new class extends ViewIdCardPrintReport
+        {
+            public int $resetTableCalls = 0;
+
+            public function resetTable(): void
+            {
+                $this->resetTableCalls++;
+            }
+        };
+
+        $page->toggleStatusFilter('printed');
+        $this->assertSame('printed', $page->activeStatus);
+        $this->assertSame(1, $page->resetTableCalls);
+
+        // Clicking an active status card toggles back to ALL.
+        $page->toggleStatusFilter('printed');
+        $this->assertSame('ALL', $page->activeStatus);
+        $this->assertSame(2, $page->resetTableCalls);
+
+        $page->activeStatus = 'damaged';
+        $page->activeDepartment = 'Gaming';
+        $page->exceptionFilter = 'outdated';
+        $page->clearQuickFilters();
+
+        $this->assertSame('ALL', $page->activeStatus);
+        $this->assertSame('ALL', $page->activeDepartment);
+        $this->assertSame('ALL', $page->exceptionFilter);
+        $this->assertSame(3, $page->resetTableCalls);
     }
 }

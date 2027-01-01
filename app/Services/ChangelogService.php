@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.60.1';
+    public const CURRENT_VERSION = '2.61.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,28 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.61.0',
+                'date' => '2027-01-01',
+                'type' => 'Minor',
+                'badge' => 'ID Card Prints',
+                'badge_color' => 'primary',
+                'title' => 'Split-Screen ID Card Print Workspace, Record View Modal & Test-Leak Lockdown',
+                'summary' => 'Redesigned View ID Card Print into a compact 30/70 split layout with clickable status filter cards, searchable department dropdown, sticky-header table, rich Record View Modal, and environment-hardened test guards against live Google Sheets/DB mutations.',
+                'sections' => [
+                    'View ID Card Print Split UI & Sticky Table (`ViewIdCardPrintReport`, `view-id-card-print-report.blade.php`, `theme.css`)' => [
+                        'Rebuilt the layout into a responsive `~30% / ~70%` two-column workspace: left sidebar houses the batch card, ZIP/CSV/Print actions, a compact searchable **Department Filter** dropdown with live counts, 2-column **clickable status cards** that toggle table filtering directly, and batch exception alerts — removing the redundant status bar and sprawling department pill rows.',
+                        'Turned the right panel into a dedicated table workspace with a full-page sticky `<thead>` pinned cleanly below `.fi-topbar-ctn` (`--idcard-sticky-top`) using `overflow-x: clip`, compacted default visible columns (`#`, `Code`, `Employee` with `Department • Designation` + `Live DB:` diff subtext, `Employee Status`, `ID Card Status`, and Actions) while keeping all extra columns toggleable, and consolidated KPI/department count queries into 2 single `GROUP BY` queries.',
+                    ],
+                    'Record View Modal (`item-view-modal.blade.php`, `ViewIdCardPrintReport`)' => [
+                        'Enabled opening a slide-over `viewItem` details modal on row click (`->recordAction(\'viewItem\')`) or via the row **View** button, displaying the employee\'s circular ID photo, QR verification status/link, full non-truncated card & notes fields, side-by-side Live Employee Directory comparison, recent item action logs, and instant quick status/exception actions.',
+                    ],
+                    'Permanent Test-Leak Lockdown (`DetectsTestingEnvironment`, `GoogleSheetsService`, `BiometricSheetsService`, `tests/TestCase.php`)' => [
+                        'Added [`DetectsTestingEnvironment`](app/Traits/DetectsTestingEnvironment.php) guards inside `GoogleSheetsService` and `BiometricSheetsService` so automated tests and `APP_ENV=testing` can never load live credentials or sync/append/clear production Google Sheets.',
+                        'Hardened `Tests\TestCase` to abort `setUpTraits()` unless running on `testing` + `sqlite::memory:` and enabled `Http::preventStrayRequests()` to block accidental live HTTP calls.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.60.1',
                 'date' => '2027-01-01',

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Employee;
+use App\Traits\DetectsTestingEnvironment;
 use Google\Client;
 use Google\Service\Sheets;
 use Google\Service\Sheets\BatchUpdateValuesRequest;
@@ -13,11 +14,13 @@ use Illuminate\Support\Facades\Log;
 
 class GoogleSheetsService
 {
-    protected Client $client;
+    use DetectsTestingEnvironment;
 
-    protected Sheets $service;
+    protected ?Client $client = null;
 
-    protected string $spreadsheetId;
+    protected ?Sheets $service = null;
+
+    protected string $spreadsheetId = '';
 
     /**
      * Map of Employee model attribute -> sheet column index (0-based).
@@ -61,6 +64,10 @@ class GoogleSheetsService
 
     public function __construct()
     {
+        if (self::isTestingEnvironment()) {
+            return;
+        }
+
         $this->client = new Client;
         if (config('app.env') === 'local') {
             $this->client->setHttpClient(new \GuzzleHttp\Client(['verify' => false]));
@@ -92,6 +99,10 @@ class GoogleSheetsService
      */
     public function syncAllToSheet(): int
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return 0;
+        }
+
         $employees = Employee::all();
         $count = 0;
 
@@ -111,6 +122,10 @@ class GoogleSheetsService
      */
     public function syncEmployee(Employee $employee, ?array $changedFields = null): void
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return;
+        }
+
         Log::info('GoogleSheetsService syncEmployee triggered', [
             'employee_code' => $employee->employee_code,
             'changedFields' => $changedFields,
@@ -183,6 +198,10 @@ class GoogleSheetsService
      */
     public function deleteEmployee(string $employeeCode): void
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return;
+        }
+
         try {
             $sheetRowNumber = $this->findSheetRow($employeeCode);
 
@@ -208,6 +227,10 @@ class GoogleSheetsService
      */
     protected function findSheetRow(string $employeeCode): ?int
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return null;
+        }
+
         // Only fetch column D (employee_code) for efficiency
         $response = $this->service->spreadsheets_values->get(
             $this->spreadsheetId,
@@ -251,6 +274,10 @@ class GoogleSheetsService
      */
     protected function appendEmployee(Employee $employee): void
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return;
+        }
+
         $targetRow = $this->findFirstEmptyRow();
 
         $newRow = array_fill(0, 32, '');
@@ -277,6 +304,10 @@ class GoogleSheetsService
      */
     public function pullRowValuesIntoEmployee(Employee $employee, int $sheetRowNumber): void
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return;
+        }
+
         try {
             $range = "Database!A{$sheetRowNumber}:AF{$sheetRowNumber}";
             $response = $this->service->spreadsheets_values->get($this->spreadsheetId, $range);

@@ -38,6 +38,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ViewIdCardPrintReport extends ViewRecord implements HasTable
@@ -64,6 +65,16 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
      */
     private ?array $memoSeparatedIds = null;
 
+    /**
+     * @var array<string, int>|null
+     */
+    private ?array $memoStatusCounts = null;
+
+    /**
+     * @var array<string, int>|null
+     */
+    private ?array $memoDepartmentCounts = null;
+
     public function setActiveDepartment(string $dept): void
     {
         $this->activeDepartment = $dept;
@@ -73,6 +84,22 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
     public function setActiveStatus(string $status): void
     {
         $this->activeStatus = $status;
+        $this->memoDepartmentCounts = null;
+        $this->resetTable();
+    }
+
+    public function toggleStatusFilter(string $status): void
+    {
+        $next = ($status === 'ALL' || $this->activeStatus === $status) ? 'ALL' : $status;
+        $this->setActiveStatus($next);
+    }
+
+    public function clearQuickFilters(): void
+    {
+        $this->activeDepartment = 'ALL';
+        $this->activeStatus = 'ALL';
+        $this->exceptionFilter = 'ALL';
+        $this->memoDepartmentCounts = null;
         $this->resetTable();
     }
 
@@ -86,6 +113,79 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
     {
         $this->memoOutdatedIds = null;
         $this->memoSeparatedIds = null;
+        $this->memoStatusCounts = null;
+        $this->memoDepartmentCounts = null;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function getStatusCountsProperty(): array
+    {
+        if ($this->memoStatusCounts !== null) {
+            return $this->memoStatusCounts;
+        }
+
+        $rows = IdCardPrintReportItem::query()
+            ->where('id_card_print_report_id', $this->record->id)
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->get();
+
+        $counts = [
+            'ALL' => 0,
+            IdCardPrintReportItem::STATUS_PENDING => 0,
+            IdCardPrintReportItem::STATUS_SENT_FOR_PRINT => 0,
+            IdCardPrintReportItem::STATUS_PRINTED => 0,
+            IdCardPrintReportItem::STATUS_IN_OFFICE => 0,
+            IdCardPrintReportItem::STATUS_RELEASED => 0,
+            IdCardPrintReportItem::STATUS_ON_HOLD => 0,
+            IdCardPrintReportItem::STATUS_DAMAGED => 0,
+            IdCardPrintReportItem::STATUS_REPRINT_QUEUED => 0,
+            IdCardPrintReportItem::STATUS_VOID => 0,
+        ];
+
+        foreach ($rows as $row) {
+            $normalized = IdCardPrintReportItem::normalizeStatus($row->status);
+            $cnt = (int) $row->aggregate;
+            $counts['ALL'] += $cnt;
+            $counts[$normalized] = ($counts[$normalized] ?? 0) + $cnt;
+        }
+
+        return $this->memoStatusCounts = $counts;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function getDepartmentCountsProperty(): array
+    {
+        if ($this->memoDepartmentCounts !== null) {
+            return $this->memoDepartmentCounts;
+        }
+
+        $query = IdCardPrintReportItem::query()
+            ->where('id_card_print_report_id', $this->record->id);
+
+        if ($this->activeStatus !== 'ALL') {
+            $query->where('status', $this->activeStatus);
+        }
+
+        $rows = $query
+            ->selectRaw("COALESCE(NULLIF(department, ''), '') as dept_name, COUNT(*) as aggregate")
+            ->groupBy('dept_name')
+            ->get();
+
+        $counts = ['ALL' => 0];
+        foreach ($rows as $row) {
+            $cnt = (int) $row->aggregate;
+            $counts['ALL'] += $cnt;
+            if ($row->dept_name !== '') {
+                $counts[(string) $row->dept_name] = $cnt;
+            }
+        }
+
+        return $this->memoDepartmentCounts = $counts;
     }
 
     public function getDepartmentsProperty(): array
@@ -103,85 +203,57 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
 
     public function getDepartmentCount(string $dept): int
     {
-        $query = IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id);
-
-        if ($dept !== 'ALL') {
-            $query->where('department', $dept);
-        }
-
-        if ($this->activeStatus !== 'ALL') {
-            $query->where('status', $this->activeStatus);
-        }
-
-        return $query->count();
+        return $this->departmentCounts[$dept] ?? 0;
     }
 
     public function getTotalCountProperty(): int
     {
-        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)->count();
+        return $this->statusCounts['ALL'] ?? 0;
     }
 
     public function getPendingCountProperty(): int
     {
-        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
-            ->where('status', 'pending')
-            ->count();
+        return $this->statusCounts[IdCardPrintReportItem::STATUS_PENDING] ?? 0;
     }
 
     public function getSentForPrintCountProperty(): int
     {
-        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
-            ->where('status', 'sent for print')
-            ->count();
+        return $this->statusCounts[IdCardPrintReportItem::STATUS_SENT_FOR_PRINT] ?? 0;
     }
 
     public function getPrintedCountProperty(): int
     {
-        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
-            ->where('status', 'printed')
-            ->count();
+        return $this->statusCounts[IdCardPrintReportItem::STATUS_PRINTED] ?? 0;
     }
 
     public function getInOfficeCountProperty(): int
     {
-        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
-            ->where('status', 'in office')
-            ->count();
+        return $this->statusCounts[IdCardPrintReportItem::STATUS_IN_OFFICE] ?? 0;
     }
 
     public function getReleasedCountProperty(): int
     {
-        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
-            ->where('status', 'released')
-            ->count();
+        return $this->statusCounts[IdCardPrintReportItem::STATUS_RELEASED] ?? 0;
     }
 
     public function getOnHoldCountProperty(): int
     {
-        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
-            ->where('status', 'on hold')
-            ->count();
+        return $this->statusCounts[IdCardPrintReportItem::STATUS_ON_HOLD] ?? 0;
     }
 
     public function getDamagedCountProperty(): int
     {
-        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
-            ->where('status', IdCardPrintReportItem::STATUS_DAMAGED)
-            ->count();
+        return $this->statusCounts[IdCardPrintReportItem::STATUS_DAMAGED] ?? 0;
     }
 
     public function getReprintQueuedCountProperty(): int
     {
-        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
-            ->where('status', IdCardPrintReportItem::STATUS_REPRINT_QUEUED)
-            ->count();
+        return $this->statusCounts[IdCardPrintReportItem::STATUS_REPRINT_QUEUED] ?? 0;
     }
 
     public function getVoidCountProperty(): int
     {
-        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
-            ->where('status', IdCardPrintReportItem::STATUS_VOID)
-            ->count();
+        return $this->statusCounts[IdCardPrintReportItem::STATUS_VOID] ?? 0;
     }
 
     /**
@@ -223,15 +295,77 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
         return IdCardReprintQueueItem::query()->queued()->count();
     }
 
+    public function openItemTableAction(string $actionName, int $itemId): void
+    {
+        $exists = IdCardPrintReportItem::query()
+            ->where('id', $itemId)
+            ->where('id_card_print_report_id', $this->record->id)
+            ->exists();
+
+        if (! $exists) {
+            return;
+        }
+
+        $this->replaceMountedAction($actionName, [], [
+            'table' => true,
+            'recordKey' => (string) $itemId,
+        ]);
+    }
+
+    public function quickAdvanceItemStatus(int $itemId): void
+    {
+        $record = IdCardPrintReportItem::query()
+            ->with('employee:employee_code,employee_status')
+            ->where('id', $itemId)
+            ->where('id_card_print_report_id', $this->record->id)
+            ->first();
+
+        if (! $record) {
+            return;
+        }
+
+        $normalized = IdCardPrintReportItem::normalizeStatus($record->status);
+        $nextStep = collect(IdCardPrintReportItem::workflowSteps())
+            ->first(fn (array $step): bool => $step['from'] === $normalized);
+
+        if (! $nextStep) {
+            return;
+        }
+
+        if ($nextStep['action'] === 'markReleased'
+            && in_array($record->employee?->employee_status, IdCardPrintReportItem::TERMINATED_OR_LEFT_STATUSES, true)) {
+            $this->openItemTableAction('markReleased', $itemId);
+
+            return;
+        }
+
+        $record->update([
+            'status' => $nextStep['target'],
+            'status_updated_at' => now(),
+        ]);
+
+        Notification::make()
+            ->title($nextStep['title'])
+            ->body("{$record->employee_name} ({$record->employee_code}) {$nextStep['verb']}.")
+            ->success()
+            ->send();
+
+        $this->resetDetectionMemo();
+        $this->resetTable();
+    }
+
     public function table(Table $table): Table
     {
         return $table
+            ->recordAction('viewItem')
             ->query(function (): Builder {
                 $query = IdCardPrintReportItem::query()
                     ->with([
                         'employee:employee_code,name,department_id,designation_id,employee_status',
                         'employee.department:id,name',
                         'employee.designation:id,name',
+                        'employee.idPhoto:id,employee_code,photo_path,photo_uploaded_at',
+                        'employee.idVerification:id,employee_code,verify_token,is_revoked',
                     ])
                     ->where('id_card_print_report_id', $this->record->id);
 
@@ -267,47 +401,61 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     ->weight('bold'),
 
                 TextColumn::make('employee_name')
-                    ->label('Employee Name')
-                    ->searchable()
+                    ->label('Employee')
+                    ->searchable(['employee_name', 'employee_code', 'department', 'designation'])
                     ->sortable()
-                    ->weight('medium'),
+                    ->weight('medium')
+                    ->wrap()
+                    ->description(function (IdCardPrintReportItem $record): ?HtmlString {
+                        $metaParts = array_filter([
+                            filled($record->department) ? trim((string) $record->department) : null,
+                            filled($record->designation) ? trim((string) $record->designation) : null,
+                        ]);
+                        $metaLine = $metaParts !== [] ? e(implode(' • ', $metaParts)) : '-';
+
+                        $diffLine = null;
+                        if (! IdCardPrintReportItem::isExceptionStatus($record->status)
+                            && $record->employee instanceof Employee
+                            && ! in_array($record->employee->employee_status, IdCardPrintReportItem::TERMINATED_OR_LEFT_STATUSES, true)) {
+                            $diff = app(IdCardBatchExceptionService::class)->describeDirectoryDiff($record, $record->employee);
+                            if ($diff) {
+                                $diffLine = '<span class="block text-[11px] font-medium text-amber-600 dark:text-amber-400">Live DB: '.e($diff).'</span>';
+                            }
+                        }
+
+                        $html = '<span class="block text-xs text-gray-500 dark:text-gray-400">'.$metaLine.'</span>'.($diffLine ?? '');
+
+                        return new HtmlString($html);
+                    }),
 
                 TextColumn::make('department')
                     ->label('Department')
                     ->badge()
                     ->color('gray')
                     ->placeholder('-')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('designation')
                     ->label('Designation')
                     ->placeholder('-')
-                    ->description(function (IdCardPrintReportItem $record): ?string {
-                        if (IdCardPrintReportItem::isExceptionStatus($record->status)) {
-                            return null;
-                        }
-
-                        if (! $record->employee instanceof Employee || in_array($record->employee->employee_status, IdCardPrintReportItem::TERMINATED_OR_LEFT_STATUSES, true)) {
-                            return null;
-                        }
-
-                        $diff = app(IdCardBatchExceptionService::class)->describeDirectoryDiff($record, $record->employee);
-
-                        return $diff ? "Live DB: {$diff}" : null;
-                    })
-                    ->sortable(),
+                    ->wrap()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('issued_date')
                     ->label('Issued')
                     ->state(fn (IdCardPrintReportItem $record): ?string => $record->getEffectiveIssuedDate($this->record)?->format('d M Y'))
                     ->placeholder('-')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('expiry_date')
                     ->label('Expiry')
                     ->state(fn (IdCardPrintReportItem $record): ?string => $record->getEffectiveExpiryDate($this->record)?->format('d M Y'))
                     ->placeholder('-')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('employee.employee_status')
                     ->label('Employee Status')
@@ -347,12 +495,14 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                 TextColumn::make('notes')
                     ->label('Notes / Receiver')
                     ->placeholder('-')
-                    ->limit(25),
+                    ->wrap()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('status_updated_at')
                     ->label('Last Status Change')
                     ->dateTime('d M, h:i A')
                     ->placeholder('-')
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
@@ -455,6 +605,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             ->success()
                             ->send();
 
+                        $this->resetDetectionMemo();
                         $this->resetTable();
                     }),
 
@@ -468,7 +619,58 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     ]))
                     ->openUrlInNewTab(),
             ])
+            ->emptyStateHeading(fn (): string => ($this->activeStatus !== 'ALL' || $this->activeDepartment !== 'ALL' || $this->exceptionFilter !== 'ALL')
+                ? 'No ID card records match the active filters'
+                : 'No ID card records in this batch')
+            ->emptyStateActions([
+                Action::make('clearQuickFiltersEmpty')
+                    ->label('Clear Filters')
+                    ->icon('heroicon-m-x-mark')
+                    ->color('gray')
+                    ->visible(fn (): bool => $this->activeStatus !== 'ALL' || $this->activeDepartment !== 'ALL' || $this->exceptionFilter !== 'ALL')
+                    ->action(fn () => $this->clearQuickFilters()),
+            ])
             ->actions([
+                Action::make('viewItem')
+                    ->label('View')
+                    ->icon('heroicon-m-eye')
+                    ->color('gray')
+                    ->iconButton()
+                    ->tooltip('View full card details')
+                    ->slideOver()
+                    ->modalWidth('4xl')
+                    ->modalHeading(fn (IdCardPrintReportItem $record): string => "ID Card Details — {$record->employee_name} ({$record->employee_code})")
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Close')
+                    ->modalContent(function (IdCardPrintReportItem $record): View {
+                        $record->refresh();
+                        $record->load([
+                            'employee:employee_code,name,department_id,designation_id,employee_status',
+                            'employee.department:id,name',
+                            'employee.designation:id,name',
+                            'employee.idPhoto:id,employee_code,photo_path,photo_uploaded_at',
+                            'employee.idVerification:id,employee_code,verify_token,is_revoked',
+                        ]);
+
+                        $employee = $record->employee;
+                        $directoryDiff = $employee instanceof Employee
+                            ? app(IdCardBatchExceptionService::class)->describeDirectoryDiff($record, $employee)
+                            : null;
+                        $isLeftOrTerminated = $employee instanceof Employee
+                            && in_array($employee->employee_status, IdCardPrintReportItem::TERMINATED_OR_LEFT_STATUSES, true);
+
+                        $timeline = $this->buildItemTimeline($record);
+
+                        return view('filament.resources.id-card-print-reports.components.item-view-modal', [
+                            'record' => $record,
+                            'report' => $this->record,
+                            'directoryDiff' => $directoryDiff,
+                            'isLeftOrTerminated' => $isLeftOrTerminated,
+                            'recentLogs' => array_slice($timeline, 0, 8),
+                            'totalLogsCount' => count($timeline),
+                        ]);
+                    }),
+
                 ...$this->makeProgressiveStatusActions(),
 
                 Action::make('updateStatus')
@@ -639,6 +841,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                                 ->success()
                                 ->send();
 
+                            $this->resetDetectionMemo();
                             $this->resetTable();
                         }),
 
@@ -673,6 +876,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                                 ->success()
                                 ->send();
 
+                            $this->resetDetectionMemo();
                             $this->resetTable();
                         }),
                 ])
@@ -696,6 +900,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             ->body("{$records->count()} cards set to Printed.")
                             ->success()
                             ->send();
+                        $this->resetDetectionMemo();
                         $this->resetTable();
                     }),
 
@@ -714,6 +919,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             ->body("{$records->count()} cards set to Sent for Print.")
                             ->success()
                             ->send();
+                        $this->resetDetectionMemo();
                         $this->resetTable();
                     }),
 
@@ -732,6 +938,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             ->body("{$records->count()} cards set to In Office.")
                             ->success()
                             ->send();
+                        $this->resetDetectionMemo();
                         $this->resetTable();
                     }),
 
@@ -750,6 +957,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             ->body("{$records->count()} cards set to Released.")
                             ->success()
                             ->send();
+                        $this->resetDetectionMemo();
                         $this->resetTable();
                     }),
 
@@ -893,6 +1101,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         $this->record->update([
                             'total_records' => $this->record->items()->count(),
                         ]);
+                        $this->resetDetectionMemo();
                     }),
             ]);
     }
@@ -1042,6 +1251,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         ->success()
                         ->send();
 
+                    $this->resetDetectionMemo();
                     $this->resetTable();
                 }),
 
@@ -1096,6 +1306,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             ->success()
                             ->send();
 
+                        $this->resetDetectionMemo();
                         $this->resetTable();
                     }),
 
@@ -1113,6 +1324,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             ->body("Refreshed data for {$updated} employee records.")
                             ->success()
                             ->send();
+                        $this->resetDetectionMemo();
                         $this->resetTable();
                     }),
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BiometricAllotment;
 use App\Models\Department;
+use App\Traits\DetectsTestingEnvironment;
 use Google\Client;
 use Google\Service\Sheets;
 use Google\Service\Sheets\BatchUpdateValuesRequest;
@@ -14,11 +15,13 @@ use Illuminate\Support\Facades\Log;
 
 class BiometricSheetsService
 {
-    protected Client $client;
+    use DetectsTestingEnvironment;
 
-    protected Sheets $service;
+    protected ?Client $client = null;
 
-    protected string $spreadsheetId;
+    protected ?Sheets $service = null;
+
+    protected string $spreadsheetId = '';
 
     protected string $sheetName = "Don't Modify Without Permission";
 
@@ -46,6 +49,10 @@ class BiometricSheetsService
 
     public function __construct()
     {
+        if (self::isTestingEnvironment()) {
+            return;
+        }
+
         $this->client = new Client;
         if (config('app.env') === 'local') {
             $this->client->setHttpClient(new \GuzzleHttp\Client(['verify' => false]));
@@ -61,6 +68,10 @@ class BiometricSheetsService
      */
     public function sync(): array
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return ['pulled' => 0, 'pushed' => 0];
+        }
+
         $range = "'{$this->sheetName}'!A2:N";
         $response = $this->service->spreadsheets_values->get($this->spreadsheetId, $range);
         $rows = $response->getValues() ?: [];
@@ -178,6 +189,10 @@ class BiometricSheetsService
      */
     public function syncAllToSheet(): int
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return 0;
+        }
+
         $allotments = BiometricAllotment::all();
         $count = 0;
         foreach ($allotments as $allotment) {
@@ -193,6 +208,10 @@ class BiometricSheetsService
      */
     public function syncAllotment(BiometricAllotment $allotment, ?array $changedFields = null): void
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return;
+        }
+
         Log::info('BiometricSheetsService syncAllotment triggered', [
             'code' => $allotment->code,
             'changedFields' => $changedFields,
@@ -258,6 +277,10 @@ class BiometricSheetsService
      */
     public function deleteAllotment(string $code): void
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return;
+        }
+
         try {
             $sheetRowNumber = $this->findSheetRow($code);
             if ($sheetRowNumber === null) {
@@ -281,6 +304,10 @@ class BiometricSheetsService
      */
     protected function findSheetRow(string $code): ?int
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return null;
+        }
+
         $response = $this->service->spreadsheets_values->get(
             $this->spreadsheetId,
             "'{$this->sheetName}'!A:A"
@@ -322,6 +349,10 @@ class BiometricSheetsService
      */
     protected function appendAllotment(BiometricAllotment $allotment): void
     {
+        if (self::isTestingEnvironment() || $this->service === null) {
+            return;
+        }
+
         $targetRow = $this->findFirstEmptyRow();
         $newRow = array_fill(0, 14, '');
 
