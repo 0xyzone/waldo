@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.61.1';
+    public const CURRENT_VERSION = '2.61.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.61.2',
+                'date' => '2027-01-01',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Viewport-Locked View ID Card Print Workspace (Zero Outer Page Scroll)',
+                'summary' => 'Locked the View ID Card Print split workspace to the exact remaining viewport height like the OT Sheet so the left panel and table scroll independently with fixed headers and footer.',
+                'sections' => [
+                    'Viewport-Fitted Split Container (`view-id-card-print-report.blade.php`, `theme.css`)' => [
+                        'Added dynamic desktop height calculation (`window.innerHeight - rect.top - 14px`) backed by `ResizeObserver` alongside compact card/batch density so batch info, department filter, and all 10 clickable status cards fit cleanly on screen.',
+                        'Locked `.idcard-print-right-pane` as a full-height flex column keeping the table toolbar fixed at the top, `.fi-ta-content-ctn` independently scrollable with `position: sticky; top: 0` on `<thead>`, and pagination pinned at the bottom without outer page scrolling.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.61.1',
                 'date' => '2027-01-01',

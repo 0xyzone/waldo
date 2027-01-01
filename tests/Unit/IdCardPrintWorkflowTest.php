@@ -98,7 +98,8 @@ class IdCardPrintWorkflowTest extends TestCase
         $this->assertIsString($viewModalBlade);
         $this->assertIsString($themeCss);
 
-        // Split workspace (~30% left sidebar + ~70% right table) with old horizontal status bar removed.
+        // Split workspace (~30% left sidebar + ~70% right table) with viewport-locked internal scroll & fixed thead.
+        $this->assertStringContainsString('idcard-print-split-workspace', $pageBlade);
         $this->assertStringContainsString('lg:grid-cols-[minmax(290px,30%)_minmax(0,1fr)]', $pageBlade);
         $this->assertStringNotContainsString('All Status', $pageBlade);
         $this->assertStringContainsString('wire:click="toggleStatusFilter(', $pageBlade);
@@ -107,9 +108,10 @@ class IdCardPrintWorkflowTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/^\s*use\s+App\\\\/m', $pageBlade);
         $this->assertDoesNotMatchRegularExpression('/^\s*use\s+(App|Illuminate)\\\\/m', $viewModalBlade);
 
-        // Full-page sticky thead styles.
+        // Internal scrollable table container & sticky thead styles (zero outer page scroll on desktop).
+        $this->assertStringContainsString('.idcard-print-right-pane .fi-ta-content-ctn', $themeCss);
         $this->assertStringContainsString('.idcard-print-right-pane table.fi-ta-table > thead', $themeCss);
-        $this->assertStringContainsString('var(--idcard-sticky-top, 4rem)', $themeCss);
+        $this->assertStringContainsString('top: 0 !important;', $themeCss);
 
         // Record View Modal & click-to-view + compact non-truncated columns.
         $this->assertStringContainsString("->recordAction('viewItem')", $pagePhp);

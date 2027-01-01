@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.61.2] - 2027-01-01
+
+### Changed
+- **Viewport-Locked View ID Card Print Workspace (`view-id-card-print-report.blade.php`, `theme.css`)**:
+  - Locked the split layout on desktop (`lg`+) to the exact remaining viewport height (`window.innerHeight - top - 14px`) matching the OT Report Sheet behavior so no outer page scrolling is required.
+  - Made the left sidebar compact enough to display batch details, searchable department dropdown, and all 10 clickable status cards cleanly with independent internal overflow, while keeping the right table toolbar, `<thead>` column header (`position: sticky; top: 0`), and pagination fixed around a scrollable `.fi-ta-content-ctn` row viewport.
+
 ## [2.61.1] - 2027-01-01
 
 ### Fixed
