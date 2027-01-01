@@ -4,6 +4,7 @@ namespace App\Filament\Resources\OvertimeReports;
 
 use Agroezinger\FilamentShieldEnhanced\Traits\HasResourceShield;
 use App\Filament\Forms\Components\CleanDatePicker;
+use App\Filament\Forms\Components\CleanTimePicker;
 use App\Filament\Resources\OvertimeReports\Pages\CreateOvertimeReport;
 use App\Filament\Resources\OvertimeReports\Pages\EditOvertimeReport;
 use App\Filament\Resources\OvertimeReports\Pages\ListOvertimeReports;
@@ -18,10 +19,14 @@ use Closure;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -43,6 +48,7 @@ class OvertimeReportResource extends Resource
             'ViewAllBlocks' => 'View All OT Blocks (Override Block Restriction)',
             'DownloadExcel' => 'Download OT Report Excel',
             'PrintBlockwise' => 'Print Block-wise OT Report',
+            'ManageLockdown' => 'Manage OT Lockdown Timer',
             'ValidateHr' => 'Validate OT Report (HR)',
             'RevertHr' => 'Revert HR Validation on OT Report',
             'ValidateFinance' => 'Validate OT Report (Finance)',
@@ -106,6 +112,70 @@ class OvertimeReportResource extends Resource
                     ->label('Notes')
                     ->rows(2)
                     ->columnSpanFull(),
+                Section::make('Submission Lockdown Timer')
+                    ->description('Schedule an automatic deadline after which OT entries and adjustments lock for all users except Super Admin.')
+                    ->icon('heroicon-o-clock')
+                    ->visible(function (): bool {
+                        $user = Auth::user();
+
+                        return $user instanceof User && OvertimeReport::canUserManageLockdown($user);
+                    })
+                    ->schema([
+                        Grid::make(['default' => 1, 'sm' => 2])
+                            ->schema([
+                                CleanDatePicker::make('lockdown_date')
+                                    ->label('Lockdown Date (Optional)')
+                                    ->helperText('Leave empty for no scheduled deadline.')
+                                    ->clearable()
+                                    ->dehydrated(false)
+                                    ->disabled(fn (?OvertimeReport $record): bool => $record?->isHrValidated() ?? false)
+                                    ->afterStateHydrated(function (CleanDatePicker $component, ?OvertimeReport $record): void {
+                                        $component->state($record?->lockdown_at?->toDateString());
+                                    })
+                                    ->live()
+                                    ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                        if (blank($state)) {
+                                            $set('lockdown_at', null);
+                                            $set('lockdown_set_by', null);
+                                            $set('lockdown_time', null);
+
+                                            return;
+                                        }
+
+                                        $time = filled($get('lockdown_time')) ? (string) $get('lockdown_time') : '23:59';
+                                        $set('lockdown_time', $time);
+                                        $set('lockdown_at', Carbon::parse("{$state} {$time}")->format('Y-m-d H:i:s'));
+                                        $set('lockdown_set_by', Auth::id());
+                                    }),
+                                CleanTimePicker::make('lockdown_time')
+                                    ->label('Lockdown Time')
+                                    ->helperText('Defaults to 23:59 if date is set without a time.')
+                                    ->clearable()
+                                    ->dehydrated(false)
+                                    ->disabled(fn (?OvertimeReport $record): bool => $record?->isHrValidated() ?? false)
+                                    ->afterStateHydrated(function (CleanTimePicker $component, ?OvertimeReport $record): void {
+                                        $component->state($record?->lockdown_at?->format('H:i'));
+                                    })
+                                    ->live()
+                                    ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                        $date = $get('lockdown_date');
+                                        if (blank($date)) {
+                                            $set('lockdown_at', null);
+                                            $set('lockdown_set_by', null);
+
+                                            return;
+                                        }
+
+                                        $time = filled($state) ? $state : '23:59';
+                                        $set('lockdown_at', Carbon::parse("{$date} {$time}")->format('Y-m-d H:i:s'));
+                                        $set('lockdown_set_by', Auth::id());
+                                    }),
+                            ]),
+                        Hidden::make('lockdown_at'),
+                        Hidden::make('lockdown_set_by'),
+                    ])
+                    ->columnSpanFull()
+                    ->collapsible(),
             ]);
     }
 
@@ -194,6 +264,7 @@ class OvertimeReportResource extends Resource
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
                 'hrValidator:id,name',
                 'financeValidator:id,name',
+                'lockdownSetter:id,name',
             ])->orderByDesc('year')->orderByDesc('month'))
             ->striped()
             ->columns([
@@ -216,6 +287,29 @@ class OvertimeReportResource extends Resource
                     ->badge()
                     ->state(fn (OvertimeReport $record): string => $record->cutoff_date?->format('d M, Y') ?? 'Full Month')
                     ->color(fn (OvertimeReport $record): string => $record->cutoff_date ? 'warning' : 'gray')
+                    ->alignCenter(),
+                TextColumn::make('lockdown_at')
+                    ->label('Lockdown Timer')
+                    ->badge()
+                    ->state(function (OvertimeReport $record): string {
+                        if (! $record->lockdown_at) {
+                            return 'No Timer';
+                        }
+
+                        return $record->isLockdownActive()
+                            ? 'Locked'
+                            : 'Ends '.$record->lockdown_at->format('d M, h:i A');
+                    })
+                    ->color(function (OvertimeReport $record): string {
+                        if (! $record->lockdown_at) {
+                            return 'gray';
+                        }
+
+                        return $record->isLockdownActive() ? 'danger' : 'warning';
+                    })
+                    ->description(fn (OvertimeReport $record): ?string => $record->lockdown_at
+                        ? $record->lockdown_at->format('d M, Y h:i A').($record->lockdownSetter ? ' • '.$record->lockdownSetter->name : '')
+                        : null)
                     ->alignCenter(),
                 TextColumn::make('employees_count')
                     ->label('Staff')

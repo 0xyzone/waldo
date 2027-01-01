@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.61.3';
+    public const CURRENT_VERSION = '2.62.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.62.0',
+                'date' => '2027-01-01',
+                'type' => 'Minor',
+                'badge' => 'Feature',
+                'badge_color' => 'primary',
+                'title' => 'OT Reports Scheduled Lockdown Timer & Role Permission',
+                'summary' => 'Added a scheduled submission Lockdown Timer (date & time) on OT Monthly Reports with a live countdown banner, ManageLockdown permission, and automatic post-deadline locking (with Super Admin bypass).',
+                'sections' => [
+                    'Overtime Lockdown Timer' => [
+                        'Added lockdown_at and lockdown_set_by columns to overtime_reports and synced the ManageLockdown:OvertimeReport Shield permission.',
+                        'Added OvertimeReport::isLockdownActive(), isLockedForUser(), and canUserManageLockdown() so entries and adjustments lock automatically after the deadline for all users except super_admin, while HR and Finance validations continue independently.',
+                        'Added Submission Lockdown Timer (CleanDatePicker + CleanTimePicker) on OvertimeReportResource form, a Lockdown Timer status column on the reports table, a quick Lockdown Timer header button in ViewOvertimeReport, and a live Alpine countdown banner that auto-locks the sheet when the deadline is reached.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.61.3',
                 'date' => '2027-01-01',

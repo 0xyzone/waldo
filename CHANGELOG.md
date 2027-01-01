@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.62.0] - 2027-01-01
+
+### Added
+- **OT Reports Scheduled Lockdown Timer (`OvertimeReport`, `OvertimeReportResource`, `ViewOvertimeReport`, `view-overtime-report.blade.php`)**:
+  - Added `lockdown_at` and `lockdown_set_by` to `overtime_reports` (`2027_01_01_222100_add_lockdown_at_to_overtime_reports_table.php`) and synced the `ManageLockdown:OvertimeReport` Shield permission (`2027_01_01_222150_sync_manage_lockdown_overtime_permission.php`).
+  - Added `isLockdownActive()`, `isLockedForUser()`, and `canUserManageLockdown()` on `OvertimeReport` so all OT entry/adjustment mutations (including `OvertimeEntryResource` via `isPeriodLockedForDate()`) lock automatically once the deadline passes for everyone except `super_admin`, while HR and Finance validations continue normally.
+  - Added `Submission Lockdown Timer` (`CleanDatePicker` + `CleanTimePicker`) on `OvertimeReportResource` form, a `Lockdown Timer` badge column on `OT Monthly Reports`, a quick `Lockdown Timer` header action in `ViewOvertimeReport`, and a live Alpine countdown chip in the OT sheet banner that auto-refreshes to lock the sheet at deadline.
+
 ## [2.61.3] - 2027-01-01
 
 ### Fixed

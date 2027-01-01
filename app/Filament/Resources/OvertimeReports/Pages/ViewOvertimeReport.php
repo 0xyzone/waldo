@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\OvertimeReports\Pages;
 
+use App\Filament\Forms\Components\CleanDatePicker;
+use App\Filament\Forms\Components\CleanTimePicker;
 use App\Filament\Resources\OvertimeReports\OvertimeReportResource;
 use App\Models\Department;
 use App\Models\Employee;
@@ -20,6 +22,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -84,14 +87,14 @@ class ViewOvertimeReport extends ViewRecord
     {
         /** @var OvertimeReport $report */
         $report = $this->record;
-        $report->loadMissing(['hrValidator:id,name', 'financeValidator:id,name']);
+        $report->loadMissing(['hrValidator:id,name', 'financeValidator:id,name', 'lockdownSetter:id,name']);
 
         return $report;
     }
 
     public function canEnterOtValues(): bool
     {
-        if ($this->getOvertimeReport()->isLocked()) {
+        if ($this->getOvertimeReport()->isLockedForUser($this->currentUser())) {
             return false;
         }
 
@@ -419,8 +422,9 @@ class ViewOvertimeReport extends ViewRecord
 
     private function abortIfSheetLocked(): bool
     {
+        $user = $this->currentUser();
         $fresh = $this->getOvertimeReport()->fresh();
-        if (! $fresh || ! $fresh->isLocked()) {
+        if (! $fresh || ! $fresh->isLockedForUser($user)) {
             return false;
         }
 
@@ -430,7 +434,9 @@ class ViewOvertimeReport extends ViewRecord
 
         Notification::make()
             ->title('OT Sheet Locked')
-            ->body('HR has validated this OT report. OT entries and adjustments can no longer be modified.')
+            ->body($fresh->isHrValidated()
+                ? 'HR has validated this OT report. OT entries and adjustments can no longer be modified.'
+                : 'The scheduled OT submission lockdown deadline has passed. Only a Super Admin can modify entries now.')
             ->danger()
             ->send();
 
@@ -441,7 +447,7 @@ class ViewOvertimeReport extends ViewRecord
     public function saveInlineCell(string $employeeCode, string $date, string $value, ?int $blockId = null): bool
     {
         $targetBlockId = $blockId ?: $this->activeBlockId;
-        if (($this->getOvertimeReport()->fresh()?->isLocked() ?? false)
+        if (($this->getOvertimeReport()->fresh()?->isLockedForUser($this->currentUser()) ?? false)
             || ! $this->canEnterOtValues()
             || ! $this->canAccessBlock($targetBlockId)
             || $this->isEmployeeExcluded($employeeCode)) {
@@ -621,6 +627,89 @@ class ViewOvertimeReport extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('manageLockdown')
+                ->label(fn (): string => $this->getOvertimeReport()->lockdown_at ? 'Edit Lockdown Timer' : 'Lockdown Timer')
+                ->icon('heroicon-o-clock')
+                ->color(fn (): string => $this->getOvertimeReport()->isLockdownActive() ? 'danger' : ($this->getOvertimeReport()->lockdown_at ? 'warning' : 'gray'))
+                ->visible(fn (): bool => OvertimeReport::canUserManageLockdown($this->currentUser()) && ! $this->getOvertimeReport()->isHrValidated())
+                ->modalHeading('Schedule OT Submission Lockdown Timer')
+                ->modalDescription('Set a deadline date and time for submitting OT entries and adjustments. Once the deadline passes, all users except Super Admin will be locked out. Clear the date to remove the timer.')
+                ->modalWidth('lg')
+                ->fillForm(fn (): array => [
+                    'lockdown_date' => $this->getOvertimeReport()->lockdown_at?->toDateString(),
+                    'lockdown_time' => $this->getOvertimeReport()->lockdown_at?->format('H:i'),
+                ])
+                ->schema([
+                    Grid::make(['default' => 1, 'sm' => 2])
+                        ->schema([
+                            CleanDatePicker::make('lockdown_date')
+                                ->label('Lockdown Date')
+                                ->helperText('Leave empty to remove timer.')
+                                ->clearable(),
+                            CleanTimePicker::make('lockdown_time')
+                                ->label('Lockdown Time')
+                                ->helperText('Defaults to 23:59 if omitted.')
+                                ->clearable(),
+                        ]),
+                ])
+                ->modalSubmitActionLabel('Save Timer')
+                ->action(function (array $data): void {
+                    $user = $this->currentUser();
+                    if (! $user || ! OvertimeReport::canUserManageLockdown($user)) {
+                        Notification::make()
+                            ->title('Unauthorized')
+                            ->body('You do not have permission to manage the OT lockdown timer.')
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    $report = $this->getOvertimeReport();
+                    if ($report->isHrValidated()) {
+                        Notification::make()
+                            ->title('Already HR Validated')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    $date = $data['lockdown_date'] ?? null;
+                    if (blank($date)) {
+                        $report->update([
+                            'lockdown_at' => null,
+                            'lockdown_set_by' => null,
+                        ]);
+
+                        $this->refreshLiveValidationState();
+
+                        Notification::make()
+                            ->title('Lockdown Timer Cleared')
+                            ->body('OT entries are now open without a scheduled deadline.')
+                            ->success()
+                            ->send();
+
+                        return;
+                    }
+
+                    $time = filled($data['lockdown_time'] ?? null) ? (string) $data['lockdown_time'] : '23:59';
+                    $lockdownAt = Carbon::parse("{$date} {$time}");
+
+                    $report->update([
+                        'lockdown_at' => $lockdownAt,
+                        'lockdown_set_by' => $user->id,
+                    ]);
+
+                    $this->refreshLiveValidationState();
+
+                    Notification::make()
+                        ->title('Lockdown Timer Saved')
+                        ->body('OT submission deadline set to '.$lockdownAt->format('d M, Y h:i A').'.')
+                        ->success()
+                        ->send();
+                }),
+
             Action::make('validateHr')
                 ->label('Validate (HR)')
                 ->icon('heroicon-o-shield-check')

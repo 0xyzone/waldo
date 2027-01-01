@@ -54,7 +54,9 @@
         $blocks = $this->getBlocks();
         $departments = $this->getDepartments();
         $report = $this->getOvertimeReport();
-        $isLocked = $report->isLocked();
+        $currentUser = $this->currentUser();
+        $isLocked = $report->isLockedForUser($currentUser);
+        $isLockdownActive = $report->isLockdownActive();
         $isHrValidated = $report->isHrValidated();
         $isFinanceValidated = $report->isFinanceValidated();
         $canEnterOt = $this->canEnterOtValues();
@@ -137,13 +139,77 @@
                 </div>
             </div>
 
-            <div class="shrink-0">
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+                @if ($report->lockdown_at && ! $isHrValidated)
+                    <div
+                        x-data="{
+                            deadlineMs: {{ $report->lockdown_at->getTimestampMs() }},
+                            nowMs: Date.now(),
+                            refreshed: false,
+                            timer: null,
+                            init() {
+                                if (this.nowMs < this.deadlineMs) {
+                                    this.timer = setInterval(() => {
+                                        this.nowMs = Date.now();
+                                        if (this.nowMs >= this.deadlineMs && !this.refreshed) {
+                                            this.refreshed = true;
+                                            clearInterval(this.timer);
+                                            this.$wire.$refresh();
+                                        }
+                                    }, 1000);
+                                }
+                            },
+                            destroy() {
+                                if (this.timer) clearInterval(this.timer);
+                            },
+                            get formattedCountdown() {
+                                const diff = Math.max(0, Math.floor((this.deadlineMs - this.nowMs) / 1000));
+                                const days = Math.floor(diff / 86400);
+                                const hours = Math.floor((diff % 86400) / 3600);
+                                const mins = Math.floor((diff % 3600) / 60);
+                                const secs = diff % 60;
+                                const pad = (n) => String(n).padStart(2, '0');
+                                return (days > 0 ? days + 'd ' : '') + pad(hours) + 'h ' + pad(mins) + 'm ' + pad(secs) + 's';
+                            },
+                        }"
+                        class="inline-flex items-center"
+                    >
+                        @if ($isLockdownActive)
+                            <span
+                                title="Deadline: {{ $report->lockdown_at->format('d M, Y h:i A') }}{{ $report->lockdownSetter ? ' • Set by '.$report->lockdownSetter->name : '' }}"
+                                class="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-800 ring-1 ring-rose-300 dark:bg-rose-950/50 dark:text-rose-200 dark:ring-rose-500/40"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-13a.75.75 0 0 0-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 0 0 0-1.5h-3.25V5Z" clip-rule="evenodd" />
+                                </svg>
+                                <span>Lockdown Active ({{ $report->lockdown_at->format('d M, h:i A') }})</span>
+                            </span>
+                        @else
+                            <span
+                                title="Deadline: {{ $report->lockdown_at->format('d M, Y h:i A') }}{{ $report->lockdownSetter ? ' • Set by '.$report->lockdownSetter->name : '' }}"
+                                class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 ring-1 ring-amber-300 dark:bg-amber-900/40 dark:text-amber-200 dark:ring-amber-500/40"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-13a.75.75 0 0 0-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 0 0 0-1.5h-3.25V5Z" clip-rule="evenodd" />
+                                </svg>
+                                <span>Closes in <span x-text="formattedCountdown" class="font-mono"></span></span>
+                                <span class="text-[11px] font-normal opacity-80">• {{ $report->lockdown_at->format('d M, h:i A') }}</span>
+                            </span>
+                        @endif
+                    </div>
+                @endif
+
                 @if ($isLocked)
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 ring-1 ring-amber-300 dark:bg-amber-900/40 dark:text-amber-200 dark:ring-amber-500/40">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
                             <path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd" />
                         </svg>
-                        Entries Locked
+                        {{ $isHrValidated ? 'Entries Locked (HR)' : 'Entries Locked (Deadline)' }}
+                    </span>
+                @elseif ($isLockdownActive && ($currentUser?->isSuperAdmin() ?? false))
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-300/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-500/30">
+                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                        Open (Super Admin)
                     </span>
                 @else
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 ring-1 ring-gray-300/80 dark:bg-white/5 dark:text-gray-300 dark:ring-white/15">

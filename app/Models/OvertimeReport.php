@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -18,6 +19,8 @@ class OvertimeReport extends Model
         'month',
         'year',
         'cutoff_date',
+        'lockdown_at',
+        'lockdown_set_by',
         'notes',
     ];
 
@@ -27,9 +30,15 @@ class OvertimeReport extends Model
             'month' => 'integer',
             'year' => 'integer',
             'cutoff_date' => 'date',
+            'lockdown_at' => 'datetime',
             'hr_validated_at' => 'datetime',
             'finance_validated_at' => 'datetime',
         ];
+    }
+
+    public function lockdownSetter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'lockdown_set_by');
     }
 
     public function hrValidator(): BelongsTo
@@ -155,15 +164,33 @@ class OvertimeReport extends Model
         return $this->finance_validated_at !== null;
     }
 
+    public function isLockdownActive(): bool
+    {
+        return $this->lockdown_at !== null && now()->greaterThanOrEqualTo($this->lockdown_at);
+    }
+
     /**
-     * Once HR validates an OT report, all entry/adjustment mutations for that month lock.
+     * Once HR validates an OT report, or the lockdown deadline passes, entries lock.
      */
     public function isLocked(): bool
     {
-        return $this->isHrValidated();
+        return $this->isHrValidated() || $this->isLockdownActive();
     }
 
-    public static function isPeriodLockedForDate(CarbonInterface|string|null $date): bool
+    public function isLockedForUser(?User $user = null): bool
+    {
+        if ($this->isHrValidated()) {
+            return true;
+        }
+
+        if (! $this->isLockdownActive()) {
+            return false;
+        }
+
+        return ! ($user?->isSuperAdmin() ?? false);
+    }
+
+    public static function isPeriodLockedForDate(CarbonInterface|string|null $date, ?User $user = null): bool
     {
         if (blank($date)) {
             return false;
@@ -175,7 +202,20 @@ class OvertimeReport extends Model
             return false;
         }
 
-        return $report?->isHrValidated() ?? false;
+        $authUser = $user ?? Auth::user();
+        $resolvedUser = $authUser instanceof User ? $authUser : null;
+
+        return $report?->isLockedForUser($resolvedUser) ?? false;
+    }
+
+    public static function canUserManageLockdown(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $user->isSuperAdmin()
+            || Gate::forUser($user)->allows('ManageLockdown:OvertimeReport');
     }
 
     public function canUserValidateHr(?User $user): bool
