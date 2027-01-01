@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.61.2';
+    public const CURRENT_VERSION = '2.61.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.61.3',
+                'date' => '2027-01-01',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Hide Resolve Records Header Action When No Resolvable Pending Cards Exist',
+                'summary' => 'Gated the Resolve Records button on View ID Card Print behind memoized resolvable pending card count so it stays hidden once cards are sent for print or resolved.',
+                'sections' => [
+                    'Header Action Visibility (`ViewIdCardPrintReport`)' => [
+                        'Added memoized `getResolvablePendingCountProperty()` (short-circuiting to `0` when `pendingCount === 0`) and `->visible(fn (): bool => $this->resolvablePendingCount > 0)` on `Action::make(\'resolveRecords\')`.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.61.2',
                 'date' => '2027-01-01',

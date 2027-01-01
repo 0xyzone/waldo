@@ -75,6 +75,8 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
      */
     private ?array $memoDepartmentCounts = null;
 
+    private ?int $memoResolvablePendingCount = null;
+
     public function setActiveDepartment(string $dept): void
     {
         $this->activeDepartment = $dept;
@@ -115,6 +117,20 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
         $this->memoSeparatedIds = null;
         $this->memoStatusCounts = null;
         $this->memoDepartmentCounts = null;
+        $this->memoResolvablePendingCount = null;
+    }
+
+    public function getResolvablePendingCountProperty(): int
+    {
+        if ($this->memoResolvablePendingCount !== null) {
+            return $this->memoResolvablePendingCount;
+        }
+
+        if ($this->pendingCount === 0) {
+            return $this->memoResolvablePendingCount = 0;
+        }
+
+        return $this->memoResolvablePendingCount = $this->resolvablePendingItemsQuery()->count();
     }
 
     /**
@@ -1211,12 +1227,13 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                 ->label('Resolve Records')
                 ->icon('heroicon-m-wrench-screwdriver')
                 ->color('warning')
-                ->badge(fn (): ?string => ($count = $this->resolvablePendingItemsQuery()->count()) > 0 ? (string) $count : null)
+                ->badge(fn (): ?string => ($count = $this->resolvablePendingCount) > 0 ? (string) $count : null)
                 ->badgeColor('danger')
+                ->visible(fn (): bool => $this->resolvablePendingCount > 0)
                 ->requiresConfirmation()
                 ->modalHeading('Resolve Pending ID Card Records')
                 ->modalDescription(function (): string {
-                    $count = $this->resolvablePendingItemsQuery()->count();
+                    $count = $this->resolvablePendingCount;
 
                     if ($count === 0) {
                         return 'No Pending records in this batch belong to Resigned, Resigning This Month, Terminated, or Inactive employees.';
