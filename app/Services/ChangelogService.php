@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.63.1';
+    public const CURRENT_VERSION = '2.63.2';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.63.2',
+                'date' => '2027-01-01',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Responsive Card Grid Layout for OT Monthly Reports List',
+                'summary' => 'Converted the OT Monthly Reports listing from a wide multi-column table into a responsive 1/2/3-column card grid so all details and actions fit cleanly without horizontal scrolling.',
+                'sections' => [
+                    'OT Monthly Reports UI' => [
+                        'Updated OvertimeReportResource::table() to use contentGrid (1/2/3 columns) with stacked Period, Cutoff, Lockdown Timer, Staff/Hours summary badges, HR & Finance Validation statuses, and directly reachable Open Sheet, Edit, and Delete actions.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.63.1',
                 'date' => '2027-01-01',

@@ -29,6 +29,8 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -266,109 +268,119 @@ class OvertimeReportResource extends Resource
                 'financeValidator:id,name',
                 'lockdownSetter:id,name',
             ])->orderByDesc('year')->orderByDesc('month'))
-            ->striped()
+            ->contentGrid([
+                'default' => 1,
+                'md' => 2,
+                'xl' => 3,
+            ])
             ->columns([
-                TextColumn::make('period_label')
-                    ->label('Period')
-                    ->icon(Heroicon::OutlinedCalendarDays)
-                    ->iconColor('primary')
-                    ->state(fn (OvertimeReport $record): string => Carbon::create($record->year, $record->month, 1)->format('F Y'))
-                    ->description(function (OvertimeReport $record): string {
-                        $range = $record->period_range_label;
+                Stack::make([
+                    Split::make([
+                        TextColumn::make('period_label')
+                            ->label('Period')
+                            ->icon(Heroicon::OutlinedCalendarDays)
+                            ->iconColor('primary')
+                            ->state(fn (OvertimeReport $record): string => Carbon::create($record->year, $record->month, 1)->format('F Y'))
+                            ->description(function (OvertimeReport $record): string {
+                                $range = $record->period_range_label;
 
-                        return filled($record->notes)
-                            ? $range.' • '.str($record->notes)->limit(45)->toString()
-                            : $range;
-                    })
-                    ->sortable(['year', 'month'])
-                    ->weight('bold'),
-                TextColumn::make('cutoff_date')
-                    ->label('Cutoff')
-                    ->badge()
-                    ->state(fn (OvertimeReport $record): string => $record->cutoff_date?->format('d M, Y') ?? 'Full Month')
-                    ->color(fn (OvertimeReport $record): string => $record->cutoff_date ? 'warning' : 'gray')
-                    ->alignCenter(),
-                TextColumn::make('lockdown_at')
-                    ->label('Lockdown Timer')
-                    ->badge()
-                    ->state(function (OvertimeReport $record): string {
-                        if (! $record->lockdown_at) {
-                            return 'No Timer';
-                        }
+                                return filled($record->notes)
+                                    ? $range.' • '.str($record->notes)->limit(45)->toString()
+                                    : $range;
+                            })
+                            ->sortable(['year', 'month'])
+                            ->weight('bold')
+                            ->size('lg'),
+                        Stack::make([
+                            TextColumn::make('cutoff_date')
+                                ->label('Cutoff')
+                                ->badge()
+                                ->state(fn (OvertimeReport $record): string => $record->cutoff_date?->format('d M, Y') ?? 'Full Month')
+                                ->color(fn (OvertimeReport $record): string => $record->cutoff_date ? 'warning' : 'gray')
+                                ->alignEnd(),
+                            TextColumn::make('lockdown_at')
+                                ->label('Lockdown Timer')
+                                ->badge()
+                                ->state(function (OvertimeReport $record): string {
+                                    if (! $record->lockdown_at) {
+                                        return 'No Timer';
+                                    }
 
-                        return $record->isLockdownActive()
-                            ? 'Locked'
-                            : 'Ends '.$record->lockdown_at->format('d M, h:i A');
-                    })
-                    ->color(function (OvertimeReport $record): string {
-                        if (! $record->lockdown_at) {
-                            return 'gray';
-                        }
+                                    return $record->isLockdownActive()
+                                        ? 'Locked'
+                                        : 'Ends '.$record->lockdown_at->format('d M, h:i A');
+                                })
+                                ->color(function (OvertimeReport $record): string {
+                                    if (! $record->lockdown_at) {
+                                        return 'gray';
+                                    }
 
-                        return $record->isLockdownActive() ? 'danger' : 'warning';
-                    })
-                    ->description(fn (OvertimeReport $record): ?string => $record->lockdown_at
-                        ? $record->lockdown_at->format('d M, Y h:i A').($record->lockdownSetter ? ' • '.$record->lockdownSetter->name : '')
-                        : null)
-                    ->alignCenter(),
-                TextColumn::make('employees_count')
-                    ->label('Staff')
-                    ->badge()
-                    ->color('gray')
-                    ->state(fn (OvertimeReport $record): string => number_format(static::getPeriodStats($record)['employees_count']).' staff')
-                    ->alignCenter(),
-                TextColumn::make('normal_hours')
-                    ->label('Normal (×1.5)')
-                    ->badge()
-                    ->color('info')
-                    ->state(fn (OvertimeReport $record): string => number_format(static::getPeriodStats($record)['normal'], 2).' hrs')
-                    ->alignEnd(),
-                TextColumn::make('special_hours')
-                    ->label('Special (×2)')
-                    ->badge()
-                    ->color('warning')
-                    ->state(fn (OvertimeReport $record): string => number_format(static::getPeriodStats($record)['special'], 2).' hrs')
-                    ->alignEnd(),
-                TextColumn::make('total_hours')
-                    ->label('Total OT Hours')
-                    ->badge()
-                    ->color('success')
-                    ->weight('bold')
-                    ->state(fn (OvertimeReport $record): string => number_format(static::getPeriodStats($record)['total'], 2).' hrs')
-                    ->alignEnd(),
-                TextColumn::make('hr_validation_status')
-                    ->label('HR Validation')
-                    ->badge()
-                    ->state(fn (OvertimeReport $record): string => $record->isHrValidated() ? 'Validated' : 'Pending')
-                    ->color(fn (OvertimeReport $record): string => $record->isHrValidated() ? 'success' : 'gray')
-                    ->description(fn (OvertimeReport $record): ?string => $record->isHrValidated()
-                        ? ($record->hrValidator?->name ?? 'System').' • '.$record->hr_validated_at?->format('d M, Y h:i A')
-                        : null),
-                TextColumn::make('finance_validation_status')
-                    ->label('Finance Validation')
-                    ->badge()
-                    ->state(function (OvertimeReport $record): string {
-                        if ($record->isFinanceValidated()) {
-                            return 'Validated';
-                        }
+                                    return $record->isLockdownActive() ? 'danger' : 'warning';
+                                })
+                                ->alignEnd(),
+                        ])->space(1)->grow(false),
+                    ])->extraAttributes(['class' => 'items-start justify-between gap-2']),
 
-                        return $record->isHrValidated() ? 'Pending' : 'Awaiting HR';
-                    })
-                    ->color(function (OvertimeReport $record): string {
-                        if ($record->isFinanceValidated()) {
-                            return 'info';
-                        }
+                    Split::make([
+                        TextColumn::make('employees_count')
+                            ->label('Staff')
+                            ->badge()
+                            ->color('gray')
+                            ->state(fn (OvertimeReport $record): string => number_format(static::getPeriodStats($record)['employees_count']).' staff')
+                            ->grow(false),
+                        TextColumn::make('normal_hours')
+                            ->label('Normal (×1.5)')
+                            ->badge()
+                            ->color('info')
+                            ->state(fn (OvertimeReport $record): string => '×1.5: '.number_format(static::getPeriodStats($record)['normal'], 2).'h')
+                            ->grow(false),
+                        TextColumn::make('special_hours')
+                            ->label('Special (×2)')
+                            ->badge()
+                            ->color('warning')
+                            ->state(fn (OvertimeReport $record): string => '×2: '.number_format(static::getPeriodStats($record)['special'], 2).'h')
+                            ->grow(false),
+                        TextColumn::make('total_hours')
+                            ->label('Total OT')
+                            ->badge()
+                            ->color('success')
+                            ->weight('bold')
+                            ->state(fn (OvertimeReport $record): string => 'Total: '.number_format(static::getPeriodStats($record)['total'], 2).'h')
+                            ->grow(false),
+                    ])->extraAttributes(['class' => 'flex-wrap gap-1.5 pt-2 border-t border-gray-100 dark:border-white/5']),
 
-                        return $record->isHrValidated() ? 'warning' : 'gray';
-                    })
-                    ->description(fn (OvertimeReport $record): ?string => $record->isFinanceValidated()
-                        ? ($record->financeValidator?->name ?? 'System').' • '.$record->finance_validated_at?->format('d M, Y h:i A')
-                        : null),
-                TextColumn::make('notes')
-                    ->label('Notes')
-                    ->limit(40)
-                    ->placeholder('—')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    Split::make([
+                        TextColumn::make('hr_validation_status')
+                            ->label('HR Validation')
+                            ->badge()
+                            ->state(fn (OvertimeReport $record): string => 'HR: '.($record->isHrValidated() ? 'Validated' : 'Pending'))
+                            ->color(fn (OvertimeReport $record): string => $record->isHrValidated() ? 'success' : 'gray')
+                            ->description(fn (OvertimeReport $record): ?string => $record->isHrValidated()
+                                ? ($record->hrValidator?->name ?? 'System').' • '.$record->hr_validated_at?->format('d M, h:i A')
+                                : null),
+                        TextColumn::make('finance_validation_status')
+                            ->label('Finance Validation')
+                            ->badge()
+                            ->state(function (OvertimeReport $record): string {
+                                if ($record->isFinanceValidated()) {
+                                    return 'Finance: Validated';
+                                }
+
+                                return 'Finance: '.($record->isHrValidated() ? 'Pending' : 'Awaiting HR');
+                            })
+                            ->color(function (OvertimeReport $record): string {
+                                if ($record->isFinanceValidated()) {
+                                    return 'info';
+                                }
+
+                                return $record->isHrValidated() ? 'warning' : 'gray';
+                            })
+                            ->description(fn (OvertimeReport $record): ?string => $record->isFinanceValidated()
+                                ? ($record->financeValidator?->name ?? 'System').' • '.$record->finance_validated_at?->format('d M, h:i A')
+                                : null)
+                            ->alignEnd(),
+                    ])->extraAttributes(['class' => 'items-start justify-between gap-2 pt-2 border-t border-gray-100 dark:border-white/5']),
+                ])->space(2.5),
             ])
             ->filters([
                 SelectFilter::make('year')

@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.63.2] - 2027-01-01
+
+### Changed
+- **OT Monthly Reports Listing Layout (`OvertimeReportResource`)**:
+  - Converted the wide horizontal table into a responsive `contentGrid` (`1`/`2`/`3` columns) card layout showing Period, Cutoff, Lockdown Timer, Staff/Hours pills, HR & Finance Validation statuses, and directly reachable card actions with zero horizontal overflow.
+
 ## [2.63.1] - 2027-01-01
 
 ### Added
