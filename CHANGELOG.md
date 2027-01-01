@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.63.1] - 2027-01-01
+
+### Added
+- **Remove Lockdown Button & Relative Locked Time (`ViewOvertimeReport`, `view-overtime-report.blade.php`)**:
+  - Added a `Remove Lockdown` button inside the `Edit Lockdown Timer` modal (`extraModalFooterActions`) to clear `lockdown_at` and broadcast the unlock live via WebSocket.
+  - Updated the `Lockdown Active` badge to display relative time (`diffForHumans()`) alongside the deadline timestamp when the deadline has already passed.
+
 ## [2.63.0] - 2027-01-01
 
 ### Added

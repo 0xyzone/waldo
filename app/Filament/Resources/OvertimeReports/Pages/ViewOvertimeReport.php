@@ -658,6 +658,37 @@ class ViewOvertimeReport extends ViewRecord
                         ]),
                 ])
                 ->modalSubmitActionLabel('Save Timer')
+                ->extraModalFooterActions([
+                    Action::make('removeLockdown')
+                        ->label('Remove Lockdown')
+                        ->icon('heroicon-m-trash')
+                        ->color('danger')
+                        ->visible(fn (): bool => $this->getOvertimeReport()->lockdown_at !== null)
+                        ->requiresConfirmation()
+                        ->modalHeading('Remove OT Lockdown Timer')
+                        ->modalDescription('This will remove the scheduled lockdown deadline and reopen OT entries for all authorized users.')
+                        ->cancelParentActions()
+                        ->action(function (): void {
+                            $user = $this->currentUser();
+                            if (! $user || ! OvertimeReport::canUserManageLockdown($user)) {
+                                return;
+                            }
+
+                            $report = $this->getOvertimeReport();
+                            $report->update([
+                                'lockdown_at' => null,
+                                'lockdown_set_by' => null,
+                            ]);
+
+                            $this->refreshLiveValidationState();
+
+                            Notification::make()
+                                ->title('Lockdown Timer Removed')
+                                ->body('OT entries are now open without a scheduled deadline.')
+                                ->success()
+                                ->send();
+                        }),
+                ])
                 ->action(function (array $data): void {
                     $user = $this->currentUser();
                     if (! $user || ! OvertimeReport::canUserManageLockdown($user)) {

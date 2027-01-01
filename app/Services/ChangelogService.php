@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.63.0';
+    public const CURRENT_VERSION = '2.63.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.63.1',
+                'date' => '2027-01-01',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Add Remove Lockdown Button & Relative Locked Time',
+                'summary' => 'Added a dedicated Remove Lockdown button inside the Lockdown Timer modal and included relative elapsed time when a deadline has already passed.',
+                'sections' => [
+                    'OT Lockdown Timer' => [
+                        'Added a Remove Lockdown footer action inside the Edit Lockdown Timer modal (ViewOvertimeReport) with confirmation and live WebSocket sync.',
+                        'Updated the Lockdown Active badge in view-overtime-report.blade.php to show how long ago the deadline passed alongside the exact timestamp.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.63.0',
                 'date' => '2027-01-01',
