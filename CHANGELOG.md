@@ -4,6 +4,14 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.63.0] - 2027-01-01
+
+### Added
+- **Live WebSocket OT Lockdown Sync & Human-Readable Countdown (`OvertimeReportLockdownUpdated`, `OvertimeReport`, `ViewOvertimeReport`, `view-overtime-report.blade.php`)**:
+  - Created `OvertimeReportLockdownUpdated` (`ShouldBroadcastNow` on `overtime.report.{id}`) and dispatched it automatically from `OvertimeReport::booted()` whenever `lockdown_at` changes.
+  - Subscribed `ViewOvertimeReport` via Laravel Echo to invoke `syncLiveLockdownState()`, updating the lockdown banner, countdown, and input lock state across all connected viewers without a page reload.
+  - Formatted the countdown timer in human-readable units (e.g. `1 day 2 hrs 15 mins 30 secs`).
+
 ## [2.62.1] - 2027-01-01
 
 ### Fixed

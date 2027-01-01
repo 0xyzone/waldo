@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.62.1';
+    public const CURRENT_VERSION = '2.63.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,22 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.63.0',
+                'date' => '2027-01-01',
+                'type' => 'Minor',
+                'badge' => 'Feature',
+                'badge_color' => 'primary',
+                'title' => 'Real-Time WebSocket Lockdown Sync & Human-Readable Countdown',
+                'summary' => 'Broadcasts OT Lockdown Timer changes live via Reverb WebSockets to all users viewing the sheet without reloading, with a human-readable countdown timer.',
+                'sections' => [
+                    'Live WebSocket Lockdown Sync' => [
+                        'Added OvertimeReportLockdownUpdated (ShouldBroadcastNow on channel overtime.report.{id}), automatically broadcast from OvertimeReport::booted() whenever lockdown_at is set, updated, or cleared.',
+                        'Subscribed ViewOvertimeReport via Laravel Echo to call syncLiveLockdownState() in real time, updating the banner, lock state, and input cells for all connected viewers with zero page reload.',
+                        'Updated the Lockdown Timer pill to display a human-readable countdown (e.g., "1 day 2 hrs 15 mins 30 secs") and auto-lock when the deadline reaches zero.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.62.1',
                 'date' => '2027-01-01',

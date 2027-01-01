@@ -393,11 +393,16 @@ class ViewOvertimeReport extends ViewRecord
         return $user->isEmployeeExcludedFromOt($employeeCode);
     }
 
+    public function syncLiveLockdownState(): void
+    {
+        $this->refreshLiveValidationState();
+    }
+
     private function refreshLiveValidationState(): OvertimeReport
     {
         $report = $this->getOvertimeReport();
         $report->refresh();
-        $report->load(['hrValidator:id,name', 'financeValidator:id,name']);
+        $report->load(['hrValidator:id,name', 'financeValidator:id,name', 'lockdownSetter:id,name']);
         $this->cachedCanEnterOt = null;
         $canEnterOt = $this->canEnterOtValues();
         $accessibleBlockIds = $canEnterOt ? $this->getAccessibleBlockIds() : [];

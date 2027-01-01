@@ -75,6 +75,32 @@
     @endphp
 
     <div wire:key="ot-sheet-validation-banner"
+        x-data="{
+            reportId: {{ (int) $report->id }},
+            echoRetryTimer: null,
+            boundEcho: false,
+            init() {
+                this.bindEcho();
+            },
+            bindEcho() {
+                if (this.boundEcho) return;
+                if (window.Echo) {
+                    this.boundEcho = true;
+                    window.Echo.channel('overtime.report.' + this.reportId)
+                        .listen('.OvertimeReportLockdownUpdated', () => {
+                            this.$wire.syncLiveLockdownState();
+                        });
+                } else {
+                    this.echoRetryTimer = setTimeout(() => this.bindEcho(), 500);
+                }
+            },
+            destroy() {
+                if (this.echoRetryTimer) clearTimeout(this.echoRetryTimer);
+                if (this.boundEcho && window.Echo) {
+                    window.Echo.leaveChannel('overtime.report.' + this.reportId);
+                }
+            },
+        }"
         class="rounded-xl border px-4 py-2.5 shadow-xs {{ $isLocked ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-950/20' : 'border-gray-200/90 bg-white/95 dark:border-white/10 dark:bg-gray-900/95' }}">
         <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
@@ -150,6 +176,7 @@
             <div class="flex shrink-0 flex-wrap items-center gap-2">
                 @if ($report->lockdown_at && ! $isHrValidated)
                     <div
+                        wire:key="ot-lockdown-timer-{{ $report->lockdown_at->getTimestampMs() }}-{{ $isLockdownActive ? '1' : '0' }}"
                         x-data="{
                             deadlineMs: {{ $report->lockdown_at->getTimestampMs() }},
                             nowMs: Date.now(),
@@ -162,7 +189,7 @@
                                         if (this.nowMs >= this.deadlineMs && !this.refreshed) {
                                             this.refreshed = true;
                                             clearInterval(this.timer);
-                                            this.$wire.$refresh();
+                                            this.$wire.syncLiveLockdownState();
                                         }
                                     }, 1000);
                                 }
@@ -176,8 +203,12 @@
                                 const hours = Math.floor((diff % 86400) / 3600);
                                 const mins = Math.floor((diff % 3600) / 60);
                                 const secs = diff % 60;
-                                const pad = (n) => String(n).padStart(2, '0');
-                                return (days > 0 ? days + 'd ' : '') + pad(hours) + 'h ' + pad(mins) + 'm ' + pad(secs) + 's';
+                                const parts = [];
+                                if (days > 0) parts.push(days + (days === 1 ? ' day' : ' days'));
+                                if (hours > 0 || days > 0) parts.push(hours + (hours === 1 ? ' hr' : ' hrs'));
+                                if (mins > 0 || hours > 0 || days > 0) parts.push(mins + (mins === 1 ? ' min' : ' mins'));
+                                parts.push(secs + (secs === 1 ? ' sec' : ' secs'));
+                                return parts.join(' ');
                             },
                         }"
                         class="inline-flex items-center"

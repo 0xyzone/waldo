@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\OvertimeReportLockdownUpdated;
 use App\Traits\HasActionLogs;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -39,6 +40,24 @@ class OvertimeReport extends Model
     public function lockdownSetter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'lockdown_set_by');
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (OvertimeReport $report): void {
+            if (! $report->wasChanged('lockdown_at')) {
+                return;
+            }
+
+            try {
+                broadcast(new OvertimeReportLockdownUpdated(
+                    reportId: (int) $report->id,
+                    lockdownAtIso: $report->lockdown_at?->toIso8601String(),
+                ));
+            } catch (\Throwable) {
+                // Keep saving functional even if WebSocket server is temporarily unreachable.
+            }
+        });
     }
 
     public function hrValidator(): BelongsTo
