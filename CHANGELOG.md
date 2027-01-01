@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.61.1] - 2027-01-01
+
+### Fixed
+- **Blade Compilation Hotfix (`view-id-card-print-report.blade.php`, `item-view-modal.blade.php`)**:
+  - Replaced `use` namespace statements inside `@php` blocks with fully-qualified class references so Filament component closures compile cleanly without `ParseError`.
+
 ## [2.61.0] - 2027-01-01
 
 ### Changed & Added

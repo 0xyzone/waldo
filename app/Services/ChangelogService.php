@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.61.0';
+    public const CURRENT_VERSION = '2.61.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.61.1',
+                'date' => '2027-01-01',
+                'type' => 'Patch',
+                'badge' => 'Hotfix',
+                'badge_color' => 'danger',
+                'title' => 'Fix Blade PHP ParseError in View ID Card Print Templates',
+                'summary' => 'Removed invalid top-level PHP `use` statements inside `@php` blocks of View ID Card Print and Record View Modal Blade views.',
+                'sections' => [
+                    'Blade Compilation Hotfix (`view-id-card-print-report.blade.php`, `item-view-modal.blade.php`)' => [
+                        'Replaced `use` imports inside `@php` blocks with fully-qualified class names so compiled `<x-filament-panels::page>` component templates execute cleanly without PHP `ParseError`.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.61.0',
                 'date' => '2027-01-01',

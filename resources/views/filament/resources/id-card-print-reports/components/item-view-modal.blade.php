@@ -1,21 +1,15 @@
 @php
-    use App\Models\EmployeeIdPhoto;
-    use App\Models\IdCardPrintReport;
-    use App\Models\IdCardPrintReportItem;
-    use App\Models\IdCardReprintQueueItem;
-    use Illuminate\Support\Facades\Storage;
-
-    $normalizedStatus = IdCardPrintReportItem::normalizeStatus($record->status);
-    $statusLabel = IdCardPrintReportItem::statusLabel($record->status);
-    $statusColor = IdCardPrintReportItem::statusColor($record->status);
+    $normalizedStatus = \App\Models\IdCardPrintReportItem::normalizeStatus($record->status);
+    $statusLabel = \App\Models\IdCardPrintReportItem::statusLabel($record->status);
+    $statusColor = \App\Models\IdCardPrintReportItem::statusColor($record->status);
 
     $employee = $record->employee;
     $empStatus = $employee?->employee_status;
-    $isVoid = $normalizedStatus === IdCardPrintReportItem::STATUS_VOID;
+    $isVoid = $normalizedStatus === \App\Models\IdCardPrintReportItem::STATUS_VOID;
 
     $idPhoto = $employee?->idPhoto;
     $rawPhotoPath = is_string($idPhoto?->photo_path) ? ltrim(trim($idPhoto->photo_path), '/') : '';
-    $hasPhoto = $rawPhotoPath !== '' && Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->exists($rawPhotoPath);
+    $hasPhoto = $rawPhotoPath !== '' && \Illuminate\Support\Facades\Storage::disk(\App\Models\EmployeeIdPhoto::PHOTO_DISK)->exists($rawPhotoPath);
     $photoUrl = $hasPhoto ? $idPhoto->photo_url : null;
 
     $nameParts = preg_split('/\s+/', trim((string) $record->employee_name)) ?: [];
@@ -24,7 +18,7 @@
 
     $effectiveIssued = $record->getEffectiveIssuedDate($report);
     $effectiveExpiry = $record->getEffectiveExpiryDate($report);
-    $inferredTenure = IdCardPrintReport::inferTenureFromDates($effectiveIssued?->toDateString(), $effectiveExpiry?->toDateString());
+    $inferredTenure = \App\Models\IdCardPrintReport::inferTenureFromDates($effectiveIssued?->toDateString(), $effectiveExpiry?->toDateString());
     $tenureLabels = [
         '1_month' => '1 Month',
         '2_months' => '2 Months',
@@ -56,7 +50,7 @@
         default => 'bg-slate-500/15 text-slate-600 ring-1 ring-slate-500/25 dark:text-slate-300',
     };
 
-    $nextStep = collect(IdCardPrintReportItem::workflowSteps())
+    $nextStep = collect(\App\Models\IdCardPrintReportItem::workflowSteps())
         ->first(fn (array $step): bool => $step['from'] === $normalizedStatus);
 
     $dirDept = $employee?->department?->name;
@@ -130,7 +124,7 @@
     </div>
 
     {{-- Alerts --}}
-    @if ($directoryDiff && ! IdCardPrintReportItem::isExceptionStatus($record->status) && ! $isLeftOrTerminated)
+    @if ($directoryDiff && ! \App\Models\IdCardPrintReportItem::isExceptionStatus($record->status) && ! $isLeftOrTerminated)
         <div class="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950 dark:border-amber-500/35 dark:bg-amber-950/35 dark:text-amber-100">
             <x-heroicon-m-arrow-path-rounded-square class="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
             <div>
@@ -140,7 +134,7 @@
         </div>
     @endif
 
-    @if ($isLeftOrTerminated && ! in_array($normalizedStatus, [IdCardPrintReportItem::STATUS_VOID, IdCardPrintReportItem::STATUS_DAMAGED, IdCardPrintReportItem::STATUS_RELEASED], true))
+    @if ($isLeftOrTerminated && ! in_array($normalizedStatus, [\App\Models\IdCardPrintReportItem::STATUS_VOID, \App\Models\IdCardPrintReportItem::STATUS_DAMAGED, \App\Models\IdCardPrintReportItem::STATUS_RELEASED], true))
         <div class="flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50/90 px-3.5 py-2.5 text-xs text-rose-950 dark:border-rose-500/35 dark:bg-rose-950/35 dark:text-rose-100">
             <x-heroicon-m-no-symbol class="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-300" />
             <div>

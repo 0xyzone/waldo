@@ -1,10 +1,7 @@
 <x-filament-panels::page>
     @php
-        use App\Models\IdCardPrintReport;
-        use App\Models\IdCardPrintReportItem;
-
         $batchExpiry = $record->issued_date
-            ? ($record->expiry_date ?? IdCardPrintReport::computeExpiryDate($record->issued_date))
+            ? ($record->expiry_date ?? \App\Models\IdCardPrintReport::computeExpiryDate($record->issued_date))
             : null;
 
         $statusCards = [
@@ -18,7 +15,7 @@
                 'activeRing' => 'ring-2 ring-sky-500 bg-sky-50/70 dark:bg-sky-950/35',
             ],
             [
-                'key' => IdCardPrintReportItem::STATUS_PENDING,
+                'key' => \App\Models\IdCardPrintReportItem::STATUS_PENDING,
                 'label' => 'Pending',
                 'count' => $this->pendingCount,
                 'sub' => 'Not yet sent',
@@ -27,7 +24,7 @@
                 'activeRing' => 'ring-2 ring-orange-500 bg-orange-50/70 dark:bg-orange-950/35',
             ],
             [
-                'key' => IdCardPrintReportItem::STATUS_SENT_FOR_PRINT,
+                'key' => \App\Models\IdCardPrintReportItem::STATUS_SENT_FOR_PRINT,
                 'label' => 'Sent for Print',
                 'count' => $this->sentForPrintCount,
                 'sub' => 'In printing queue',
@@ -36,7 +33,7 @@
                 'activeRing' => 'ring-2 ring-purple-500 bg-purple-50/70 dark:bg-purple-950/35',
             ],
             [
-                'key' => IdCardPrintReportItem::STATUS_PRINTED,
+                'key' => \App\Models\IdCardPrintReportItem::STATUS_PRINTED,
                 'label' => 'Printed',
                 'count' => $this->printedCount,
                 'sub' => 'Received in office',
@@ -45,7 +42,7 @@
                 'activeRing' => 'ring-2 ring-blue-500 bg-blue-50/70 dark:bg-blue-950/35',
             ],
             [
-                'key' => IdCardPrintReportItem::STATUS_IN_OFFICE,
+                'key' => \App\Models\IdCardPrintReportItem::STATUS_IN_OFFICE,
                 'label' => 'In Office',
                 'count' => $this->inOfficeCount,
                 'sub' => 'Awaiting pickup',
@@ -54,7 +51,7 @@
                 'activeRing' => 'ring-2 ring-amber-500 bg-amber-50/70 dark:bg-amber-950/35',
             ],
             [
-                'key' => IdCardPrintReportItem::STATUS_RELEASED,
+                'key' => \App\Models\IdCardPrintReportItem::STATUS_RELEASED,
                 'label' => 'Released',
                 'count' => $this->releasedCount,
                 'sub' => 'Handed over',
@@ -63,7 +60,7 @@
                 'activeRing' => 'ring-2 ring-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/35',
             ],
             [
-                'key' => IdCardPrintReportItem::STATUS_ON_HOLD,
+                'key' => \App\Models\IdCardPrintReportItem::STATUS_ON_HOLD,
                 'label' => 'On Hold',
                 'count' => $this->onHoldCount,
                 'sub' => 'Held / Issues',
@@ -72,7 +69,7 @@
                 'activeRing' => 'ring-2 ring-rose-500 bg-rose-50/70 dark:bg-rose-950/35',
             ],
             [
-                'key' => IdCardPrintReportItem::STATUS_DAMAGED,
+                'key' => \App\Models\IdCardPrintReportItem::STATUS_DAMAGED,
                 'label' => 'Damaged',
                 'count' => $this->damagedCount,
                 'sub' => 'Spoiled / Defect',
@@ -81,7 +78,7 @@
                 'activeRing' => 'ring-2 ring-red-500 bg-red-50/70 dark:bg-red-950/35',
             ],
             [
-                'key' => IdCardPrintReportItem::STATUS_REPRINT_QUEUED,
+                'key' => \App\Models\IdCardPrintReportItem::STATUS_REPRINT_QUEUED,
                 'label' => 'Reprint Queued',
                 'count' => $this->reprintQueuedCount,
                 'sub' => 'Promoted / Updated',
@@ -90,7 +87,7 @@
                 'activeRing' => 'ring-2 ring-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/35',
             ],
             [
-                'key' => IdCardPrintReportItem::STATUS_VOID,
+                'key' => \App\Models\IdCardPrintReportItem::STATUS_VOID,
                 'label' => 'Void / Left Job',
                 'count' => $this->voidCount,
                 'sub' => 'Discard / No reprint',

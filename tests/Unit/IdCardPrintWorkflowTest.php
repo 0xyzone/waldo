@@ -104,6 +104,8 @@ class IdCardPrintWorkflowTest extends TestCase
         $this->assertStringContainsString('wire:click="toggleStatusFilter(', $pageBlade);
         $this->assertStringContainsString('placeholder="Search department..."', $pageBlade);
         $this->assertStringContainsString('idcard-print-right-pane', $pageBlade);
+        $this->assertDoesNotMatchRegularExpression('/^\s*use\s+App\\\\/m', $pageBlade);
+        $this->assertDoesNotMatchRegularExpression('/^\s*use\s+(App|Illuminate)\\\\/m', $viewModalBlade);
 
         // Full-page sticky thead styles.
         $this->assertStringContainsString('.idcard-print-right-pane table.fi-ta-table > thead', $themeCss);
