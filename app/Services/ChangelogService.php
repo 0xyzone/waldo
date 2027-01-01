@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.62.0';
+    public const CURRENT_VERSION = '2.62.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,21 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.62.1',
+                'date' => '2027-01-01',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Fix Lockdown Status Copy & OT Sheet Viewport Containment',
+                'summary' => 'Updated OT sheet status/legend text to accurately reflect Lockdown Timer state and constrained the OT sheet table container to prevent horizontal page overflow.',
+                'sections' => [
+                    'OT Sheet Fixes' => [
+                        'Updated the HR Validation Pending subtitle and table legend in view-overtime-report.blade.php so they report "Locked by deadline" instead of "Entries remain editable" or "locked by HR validation" when locked by the timer.',
+                        'Added w-full min-w-0 max-w-full to the desktop sheet container and sheetScroller (with w-max min-w-full on the table) so wide monthly grids scroll cleanly inside the viewport.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.62.0',
                 'date' => '2027-01-01',

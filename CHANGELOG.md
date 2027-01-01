@@ -4,6 +4,13 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.62.1] - 2027-01-01
+
+### Fixed
+- **OT Sheet Lockdown Copy & Viewport Overflow (`view-overtime-report.blade.php`)**:
+  - Updated the HR Validation subtitle and table legend to show `Locked by deadline` / `OT entries locked by submission deadline` when locked by the Lockdown Timer instead of saying entries remain editable or were locked by HR.
+  - Constrained `ot-sheet-desktop` and `sheetScroller` with `w-full min-w-0 max-w-full` (and `w-max min-w-full` on `<table>`) so the wide date grid scrolls horizontally inside its container without overflowing the screen.
+
 ## [2.62.0] - 2027-01-01
 
 ### Added

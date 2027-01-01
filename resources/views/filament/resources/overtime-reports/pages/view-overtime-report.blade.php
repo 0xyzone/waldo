@@ -107,7 +107,15 @@
                         <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 font-semibold text-gray-700 ring-1 ring-gray-300/80 dark:bg-white/10 dark:text-gray-300 dark:ring-white/15">
                             HR Validation: Pending
                         </span>
-                        <span class="text-gray-500 dark:text-gray-400">Entries remain editable until HR validates</span>
+                        <span class="text-gray-500 dark:text-gray-400">
+                            @if ($isLockdownActive)
+                                Locked by deadline • Pending HR validation
+                            @elseif ($report->lockdown_at)
+                                Entries remain editable until deadline or HR validation
+                            @else
+                                Entries remain editable until HR validates
+                            @endif
+                        </span>
                     @endif
                 </div>
 
@@ -711,7 +719,7 @@
     <div wire:key="ot-sheet-desktop"
         x-data="waldoOtReportSheet()"
         x-on:ot-validation-updated.window="syncValidationState($event.detail)"
-        class="hidden lg:flex lg:h-[calc(100vh-17.5rem)] lg:min-h-[26rem] lg:flex-col lg:gap-2.5">
+        class="hidden w-full min-w-0 max-w-full lg:flex lg:h-[calc(100vh-17.5rem)] lg:min-h-[26rem] lg:flex-col lg:gap-2.5">
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200/90 bg-white/95 p-3 shadow-xs dark:border-white/10 dark:bg-gray-900/95">
             <div class="flex flex-wrap items-center gap-2.5">
                 <div class="relative">
@@ -817,7 +825,7 @@
                     <span class="inline-block h-3 w-3 rounded bg-gray-200 ring-1 ring-gray-300 dark:bg-white/10 dark:ring-white/20"></span>
                     Pre-Joining Date (Disabled)
                 </span>
-                <span>{{ $isLocked ? 'OT entries locked by HR validation • Double-click any cell for details' : ($canEnterOt ? ($hasAssignedBlocks ? 'Type hours in bottom box to add • Click top total for details' : 'No OT blocks assigned to you • Double-click any cell for details') : 'Double-click any cell for details') }}</span>
+                <span>{{ $isLocked ? ($isHrValidated ? 'OT entries locked by HR validation' : 'OT entries locked by submission deadline').' • Double-click any cell for details' : ($canEnterOt ? ($hasAssignedBlocks ? 'Type hours in bottom box to add • Click top total for details' : 'No OT blocks assigned to you • Double-click any cell for details') : 'Double-click any cell for details') }}</span>
             </div>
         </div>
 
@@ -996,8 +1004,8 @@
             $stickyTotalClass = 'sticky right-0 w-[72px] min-w-[72px] max-w-[72px] '.$stickyColBorderClass;
         @endphp
 
-        <div x-ref="sheetScroller" style="contain: layout style;" class="min-h-0 flex-1 overflow-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
-            <table class="w-full border-collapse text-xs">
+        <div x-ref="sheetScroller" style="contain: layout style;" class="min-h-0 w-full min-w-0 max-w-full flex-1 overflow-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900">
+            <table class="w-max min-w-full border-collapse text-xs">
                 <thead class="sticky top-0 z-30">
                     <tr class="border-b border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-gray-800">
                         <th class="sticky left-0 z-40 min-w-[90px] border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Code</th>
