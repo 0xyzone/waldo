@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.60.0';
+    public const CURRENT_VERSION = '2.60.1';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,24 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.60.1',
+                'date' => '2027-01-01',
+                'type' => 'Patch',
+                'badge' => 'OT Fixes',
+                'badge_color' => 'info',
+                'title' => 'OT Adjustment Preferred Default Block & Option A Unblocked Visibility',
+                'summary' => 'Pre-selected the user\'s preferred/default OT block when logging adjustments (while keeping Block optional) and restored visibility of creator-owned unblocked adjustments across all OT views and exports.',
+                'sections' => [
+                    'OT Adjustment Block Default & Optionality (`ViewOvertimeReport`)' => [
+                        'Updated `ViewOvertimeReport::openAdjustment()` to initialize `$adjBlockId` from `$this->resolveDefaultBlockId()` (matching cell OT entry behavior) so the user\'s saved preferred block—or first accessible block—is selected by default while keeping `None` freely selectable with no block restriction.',
+                    ],
+                    'Creator-Owned Unblocked Adjustment Visibility (`OvertimeReportService`, `ViewOvertimeReport`, `OvertimeReportResource`, `OvertimeSummary`, `OvertimeReportPrintController`)' => [
+                        'Extracted `OvertimeReportService::resolveUnblockedCreatorUserId()` and `OvertimeReportService::applyAdjustmentVisibilityScope()` so block-restricted users see adjustments in their accessible blocks **plus** unblocked (`ot_block_id IS NULL`) adjustments they created (`created_by`), while hiding unblocked adjustments created by other users and respecting explicit block filters.',
+                        'Applied the unified Option A visibility scope across the OT Sheet (`getAdjustmentsMap`, `getAdjustmentModalEntries`), `OvertimeReportResource::getPeriodStats()` (now keyed per user), OT employee filters (`With OT` / `Without OT`), daily/totals/blockwise Excel exports, OT Monthly Summary, and Print Block-wise / Finance Summary reports.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.60.0',
                 'date' => '2027-01-01',

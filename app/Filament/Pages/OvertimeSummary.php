@@ -95,12 +95,14 @@ class OvertimeSummary extends Page
         $user = $authUser instanceof User ? $authUser : null;
         $excludedCodes = $user?->getEffectiveOtExcludedEmployeeCodes() ?? [];
         $scopedBlockIds = OvertimeReportService::resolveScopedBlockIds($user);
+        $unblockedCreatorId = OvertimeReportService::resolveUnblockedCreatorUserId($user, $scopedBlockIds);
 
         return $this->summaryCache[$key] = OvertimeReportService::buildPeriodSummaryData(
             month: $this->month,
             year: $this->year,
             excludedEmployeeCodes: $excludedCodes,
             scopedBlockIds: $scopedBlockIds,
+            unblockedCreatorUserId: $unblockedCreatorId,
         );
     }
 

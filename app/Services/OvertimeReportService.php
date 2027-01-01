@@ -10,6 +10,7 @@ use App\Models\OvertimeEntry;
 use App\Models\OvertimeReport;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Contracts\Database\Query\Builder as QueryBuilderContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -42,6 +43,67 @@ class OvertimeReportService
         }
 
         return $visibleBlockIds;
+    }
+
+    /**
+     * Resolve whether a block-scoped query should also include unblocked (`ot_block_id IS NULL`)
+     * adjustments created by the given user.
+     *
+     * Unrestricted users already see unblocked rows. When an explicit block filter is active,
+     * only adjustments belonging to that selected block should match.
+     *
+     * @param  list<int>|null  $scopedBlockIds
+     */
+    public static function resolveUnblockedCreatorUserId(?User $user, ?array $scopedBlockIds, ?int $filterBlockId = null): ?int
+    {
+        if (! $user || $scopedBlockIds === null || $filterBlockId !== null) {
+            return null;
+        }
+
+        return (int) $user->getKey();
+    }
+
+    /**
+     * Scope an `overtime_adjustments` query to visible OT blocks while preserving unblocked
+     * (`ot_block_id IS NULL`) adjustments created by the current user when applicable.
+     *
+     * @param  list<int>|null  $scopedBlockIds
+     */
+    public static function applyAdjustmentVisibilityScope(
+        QueryBuilderContract $query,
+        ?array $scopedBlockIds,
+        ?int $unblockedCreatorUserId = null,
+        string $tablePrefix = '',
+    ): void {
+        if ($scopedBlockIds === null) {
+            return;
+        }
+
+        $blockColumn = $tablePrefix !== '' ? "{$tablePrefix}.ot_block_id" : 'ot_block_id';
+        $creatorColumn = $tablePrefix !== '' ? "{$tablePrefix}.created_by" : 'created_by';
+
+        if ($unblockedCreatorUserId === null) {
+            if ($scopedBlockIds === []) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn($blockColumn, $scopedBlockIds);
+            }
+
+            return;
+        }
+
+        $query->where(function (QueryBuilderContract $q) use ($scopedBlockIds, $unblockedCreatorUserId, $blockColumn, $creatorColumn): void {
+            if ($scopedBlockIds !== []) {
+                $q->whereIn($blockColumn, $scopedBlockIds);
+            } else {
+                $q->whereRaw('1 = 0');
+            }
+
+            $q->orWhere(function (QueryBuilderContract $uq) use ($unblockedCreatorUserId, $blockColumn, $creatorColumn): void {
+                $uq->whereNull($blockColumn)
+                    ->where($creatorColumn, $unblockedCreatorUserId);
+            });
+        });
     }
 
     /**
@@ -113,7 +175,9 @@ class OvertimeReportService
             $query->whereIn('employee_status', array_values(array_unique($statuses)));
         }
 
-        $applyOtExists = function (Builder $sub) use ($report, $monthStart, $monthEnd, $scopedBlockIds): void {
+        $unblockedCreatorId = self::resolveUnblockedCreatorUserId($user, $scopedBlockIds, $filterBlockId);
+
+        $applyOtExists = function (Builder $sub) use ($report, $monthStart, $monthEnd, $scopedBlockIds, $unblockedCreatorId): void {
             $sub->whereExists(function ($eq) use ($monthStart, $monthEnd, $scopedBlockIds): void {
                 $eq->selectRaw('1')
                     ->from('overtime_entries')
@@ -127,19 +191,18 @@ class OvertimeReportService
                         $eq->whereIn('overtime_entries.ot_block_id', $scopedBlockIds);
                     }
                 }
-            })->orWhereExists(function ($aq) use ($report, $scopedBlockIds): void {
+            })->orWhereExists(function ($aq) use ($report, $scopedBlockIds, $unblockedCreatorId): void {
                 $aq->selectRaw('1')
                     ->from('overtime_adjustments')
                     ->whereColumn('overtime_adjustments.employee_id', 'employees.employee_code')
                     ->where('overtime_adjustments.overtime_report_id', $report->id);
 
-                if ($scopedBlockIds !== null) {
-                    if ($scopedBlockIds === []) {
-                        $aq->whereRaw('1 = 0');
-                    } else {
-                        $aq->whereIn('overtime_adjustments.ot_block_id', $scopedBlockIds);
-                    }
-                }
+                self::applyAdjustmentVisibilityScope(
+                    query: $aq,
+                    scopedBlockIds: $scopedBlockIds,
+                    unblockedCreatorUserId: $unblockedCreatorId,
+                    tablePrefix: 'overtime_adjustments',
+                );
             });
         };
 
@@ -183,6 +246,7 @@ class OvertimeReportService
         string $filenameSuffix = '',
     ): array {
         $scopedBlockIds = self::resolveScopedBlockIds($user, $filterBlockId);
+        $unblockedCreatorId = self::resolveUnblockedCreatorUserId($user, $scopedBlockIds, $filterBlockId);
 
         $employees = self::buildFilteredEmployeesQuery(
             report: $report,
@@ -213,27 +277,31 @@ class OvertimeReportService
         $adjustmentsByEmp = collect();
         $specialDates = [];
 
-        if ($targetCodes !== [] && $scopedBlockIds !== []) {
-            $entriesQuery = OvertimeEntry::with('block:id,name')
-                ->whereBetween('ot_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
-                ->whereIn('employee_id', $targetCodes);
+        if ($targetCodes !== [] && ($scopedBlockIds !== [] || $unblockedCreatorId !== null)) {
+            if ($scopedBlockIds !== []) {
+                $entriesQuery = OvertimeEntry::with('block:id,name')
+                    ->whereBetween('ot_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+                    ->whereIn('employee_id', $targetCodes);
 
-            if ($scopedBlockIds !== null) {
-                $entriesQuery->whereIn('ot_block_id', $scopedBlockIds);
-            }
+                if ($scopedBlockIds !== null) {
+                    $entriesQuery->whereIn('ot_block_id', $scopedBlockIds);
+                }
 
-            foreach ($entriesQuery->get() as $entry) {
-                $dateStr = $entry->ot_date->toDateString();
-                $entriesMap[$entry->employee_id][$dateStr][] = $entry;
+                foreach ($entriesQuery->get() as $entry) {
+                    $dateStr = $entry->ot_date->toDateString();
+                    $entriesMap[$entry->employee_id][$dateStr][] = $entry;
+                }
             }
 
             $adjustmentsQuery = OvertimeAdjustment::with('block:id,name')
                 ->where('overtime_report_id', $report->id)
                 ->whereIn('employee_id', $targetCodes);
 
-            if ($scopedBlockIds !== null) {
-                $adjustmentsQuery->whereIn('ot_block_id', $scopedBlockIds);
-            }
+            self::applyAdjustmentVisibilityScope(
+                query: $adjustmentsQuery,
+                scopedBlockIds: $scopedBlockIds,
+                unblockedCreatorUserId: $unblockedCreatorId,
+            );
 
             $adjustmentsByEmp = $adjustmentsQuery->get()->groupBy('employee_id');
 
@@ -807,6 +875,7 @@ class OvertimeReportService
         int $year,
         array $excludedEmployeeCodes = [],
         ?array $scopedBlockIds = null,
+        ?int $unblockedCreatorUserId = null,
     ): array {
         $report = OvertimeReport::where('month', $month)->where('year', $year)->first();
         [$periodStart, $periodEnd] = OvertimeReport::resolvePeriodRange($month, $year, $report);
@@ -828,19 +897,20 @@ class OvertimeReportService
 
         $entries = $entriesQuery->get();
 
-        $adjustments = $report
-            ? OvertimeAdjustment::with('block:id,name')
+        $adjustments = collect();
+        if ($report) {
+            $adjustmentsQuery = OvertimeAdjustment::with('block:id,name')
                 ->where('overtime_report_id', $report->id)
-                ->when(! empty($excludedEmployeeCodes), fn ($query) => $query->whereNotIn('employee_id', $excludedEmployeeCodes))
-                ->when($scopedBlockIds !== null, function ($query) use ($scopedBlockIds): void {
-                    if ($scopedBlockIds === []) {
-                        $query->whereRaw('1 = 0');
-                    } else {
-                        $query->whereIn('ot_block_id', $scopedBlockIds);
-                    }
-                })
-                ->get()
-            : collect();
+                ->when(! empty($excludedEmployeeCodes), fn ($query) => $query->whereNotIn('employee_id', $excludedEmployeeCodes));
+
+            self::applyAdjustmentVisibilityScope(
+                query: $adjustmentsQuery,
+                scopedBlockIds: $scopedBlockIds,
+                unblockedCreatorUserId: $unblockedCreatorUserId,
+            );
+
+            $adjustments = $adjustmentsQuery->get();
+        }
 
         $blockMap = [];
         foreach ($entries as $entry) {

@@ -130,8 +130,9 @@ class OvertimeReportPrintController extends Controller
         $user = $this->currentUser();
         $excludedCodes = $user?->getEffectiveOtExcludedEmployeeCodes() ?? [];
         $scopedBlockIds = OvertimeReportService::resolveScopedBlockIds($user);
+        $unblockedCreatorId = OvertimeReportService::resolveUnblockedCreatorUserId($user, $scopedBlockIds);
 
-        return OvertimeReportService::buildPeriodSummaryData($month, $year, $excludedCodes, $scopedBlockIds);
+        return OvertimeReportService::buildPeriodSummaryData($month, $year, $excludedCodes, $scopedBlockIds, $unblockedCreatorId);
     }
 
     private function renderBlockwiseForPeriod(int $month, int $year): Response

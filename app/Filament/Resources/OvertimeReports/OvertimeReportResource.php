@@ -11,6 +11,7 @@ use App\Filament\Resources\OvertimeReports\Pages\ViewOvertimeReport;
 use App\Models\OtBlock;
 use App\Models\OvertimeReport;
 use App\Models\User;
+use App\Services\OvertimeReportService;
 use BackedEnum;
 use Carbon\Carbon;
 use Closure;
@@ -109,7 +110,7 @@ class OvertimeReportResource extends Resource
     }
 
     /**
-     * @var array<int, array{normal: float, special: float, total: float, employees_count: int}>
+     * @var array<string, array{normal: float, special: float, total: float, employees_count: int}>
      */
     protected static array $periodStatsCache = [];
 
@@ -120,17 +121,19 @@ class OvertimeReportResource extends Resource
      */
     public static function getPeriodStats(OvertimeReport $record): array
     {
-        if (isset(static::$periodStatsCache[$record->id])) {
-            return static::$periodStatsCache[$record->id];
-        }
-
         $authUser = Auth::user();
         $user = $authUser instanceof User ? $authUser : null;
+        $cacheKey = $record->id.':'.($user?->getKey() ?? 0);
+
+        if (isset(static::$periodStatsCache[$cacheKey])) {
+            return static::$periodStatsCache[$cacheKey];
+        }
 
         $excludedEmployeeCodes = $user ? $user->getEffectiveOtExcludedEmployeeCodes() : [];
         $visibleBlockIds = ($user && ! $user->canViewOtherOtBlocks())
             ? OtBlock::accessibleIdsFor($user, requireActive: false)
             : null;
+        $unblockedCreatorId = OvertimeReportService::resolveUnblockedCreatorUserId($user, $visibleBlockIds);
 
         [$periodStart, $periodEnd] = $record->getPeriodRange();
         $monthStart = $periodStart->toDateString();
@@ -148,8 +151,17 @@ class OvertimeReportResource extends Resource
         }
 
         if ($visibleBlockIds !== null) {
-            $entryQuery->whereIn('ot_block_id', $visibleBlockIds);
-            $adjQuery->whereIn('ot_block_id', $visibleBlockIds);
+            if ($visibleBlockIds === []) {
+                $entryQuery->whereRaw('1 = 0');
+            } else {
+                $entryQuery->whereIn('ot_block_id', $visibleBlockIds);
+            }
+
+            OvertimeReportService::applyAdjustmentVisibilityScope(
+                query: $adjQuery,
+                scopedBlockIds: $visibleBlockIds,
+                unblockedCreatorUserId: $unblockedCreatorId,
+            );
         }
 
         $entryTotals = (clone $entryQuery)
@@ -168,7 +180,7 @@ class OvertimeReportResource extends Resource
         $normal = (float) ($entryTotals->normal_hours ?? 0) + (float) ($adjTotals->normal_hours ?? 0);
         $special = (float) ($entryTotals->special_hours ?? 0) + (float) ($adjTotals->special_hours ?? 0);
 
-        return static::$periodStatsCache[$record->id] = [
+        return static::$periodStatsCache[$cacheKey] = [
             'normal' => $normal,
             'special' => $special,
             'total' => $normal + $special,

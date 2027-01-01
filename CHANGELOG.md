@@ -4,6 +4,15 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.60.1] - 2027-01-01
+
+### Fixed
+- **OT Adjustment Preferred Default Block (`ViewOvertimeReport`)**:
+  - Updated `openAdjustment()` to default `$adjBlockId` using `$this->resolveDefaultBlockId()` so saved preferred blocks (or first accessible blocks) are automatically selected, while keeping `None` (`ot_block_id = NULL`) optional without block restrictions.
+- **Unblocked Adjustment Visibility for Block-Restricted Users (`OvertimeReportService`, `ViewOvertimeReport`, `OvertimeReportResource`, `OvertimeSummary`, `OvertimeReportPrintController`)**:
+  - Added `OvertimeReportService::resolveUnblockedCreatorUserId()` and `OvertimeReportService::applyAdjustmentVisibilityScope()` so users restricted by assigned blocks (or with no assigned blocks and `can_view_other_ot_blocks = false`) see adjustments in their assigned blocks **plus** `ot_block_id IS NULL` adjustments they created (`created_by`), instead of SQL `WHERE ot_block_id IN (...)` hiding their own `None`-block records everywhere except for `super_admin`.
+  - Applied consistently across OT Sheet adjustment cells & modal list, `OvertimeReportResource::getPeriodStats()` (with per-user cache keys), OT filters, daily/totals/blockwise Excel exports, OT Monthly Summary, and Block-wise / Finance print reports while honoring explicit block filters.
+
 ## [2.60.0] - 2027-01-01
 
 ### Changed & Added

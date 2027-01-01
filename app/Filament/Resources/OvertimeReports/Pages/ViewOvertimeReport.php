@@ -1070,16 +1070,20 @@ class ViewOvertimeReport extends ViewRecord
             return [];
         }
 
+        $user = $this->currentUser();
         $visibleBlockIds = $this->getVisibleBlockIdsForReport();
+        $unblockedCreatorId = OvertimeReportService::resolveUnblockedCreatorUserId($user, $visibleBlockIds);
 
         $adjustmentsQuery = DB::table('overtime_adjustments')
             ->select(['employee_id', 'ot_type', 'hours'])
             ->where('overtime_report_id', $this->record->id)
             ->whereIn('employee_id', $employeeCodes);
 
-        if ($visibleBlockIds !== null) {
-            $adjustmentsQuery->whereIn('ot_block_id', $visibleBlockIds);
-        }
+        OvertimeReportService::applyAdjustmentVisibilityScope(
+            query: $adjustmentsQuery,
+            scopedBlockIds: $visibleBlockIds,
+            unblockedCreatorUserId: $unblockedCreatorId,
+        );
 
         $map = [];
         foreach ($adjustmentsQuery->get() as $adj) {
@@ -1147,7 +1151,9 @@ class ViewOvertimeReport extends ViewRecord
             return [];
         }
 
+        $user = $this->currentUser();
         $visibleBlockIds = $this->getVisibleBlockIdsForReport();
+        $unblockedCreatorId = OvertimeReportService::resolveUnblockedCreatorUserId($user, $visibleBlockIds);
         $blockNamesById = $this->getBlockNamesById();
         $otType = $this->adjType === 'special' ? 'special' : 'normal';
 
@@ -1159,9 +1165,11 @@ class ViewOvertimeReport extends ViewRecord
             ->orderByRaw('COALESCE(adjustment_date, DATE(created_at)) DESC')
             ->orderBy('id', 'desc');
 
-        if ($visibleBlockIds !== null) {
-            $query->whereIn('ot_block_id', $visibleBlockIds);
-        }
+        OvertimeReportService::applyAdjustmentVisibilityScope(
+            query: $query,
+            scopedBlockIds: $visibleBlockIds,
+            unblockedCreatorUserId: $unblockedCreatorId,
+        );
 
         return $query->get()->map(fn (OvertimeAdjustment $adj): array => [
             'id' => $adj->id,
@@ -1268,7 +1276,7 @@ class ViewOvertimeReport extends ViewRecord
         $this->adjType = $type === 'special' ? 'special' : 'normal';
         $this->adjIncludeDate = false;
         $this->adjDate = $defaultAdjDate;
-        $this->adjBlockId = null;
+        $this->adjBlockId = $this->resolveDefaultBlockId();
         $this->adjHours = '';
         $this->adjRemarks = '';
     }
