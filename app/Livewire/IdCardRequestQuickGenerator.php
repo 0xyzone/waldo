@@ -226,6 +226,18 @@ class IdCardRequestQuickGenerator extends Component
             return;
         }
 
+        $service = app(IdCardGenerationService::class);
+        $baseCard = $service->buildCardFromRequest(
+            request: $record,
+            issuedDate: $this->issuedDate,
+            expiryDate: $this->expiryDate,
+        );
+        $hydratedCard = $service->applyCardOverrides($baseCard, [
+            'variables' => $this->overrideVars,
+            'temp_photo_data_url' => $this->tempPhotoDataUrl,
+        ]);
+        $service->persistVerificationSnapshots([$hydratedCard]);
+
         if ($record->status === 'pending') {
             $record->update(['status' => 'designed']);
             TabCountCache::flush();

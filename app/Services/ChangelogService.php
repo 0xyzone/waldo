@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.59.0';
+    public const CURRENT_VERSION = '2.60.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,26 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.60.0',
+                'date' => '2027-01-01',
+                'type' => 'Minor',
+                'badge' => 'Public QR Verify',
+                'badge_color' => 'success',
+                'title' => 'Public Staff ID QR Verification & Printed Override Card Snapshot Sync',
+                'summary' => 'Opened printed ID card QR URLs (/verify/{token}) for public staff verification without logging phone scans or exposing internal batch/audit data, while syncing exported card overrides to verification.',
+                'sections' => [
+                    'Public QR Staff Verification (`IdCardVerificationController`, `verify-result.blade.php`, `routes/web.php`)' => [
+                        'Removed auth/permission barriers from `GET /verify/{token}` (keeping existing printed badge QR URLs working with zero reprints) behind `throttle:public-lookup` rate limiting and `noindex, nofollow, noarchive` privacy headers.',
+                        'Updated `verify-result.blade.php` into a minimal public Waldo Staff Verification card showing portrait photo, full name, employee code, exact live employment status (`Active`, `Resigning This Month`, `Terminated`, etc.), department, designation, and card issued/expiry dates while hiding internal batch titles, batch statuses, token versions, scan logs, and the Security Verifier button.',
+                        'Separated `IdCardVerificationService::resolveVerdict()` (read-only zero-log resolution for public scans) from `verifyAndLog()` so **id_card_verification_logs** records strictly authentic in-app scans inside **Verify ID Card** without database log clutter.',
+                    ],
+                    'Printed Card Override Snapshot Persistence (`EmployeeIdVerification`, `IdCardGenerationService`, `GenerateIdCards`, `IdCardRequestQuickGenerator`)' => [
+                        'Added `card_snapshot` JSON column (`2027_01_01_114459_add_card_snapshot_to_employee_id_verifications_table`) storing exported card text values and re-encoded override circular PNG portraits (`employee-id-photos/overrides/`) whenever cards are exported from **Generate ID Cards** (`.jpg` / `.zip`) or **ID Card Requests Quick Generator**.',
+                        'Updated `IdCardVerificationService::resolveVerdict()` to resolve printed identity, department, designation, validity dates, and photo using exported overrides and batch item details first while checking live `Employee` directory authenticity.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.59.0',
                 'date' => '2027-01-01',

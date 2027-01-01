@@ -560,6 +560,7 @@
                             jpgQuality: this.jpgQuality,
                         });
                         window.WaldoIdCardEngine.triggerBlobDownload(blob, `${this.selectedPreviewCard.filename_base}.jpg`);
+                        await this.$wire.persistGeneratedCardSnapshots([this.selectedPreviewCard.key]);
                         if (this.selectedPreviewCard.request_id) {
                             await this.$wire.markExportedRequestsAsDesigned([this.selectedPreviewCard.request_id]);
                         }
@@ -599,6 +600,9 @@
                         window.WaldoIdCardEngine.triggerBlobDownload(zipBlob, finalZipName);
                         this.lastCompletedMsg = `Downloaded ${finalZipName} with ${targetCards.length} print-ready JPG files.`;
 
+                        await this.$wire.persistGeneratedCardSnapshots(
+                            targetCards.map((c) => c.key).filter(Boolean)
+                        );
                         const exportedReqIds = targetCards.map((c) => c.request_id).filter(Boolean);
                         if (exportedReqIds.length > 0) {
                             await this.$wire.markExportedRequestsAsDesigned(exportedReqIds);

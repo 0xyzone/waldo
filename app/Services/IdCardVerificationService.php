@@ -8,6 +8,7 @@ use App\Models\EmployeeIdVerification;
 use App\Models\IdCardPrintReportItem;
 use App\Models\IdCardVerificationLog;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -32,7 +33,8 @@ class IdCardVerificationService
     }
 
     /**
-     * Verify an employee ID card by scanned QR token (or manual employee code) and record an audit log entry.
+     * Resolve ID card authenticity and printed/overridden details without writing any scan logs
+     * (used by the read-only public QR verification page so public views never clutter audit logs).
      *
      * @return array{
      *     result: 'verified'|'caution'|'invalid'|'revoked'|'not_found',
@@ -52,21 +54,18 @@ class IdCardVerificationService
      *     expiry_date: ?string,
      *     card_status: ?string,
      *     batch_title: ?string,
-     *     scanned_at: string,
-     *     scanner_name: string,
-     *     log_id: int,
+     *     scanned_at: ?string,
+     *     scanner_name: ?string,
+     *     log_id: ?int,
+     *     verification_id: ?int,
      * }
      */
-    public function verifyAndLog(
+    public function resolveVerdict(
         string $rawInput,
-        string $scanMethod = 'qr_link',
-        ?Request $request = null,
+        string $scanMethod = 'public_qr',
+        bool $includeInternalDetails = false,
     ): array {
         $extracted = $this->extractToken($rawInput);
-        $actor = Auth::user();
-        $user = $actor instanceof User ? $actor : null;
-        $scannerName = $user?->name ?: ($user?->email ?: 'Authenticated User');
-
         $verification = null;
         $employee = null;
 
@@ -92,25 +91,11 @@ class IdCardVerificationService
         }
 
         if (! $employee instanceof Employee) {
-            $log = IdCardVerificationLog::create([
-                'employee_code' => null,
-                'employee_id_verification_id' => $verification?->id,
-                'scanned_token' => substr($extracted !== '' ? $extracted : $rawInput, 0, 128),
-                'verification_result' => 'not_found',
-                'status_label' => 'Unrecognized QR / ID',
-                'scan_method' => $scanMethod,
-                'scanned_by' => $user?->id,
-                'scanner_name' => $scannerName,
-                'ip_address' => $request?->ip(),
-                'user_agent' => $request?->userAgent(),
-                'notes' => 'Token or employee code did not match any active verification record.',
-            ]);
-
             return [
                 'result' => 'not_found',
-                'status_label' => 'Unrecognized QR / ID',
-                'headline' => 'INVALID OR FORGED ID CARD',
-                'message' => 'This QR code does not match any active verification token in Waldo Kamkaj (it may have been regenerated, forged, or mistyped).',
+                'status_label' => 'Unrecognized ID',
+                'headline' => 'INVALID OR UNRECOGNIZED ID CARD',
+                'message' => 'This QR code does not match any registered Waldo staff ID card.',
                 'token' => $extracted,
                 'token_version' => null,
                 'employee_code' => null,
@@ -124,9 +109,10 @@ class IdCardVerificationService
                 'expiry_date' => null,
                 'card_status' => null,
                 'batch_title' => null,
-                'scanned_at' => $log->created_at?->timezone(config('app.timezone', 'Asia/Kathmandu'))->format('d M Y, h:i:s A') ?? now()->format('d M Y, h:i:s A'),
-                'scanner_name' => $scannerName,
-                'log_id' => $log->id,
+                'scanned_at' => null,
+                'scanner_name' => null,
+                'log_id' => null,
+                'verification_id' => $verification?->id,
             ];
         }
 
@@ -137,89 +123,134 @@ class IdCardVerificationService
             ->orderByDesc('id')
             ->first();
 
-        $issuedDate = $latestCardItem?->getEffectiveIssuedDate($latestCardItem->report);
-        $expiryDate = $latestCardItem?->getEffectiveExpiryDate($latestCardItem->report);
+        $snapshot = is_array($verification?->card_snapshot) ? $verification->card_snapshot : null;
+        $snapshotAt = ! empty($snapshot['updated_at']) ? $this->parseTimestampSafe($snapshot['updated_at']) : null;
         $latestCardStatus = IdCardPrintReportItem::normalizeStatus($latestCardItem?->status);
-        $cardStatus = $latestCardItem?->status ? IdCardPrintReportItem::statusLabel($latestCardItem->status) : null;
-        $batchTitle = $latestCardItem?->report?->title;
+        $latestIsBlockedStatus = $latestCardItem instanceof IdCardPrintReportItem
+            && in_array($latestCardStatus, [
+                IdCardPrintReportItem::STATUS_VOID,
+                IdCardPrintReportItem::STATUS_DAMAGED,
+                IdCardPrintReportItem::STATUS_ON_HOLD,
+            ], true)
+            && ($snapshotAt === null || $latestCardItem->updated_at === null || $latestCardItem->updated_at->gte($snapshotAt));
 
-        $empStatus = trim((string) ($employee->employee_status ?? 'Active'));
+        $useSnapshot = ! $latestIsBlockedStatus
+            && $snapshot !== null
+            && (! $latestCardItem instanceof IdCardPrintReportItem
+                || ($snapshotAt !== null && $latestCardItem->updated_at !== null && $snapshotAt->gte($latestCardItem->updated_at)));
+
+        $issuedDate = $useSnapshot
+            ? ($this->parseCarbonSafe($snapshot['issued_date'] ?? null) ?? $latestCardItem?->getEffectiveIssuedDate($latestCardItem->report))
+            : $latestCardItem?->getEffectiveIssuedDate($latestCardItem->report);
+
+        $expiryDate = $useSnapshot
+            ? ($this->parseCarbonSafe($snapshot['expiry_date'] ?? null) ?? $latestCardItem?->getEffectiveExpiryDate($latestCardItem->report))
+            : $latestCardItem?->getEffectiveExpiryDate($latestCardItem->report);
+
+        $empStatus = trim((string) ($employee->employee_status ?? 'Active')) ?: 'Active';
         $isRevoked = $verification instanceof EmployeeIdVerification && (bool) $verification->is_revoked;
         $isExpired = $expiryDate !== null && $expiryDate->copy()->endOfDay()->lt(now());
 
         if ($isRevoked) {
             $result = 'revoked';
-            $statusLabel = 'Card Revoked';
-            $headline = 'REVOKED ID CARD — DO NOT PERMIT';
-            $message = 'This verification token was explicitly revoked in Waldo Kamkaj.';
-        } elseif (in_array($empStatus, ['Resigned', 'Terminated', 'Inactive'], true)) {
+            $statusLabel = $includeInternalDetails ? 'Card Revoked' : $empStatus;
+            $headline = $includeInternalDetails ? 'REVOKED ID CARD — DO NOT PERMIT' : 'REVOKED ID CARD — NO LONGER VALID';
+            $message = $includeInternalDetails
+                ? 'This verification token was explicitly revoked in Waldo Kamkaj.'
+                : 'This ID card verification code has been revoked by administration.';
+        } elseif (in_array($empStatus, IdCardPrintReportItem::TERMINATED_OR_LEFT_STATUSES, true)) {
             $result = 'invalid';
-            $statusLabel = "Employment {$empStatus}";
-            $headline = 'INACTIVE EMPLOYEE — DO NOT PERMIT';
-            $message = "Employee directory status is '{$empStatus}'.";
-        } elseif ($latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_VOID) {
+            $statusLabel = $includeInternalDetails ? "Employment {$empStatus}" : $empStatus;
+            $headline = $includeInternalDetails ? 'INACTIVE EMPLOYEE — DO NOT PERMIT' : 'INACTIVE STAFF — NOT VALID';
+            $message = $includeInternalDetails
+                ? "Employee directory status is '{$empStatus}'."
+                : "Employment status is '{$empStatus}'. This ID card is no longer active.";
+        } elseif (! $useSnapshot && $latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_VOID) {
             $result = 'invalid';
-            $statusLabel = 'Card Void / Cancelled';
-            $headline = 'VOID / CANCELLED ID CARD — DO NOT PERMIT';
-            $message = 'This ID card batch record was marked Void / Left Job and cancelled.';
-        } elseif ($latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_DAMAGED) {
+            $statusLabel = $includeInternalDetails ? 'Card Void / Cancelled' : $empStatus;
+            $headline = $includeInternalDetails ? 'VOID / CANCELLED ID CARD — DO NOT PERMIT' : 'CANCELLED ID CARD — NOT VALID';
+            $message = $includeInternalDetails
+                ? 'This ID card batch record was marked Void / Left Job and cancelled.'
+                : 'This printed ID card has been cancelled and is no longer valid.';
+        } elseif (! $useSnapshot && $latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_DAMAGED) {
             $result = 'invalid';
-            $statusLabel = 'Card Damaged';
-            $headline = 'DAMAGED BATCH CARD — DO NOT PERMIT';
-            $message = 'This ID card batch record is marked Damaged and queued for replacement.';
-        } elseif ($latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_ON_HOLD) {
+            $statusLabel = $includeInternalDetails ? 'Card Damaged' : $empStatus;
+            $headline = $includeInternalDetails ? 'DAMAGED BATCH CARD — DO NOT PERMIT' : 'DAMAGED CARD RECORD — NOT VALID';
+            $message = $includeInternalDetails
+                ? 'This ID card batch record is marked Damaged and queued for replacement.'
+                : 'This ID card was reported damaged and is no longer valid.';
+        } elseif (! $useSnapshot && $latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_ON_HOLD) {
             $result = 'invalid';
-            $statusLabel = 'ID Card On Hold';
-            $headline = 'CARD ON HOLD — DO NOT PERMIT';
-            $message = 'This ID card batch record is marked On Hold.';
+            $statusLabel = $includeInternalDetails ? 'ID Card On Hold' : $empStatus;
+            $headline = $includeInternalDetails ? 'CARD ON HOLD — DO NOT PERMIT' : 'CARD ON HOLD — DO NOT ACCEPT';
+            $message = $includeInternalDetails
+                ? 'This ID card batch record is marked On Hold.'
+                : 'This ID card is currently placed on hold by administration.';
         } elseif ($isExpired) {
             $result = 'invalid';
-            $statusLabel = 'Card Expired';
-            $headline = 'EXPIRED ID CARD — CHECK WITH HR / IT';
-            $message = 'Latest ID card expired on '.$expiryDate->format('d M Y').'.';
+            $statusLabel = $includeInternalDetails ? 'Card Expired' : $empStatus;
+            $headline = $includeInternalDetails ? 'EXPIRED ID CARD — CHECK WITH HR / IT' : 'EXPIRED ID CARD';
+            $message = ($includeInternalDetails ? 'Latest ID card expired on ' : 'This ID card expired on ').$expiryDate->format('d M Y').'.';
         } elseif (in_array($empStatus, ['Suspended', 'Resigning This Month', 'Resigning this month'], true)) {
             $result = 'caution';
             $statusLabel = $empStatus;
             $headline = 'VERIFY WITH CAUTION';
-            $message = "Employee current status is '{$empStatus}'. Confirm clearance before granting entry.";
-        } elseif ($latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_REPRINT_QUEUED) {
+            $message = $includeInternalDetails
+                ? "Employee current status is '{$empStatus}'. Confirm clearance before granting entry."
+                : "Current employment status is '{$empStatus}'. Please confirm validity with HR.";
+        } elseif (! $useSnapshot && $latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_REPRINT_QUEUED) {
             $result = 'caution';
-            $statusLabel = 'Reprint Queued (Updated Info)';
-            $headline = 'ACTIVE STAFF • REPRINT PENDING IN NEXT BATCH';
-            $message = 'Employee is active; a replacement ID card is queued with updated Directory details.';
+            $statusLabel = $includeInternalDetails ? 'Reprint Queued (Updated Info)' : $empStatus;
+            $headline = $includeInternalDetails
+                ? 'ACTIVE STAFF • REPRINT PENDING IN NEXT BATCH'
+                : 'VERIFIED • OFFICIAL WALDO STAFF';
+            $message = $includeInternalDetails
+                ? 'Employee is active; a replacement ID card is queued with updated Directory details.'
+                : 'Confirmed active staff member of Waldo Company.';
         } else {
             $result = 'verified';
-            $statusLabel = 'Verified Active Employee';
-            $headline = 'VERIFIED • AUTHENTIC EMPLOYEE ID';
-            $message = 'Active employee confirmed against live directory and security verification token.';
+            $statusLabel = $includeInternalDetails ? 'Verified Active Employee' : $empStatus;
+            $headline = $includeInternalDetails
+                ? 'VERIFIED • AUTHENTIC EMPLOYEE ID'
+                : 'VERIFIED • OFFICIAL WALDO STAFF';
+            $message = $includeInternalDetails
+                ? 'Active employee confirmed against live directory and security verification token.'
+                : 'Confirmed active staff member of Waldo Company.';
         }
 
-        $photoPath = ltrim((string) ($employee->idPhoto?->photo_path ?? ''), '/');
-        $hasPhoto = $photoPath !== '' && Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->exists($photoPath);
-        $photoUrl = $hasPhoto ? $employee->idPhoto?->photo_url : null;
+        // Photo priority: exported override photo -> live circular ID photo
+        $snapshotPhotoUrl = $useSnapshot ? $verification?->snapshotPhotoUrl() : null;
+        if ($snapshotPhotoUrl !== null) {
+            $hasPhoto = true;
+            $photoUrl = $snapshotPhotoUrl;
+        } else {
+            $photoPath = ltrim((string) ($employee->idPhoto?->photo_path ?? ''), '/');
+            $hasPhoto = $photoPath !== '' && Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->exists($photoPath);
+            $photoUrl = $hasPhoto ? $employee->idPhoto?->photo_url : null;
+        }
 
-        $deptName = trim((string) ($employee->department?->name ?? 'Unassigned'));
-        $desigName = trim((string) ($employee->designation?->name ?? 'Unassigned'));
-        $empName = trim((string) ($employee->name ?: $employee->employee_code));
+        // Identity text priority: explicit card snapshot -> printed batch row -> live Directory
+        $liveName = trim((string) ($employee->name ?: $employee->employee_code));
+        $liveDept = trim((string) ($employee->department?->name ?? 'Unassigned'));
+        $liveDesig = trim((string) ($employee->designation?->name ?? 'Unassigned'));
+        $liveCode = strtoupper(trim((string) $employee->employee_code));
 
-        $log = IdCardVerificationLog::create([
-            'employee_code' => $employee->employee_code,
-            'employee_id_verification_id' => $verification?->id,
-            'scanned_token' => substr($extracted, 0, 128),
-            'verification_result' => $result,
-            'status_label' => $statusLabel,
-            'employee_name_snapshot' => $empName,
-            'employee_status_snapshot' => $empStatus,
-            'department_snapshot' => $deptName,
-            'designation_snapshot' => $desigName,
-            'card_issued_date' => $issuedDate?->toDateString(),
-            'card_expiry_date' => $expiryDate?->toDateString(),
-            'scan_method' => $scanMethod,
-            'scanned_by' => $user?->id,
-            'scanner_name' => $scannerName,
-            'ip_address' => $request?->ip(),
-            'user_agent' => $request?->userAgent(),
-        ]);
+        if ($useSnapshot) {
+            $empCodeDisplay = strtoupper(trim((string) ($snapshot['employee_code'] ?? ''))) ?: $liveCode;
+            $empName = trim((string) ($snapshot['employee_name'] ?? '')) ?: $liveName;
+            $deptName = trim((string) ($snapshot['department'] ?? '')) ?: $liveDept;
+            $desigName = trim((string) ($snapshot['designation'] ?? '')) ?: $liveDesig;
+        } elseif ($latestCardItem instanceof IdCardPrintReportItem) {
+            $empCodeDisplay = $liveCode;
+            $empName = trim((string) $latestCardItem->employee_name) ?: $liveName;
+            $deptName = trim((string) $latestCardItem->department) ?: $liveDept;
+            $desigName = trim((string) $latestCardItem->designation) ?: $liveDesig;
+        } else {
+            $empCodeDisplay = $liveCode;
+            $empName = $liveName;
+            $deptName = $liveDept;
+            $desigName = $liveDesig;
+        }
 
         return [
             'result' => $result,
@@ -227,8 +258,8 @@ class IdCardVerificationService
             'headline' => $headline,
             'message' => $message,
             'token' => $extracted,
-            'token_version' => $verification?->token_version,
-            'employee_code' => strtoupper(trim((string) $employee->employee_code)),
+            'token_version' => $includeInternalDetails ? $verification?->token_version : null,
+            'employee_code' => $empCodeDisplay,
             'employee_name' => $empName,
             'department' => $deptName,
             'designation' => $desigName,
@@ -237,11 +268,86 @@ class IdCardVerificationService
             'has_photo' => $hasPhoto,
             'issued_date' => $issuedDate?->format('d M Y'),
             'expiry_date' => $expiryDate?->format('d M Y'),
-            'card_status' => $cardStatus,
-            'batch_title' => $batchTitle,
-            'scanned_at' => $log->created_at?->timezone(config('app.timezone', 'Asia/Kathmandu'))->format('d M Y, h:i:s A') ?? now()->format('d M Y, h:i:s A'),
-            'scanner_name' => $scannerName,
-            'log_id' => $log->id,
+            'card_status' => $includeInternalDetails && $latestCardItem?->status
+                ? IdCardPrintReportItem::statusLabel($latestCardItem->status)
+                : null,
+            'batch_title' => $includeInternalDetails ? $latestCardItem?->report?->title : null,
+            'scanned_at' => null,
+            'scanner_name' => null,
+            'log_id' => null,
+            'verification_id' => $verification?->id,
         ];
+    }
+
+    /**
+     * Verify an employee ID card from the in-app Security Verifier and record an audit log entry.
+     *
+     * @return array<string, mixed>
+     */
+    public function verifyAndLog(
+        string $rawInput,
+        string $scanMethod = 'camera_scanner',
+        ?Request $request = null,
+    ): array {
+        $verdict = $this->resolveVerdict(
+            rawInput: $rawInput,
+            scanMethod: $scanMethod,
+            includeInternalDetails: true,
+        );
+
+        $actor = Auth::user();
+        $user = $actor instanceof User ? $actor : null;
+        $scannerName = $user?->name ?: ($user?->email ?: 'Authenticated User');
+
+        $issuedParsed = $this->parseCarbonSafe($verdict['issued_date']);
+        $expiryParsed = $this->parseCarbonSafe($verdict['expiry_date']);
+
+        $log = IdCardVerificationLog::create([
+            'employee_code' => $verdict['employee_code'],
+            'employee_id_verification_id' => $verdict['verification_id'],
+            'scanned_token' => substr($verdict['token'] !== '' ? $verdict['token'] : trim($rawInput), 0, 128),
+            'verification_result' => $verdict['result'],
+            'status_label' => $verdict['status_label'],
+            'employee_name_snapshot' => $verdict['employee_name'],
+            'employee_status_snapshot' => $verdict['employee_status'],
+            'department_snapshot' => $verdict['department'],
+            'designation_snapshot' => $verdict['designation'],
+            'card_issued_date' => $issuedParsed?->toDateString(),
+            'card_expiry_date' => $expiryParsed?->toDateString(),
+            'scan_method' => $scanMethod,
+            'scanned_by' => $user?->id,
+            'scanner_name' => $scannerName,
+            'ip_address' => $request?->ip(),
+            'user_agent' => $request?->userAgent(),
+            'notes' => $verdict['result'] === 'not_found'
+                ? 'Token or employee code did not match any active verification record.'
+                : null,
+        ]);
+
+        $verdict['scanned_at'] = $log->created_at?->timezone(config('app.timezone', 'Asia/Kathmandu'))->format('d M Y, h:i:s A')
+            ?? now()->format('d M Y, h:i:s A');
+        $verdict['scanner_name'] = $scannerName;
+        $verdict['log_id'] = $log->id;
+
+        return $verdict;
+    }
+
+    private function parseCarbonSafe(mixed $value): ?Carbon
+    {
+        return Employee::parseDateValue($value);
+    }
+
+    private function parseTimestampSafe(mixed $value): ?Carbon
+    {
+        $raw = trim((string) ($value ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($raw);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

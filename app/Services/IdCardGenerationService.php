@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CustomFont;
 use App\Models\Employee;
 use App\Models\EmployeeIdPhoto;
+use App\Models\EmployeeIdVerification;
 use App\Models\IdCardPrintReport;
 use App\Models\IdCardPrintReportItem;
 use App\Models\IdCardRequest;
@@ -502,6 +503,122 @@ class IdCardGenerationService
             'photo_url' => in_array('photo', $allowedKeys, true) ? $photoInfo['photo_url'] : null,
             'variables' => $vars,
         ];
+    }
+
+    /**
+     * Save exported card details (and optional one-off override portrait) onto each matched
+     * EmployeeIdVerification record so public & security QR verification reflects printed cards.
+     *
+     * @param  list<array<string, mixed>>  $cards
+     */
+    public function persistVerificationSnapshots(array $cards): void
+    {
+        if ($cards === []) {
+            return;
+        }
+
+        $verifService = app(IdCardVerificationService::class);
+
+        foreach ($cards as $card) {
+            if (! is_array($card)) {
+                continue;
+            }
+
+            $qrRaw = (string) ($card['variables']['qr_code'] ?? '');
+            $token = $qrRaw !== '' ? $verifService->extractToken($qrRaw) : '';
+
+            $verification = null;
+            if ($token !== '') {
+                $verification = EmployeeIdVerification::query()
+                    ->where('verify_token', $token)
+                    ->first();
+            }
+
+            if (! $verification instanceof EmployeeIdVerification) {
+                $code = strtoupper(trim((string) ($card['employee_code'] ?? '')));
+                if ($code !== '') {
+                    $verification = EmployeeIdVerification::query()
+                        ->whereRaw('UPPER(TRIM(employee_code)) = ?', [$code])
+                        ->first();
+                }
+            }
+
+            if (! $verification instanceof EmployeeIdVerification) {
+                continue;
+            }
+
+            $existingSnapshot = is_array($verification->card_snapshot) ? $verification->card_snapshot : [];
+            $oldTempPath = ltrim(trim((string) ($existingSnapshot['temp_photo_path'] ?? '')), '/');
+
+            $tempPhotoPath = null;
+            $hasTempPhoto = (bool) ($card['has_temp_photo'] ?? false);
+            $photoDataUrl = trim((string) ($card['photo_url'] ?? ''));
+
+            if ($hasTempPhoto && str_starts_with($photoDataUrl, 'data:image/')) {
+                $tempPhotoPath = $this->storeOverridePortrait($verification, $photoDataUrl);
+            } elseif ($oldTempPath !== '' && Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->exists($oldTempPath)) {
+                Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->delete($oldTempPath);
+            }
+
+            $issuedParsed = Employee::parseDateValue($card['issued_date'] ?? null);
+            $expiryParsed = Employee::parseDateValue($card['expiry_date'] ?? null);
+
+            $verification->update([
+                'card_snapshot' => [
+                    'employee_code' => strtoupper(trim((string) ($card['employee_code'] ?? $verification->employee_code))),
+                    'employee_name' => trim((string) ($card['employee_name'] ?? '')),
+                    'department' => trim((string) ($card['department'] ?? '')),
+                    'designation' => trim((string) ($card['designation'] ?? '')),
+                    'issued_date' => $issuedParsed?->toDateString(),
+                    'expiry_date' => $expiryParsed?->toDateString(),
+                    'has_overrides' => (bool) ($card['has_overrides'] ?? false),
+                    'temp_photo_path' => $tempPhotoPath,
+                    'updated_at' => now()->toIso8601String(),
+                ],
+            ]);
+        }
+    }
+
+    private function storeOverridePortrait(EmployeeIdVerification $verification, string $dataUrl): ?string
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        $commaPos = strpos($dataUrl, ',');
+        if ($commaPos === false) {
+            return null;
+        }
+
+        $rawBase64 = substr($dataUrl, $commaPos + 1);
+        $binary = base64_decode($rawBase64, true);
+        if ($binary === false || strlen($binary) === 0 || strlen($binary) > 5 * 1024 * 1024) {
+            return null;
+        }
+
+        $gd = @imagecreatefromstring($binary);
+        if ($gd === false) {
+            return null;
+        }
+
+        imagealphablending($gd, false);
+        imagesavealpha($gd, true);
+
+        ob_start();
+        imagepng($gd, null, 6);
+        $pngBytes = ob_get_clean();
+        imagedestroy($gd);
+
+        if (! is_string($pngBytes) || $pngBytes === '') {
+            return null;
+        }
+
+        $codeSlug = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $verification->employee_code) ?: (string) $verification->id;
+        $path = EmployeeIdPhoto::PHOTO_DIRECTORY."/overrides/card-{$codeSlug}-{$verification->id}.png";
+
+        Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->put($path, $pngBytes, ['visibility' => 'public']);
+
+        return $path;
     }
 
     /**

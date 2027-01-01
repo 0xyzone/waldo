@@ -190,11 +190,11 @@ Route::get('/id-card-print-reports/{report}/print', [IdCardPrintReportPrintContr
     ->name('id-card-print-reports.print')
     ->middleware('auth');
 
-// Security QR Verification for Printed Employee ID Cards (Option A: authenticated + Scan permission)
+// Public Staff ID Verification Page (read-only public view; keeps existing printed QR URLs working cleanly)
 Route::get('/verify/{token}', [IdCardVerificationController::class, 'show'])
     ->name('id-card.verify')
     ->where('token', '[A-Za-z0-9_-]{8,128}')
-    ->middleware('auth');
+    ->middleware('throttle:public-lookup');
 
 // Employee ID Photo Batch Upload Endpoint
 Route::post('/employee-id-photos/batch-upload/process', [EmployeeIdPhotoBatchUploadController::class, 'store'])

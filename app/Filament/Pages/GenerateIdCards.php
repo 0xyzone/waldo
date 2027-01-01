@@ -485,7 +485,7 @@ class GenerateIdCards extends Page
                     ? 'Override ID Card Data — '.($card['employee_name'] ?: $card['employee_code']).' (Export Only)'
                     : 'Override ID Card Data (Export Only)';
             })
-            ->modalDescription('Temporarily customize any field or upload a one-off circular photo for this card export. Master Employee Directory and Employee ID Photos records are not modified.')
+            ->modalDescription('Temporarily customize any field or upload a one-off circular photo for this card export. Master Employee Directory and Employee ID Photos records are not modified; exported details sync to the QR verification view.')
             ->modalSubmitActionLabel('Apply Override')
             ->schema(function (array $arguments): array {
                 $cardKey = (string) ($arguments['cardKey'] ?? '');
@@ -635,6 +635,28 @@ class GenerateIdCards extends Page
     public static function canGenerate(): bool
     {
         return (new static)->canShield('generate');
+    }
+
+    /**
+     * Persist exported/overridden card details onto EmployeeIdVerification records after export.
+     *
+     * @param  list<string>  $cardKeys
+     */
+    public function persistGeneratedCardSnapshots(array $cardKeys): void
+    {
+        abort_unless(static::canGenerate(), 403);
+
+        $keys = array_flip(array_values(array_filter(array_map('strval', $cardKeys))));
+        if ($keys === []) {
+            return;
+        }
+
+        $exported = array_values(array_filter(
+            $this->cards,
+            static fn (array $card): bool => isset($keys[(string) ($card['key'] ?? '')])
+        ));
+
+        app(IdCardGenerationService::class)->persistVerificationSnapshots($exported);
     }
 
     /**

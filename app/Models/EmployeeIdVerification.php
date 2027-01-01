@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class EmployeeIdVerification extends Model
 {
@@ -20,6 +21,7 @@ class EmployeeIdVerification extends Model
         'generated_by',
         'last_rotated_by',
         'last_rotated_at',
+        'card_snapshot',
     ];
 
     /**
@@ -31,6 +33,7 @@ class EmployeeIdVerification extends Model
             'token_version' => 'integer',
             'is_revoked' => 'boolean',
             'last_rotated_at' => 'datetime',
+            'card_snapshot' => 'array',
         ];
     }
 
@@ -57,6 +60,16 @@ class EmployeeIdVerification extends Model
     public function verificationUrl(): string
     {
         return route('id-card.verify', ['token' => $this->verify_token]);
+    }
+
+    public function snapshotPhotoUrl(): ?string
+    {
+        $path = ltrim(trim((string) ($this->card_snapshot['temp_photo_path'] ?? '')), '/');
+        if ($path === '' || ! Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->exists($path)) {
+            return null;
+        }
+
+        return Storage::disk(EmployeeIdPhoto::PHOTO_DISK)->url($path).'?v='.(string) ($this->updated_at?->timestamp ?? time());
     }
 
     public static function generateUniqueToken(): string

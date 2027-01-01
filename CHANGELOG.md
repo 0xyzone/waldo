@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.60.0] - 2027-01-01
+
+### Changed & Added
+- **Public Staff ID QR Verification (`routes/web.php`, `IdCardVerificationController`, `verify-result.blade.php`, `IdCardVerificationService`)**:
+  - Opened `GET /verify/{token}` for public viewing without login (zero reprints needed for existing printed ID cards), protected by `throttle:public-lookup` and `noindex, nofollow, noarchive` headers.
+  - Displays portrait photo, name, employee code, exact employment status, department, designation, and issued/expiry dates on a minimal public verification card while hiding internal batch titles, batch statuses, token versions, audit logs, and any in-app verifier link.
+  - Split read-only `IdCardVerificationService::resolveVerdict()` from `verifyAndLog()` so public phone scans never clutter `id_card_verification_logs`—only scans performed inside **IT -> Verify ID Card** are logged.
+- **Printed Card Override Reflection (`2027_01_01_114459_add_card_snapshot_to_employee_id_verifications_table`, `IdCardGenerationService`, `GenerateIdCards`, `IdCardRequestQuickGenerator`)**:
+  - Added `card_snapshot` storage on `EmployeeIdVerification` synced whenever cards are exported from **Generate ID Cards** or **ID Card Requests Quick Generator** (including re-encoded override circular PNG portraits on public storage), ensuring overridden card details appear cleanly on QR verification alongside live `Employee::employee_status`.
+
 ## [2.59.0] - 2027-01-01
 
 ### Added
