@@ -92,6 +92,27 @@ class IdCardPrintReportsTable
                     ->color('danger')
                     ->state(fn ($record) => $record->on_hold_count),
 
+                TextColumn::make('damaged_count')
+                    ->label('Damaged')
+                    ->badge()
+                    ->color('danger')
+                    ->state(fn ($record) => $record->damaged_count)
+                    ->toggleable(),
+
+                TextColumn::make('reprint_queued_count')
+                    ->label('Reprint Queued')
+                    ->badge()
+                    ->color('primary')
+                    ->state(fn ($record) => $record->reprint_queued_count)
+                    ->toggleable(),
+
+                TextColumn::make('void_count')
+                    ->label('Void')
+                    ->badge()
+                    ->color('gray')
+                    ->state(fn ($record) => $record->void_count)
+                    ->toggleable(),
+
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()

@@ -59,6 +59,8 @@ class IdCardGenerationService
 
             if ($status && strtoupper($status) !== 'ALL') {
                 $query->where('status', $status);
+            } else {
+                $query->where('status', '!=', IdCardPrintReportItem::STATUS_VOID);
             }
         }
 

@@ -12,6 +12,33 @@ class IdCardPrintReportItem extends Model
 {
     use HasActionLogs;
 
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_SENT_FOR_PRINT = 'sent for print';
+
+    public const STATUS_PRINTED = 'printed';
+
+    public const STATUS_IN_OFFICE = 'in office';
+
+    public const STATUS_RELEASED = 'released';
+
+    public const STATUS_ON_HOLD = 'on hold';
+
+    public const STATUS_DAMAGED = 'damaged';
+
+    public const STATUS_REPRINT_QUEUED = 'reprint queued';
+
+    public const STATUS_VOID = 'void';
+
+    /**
+     * @var list<string>
+     */
+    public const TERMINATED_OR_LEFT_STATUSES = [
+        'Resigned',
+        'Terminated',
+        'Inactive',
+    ];
+
     protected $fillable = [
         'id_card_print_report_id',
         'employee_code',
@@ -74,6 +101,55 @@ class IdCardPrintReportItem extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class, 'employee_code', 'employee_code');
+    }
+
+    /**
+     * Ordered status select options for ID card batch items.
+     *
+     * @return array<string, string>
+     */
+    public static function statusOptions(bool $withDescriptions = false): array
+    {
+        return [
+            self::STATUS_PENDING => $withDescriptions ? 'Pending (Queued in Batch)' : 'Pending',
+            self::STATUS_SENT_FOR_PRINT => $withDescriptions ? 'Sent for Print (In Production)' : 'Sent for Print',
+            self::STATUS_PRINTED => $withDescriptions ? 'Printed (Received in Office)' : 'Printed',
+            self::STATUS_IN_OFFICE => $withDescriptions ? 'In Office (Ready for Pickup)' : 'In Office',
+            self::STATUS_RELEASED => $withDescriptions ? 'Released (Handed Over)' : 'Released',
+            self::STATUS_ON_HOLD => 'On Hold',
+            self::STATUS_DAMAGED => $withDescriptions ? 'Damaged (Spoiled Card — Hold Reprint)' : 'Damaged',
+            self::STATUS_REPRINT_QUEUED => $withDescriptions ? 'Reprint Queued (Promoted / Details Updated)' : 'Reprint Queued',
+            self::STATUS_VOID => $withDescriptions ? 'Void / Left Job (Discard Card — No Reprint)' : 'Void / Left Job',
+        ];
+    }
+
+    public static function statusLabel(?string $status): string
+    {
+        $normalized = self::normalizeStatus($status);
+
+        return self::statusOptions()[$normalized] ?? ucwords($normalized);
+    }
+
+    public static function statusColor(?string $status): string
+    {
+        return match (self::normalizeStatus($status)) {
+            self::STATUS_PENDING, self::STATUS_IN_OFFICE => 'warning',
+            self::STATUS_SENT_FOR_PRINT, self::STATUS_VOID => 'gray',
+            self::STATUS_PRINTED => 'info',
+            self::STATUS_RELEASED => 'success',
+            self::STATUS_ON_HOLD, self::STATUS_DAMAGED => 'danger',
+            self::STATUS_REPRINT_QUEUED => 'primary',
+            default => 'gray',
+        };
+    }
+
+    public static function isExceptionStatus(?string $status): bool
+    {
+        return in_array(self::normalizeStatus($status), [
+            self::STATUS_DAMAGED,
+            self::STATUS_REPRINT_QUEUED,
+            self::STATUS_VOID,
+        ], true);
     }
 
     /**

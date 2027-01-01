@@ -60,12 +60,9 @@
                                 <select wire:model.live="reportStatus"
                                     class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white">
                                     <option value="ALL">All Card Statuses</option>
-                                    <option value="pending">Pending</option>
-                                    <option value="sent for print">Sent for Print</option>
-                                    <option value="printed">Printed</option>
-                                    <option value="in office">In Office</option>
-                                    <option value="released">Released</option>
-                                    <option value="on hold">On Hold</option>
+                                    @foreach (\App\Models\IdCardPrintReportItem::statusOptions() as $stKey => $stLabel)
+                                        <option value="{{ $stKey }}">{{ $stLabel }}</option>
+                                    @endforeach
                                 </select>
                             </div>
 

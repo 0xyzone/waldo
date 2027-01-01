@@ -139,7 +139,8 @@ class IdCardVerificationService
 
         $issuedDate = $latestCardItem?->getEffectiveIssuedDate($latestCardItem->report);
         $expiryDate = $latestCardItem?->getEffectiveExpiryDate($latestCardItem->report);
-        $cardStatus = $latestCardItem?->status ? ucwords((string) $latestCardItem->status) : null;
+        $latestCardStatus = IdCardPrintReportItem::normalizeStatus($latestCardItem?->status);
+        $cardStatus = $latestCardItem?->status ? IdCardPrintReportItem::statusLabel($latestCardItem->status) : null;
         $batchTitle = $latestCardItem?->report?->title;
 
         $empStatus = trim((string) ($employee->employee_status ?? 'Active'));
@@ -156,7 +157,17 @@ class IdCardVerificationService
             $statusLabel = "Employment {$empStatus}";
             $headline = 'INACTIVE EMPLOYEE — DO NOT PERMIT';
             $message = "Employee directory status is '{$empStatus}'.";
-        } elseif ($latestCardItem && strtolower((string) $latestCardItem->status) === 'on hold') {
+        } elseif ($latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_VOID) {
+            $result = 'invalid';
+            $statusLabel = 'Card Void / Cancelled';
+            $headline = 'VOID / CANCELLED ID CARD — DO NOT PERMIT';
+            $message = 'This ID card batch record was marked Void / Left Job and cancelled.';
+        } elseif ($latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_DAMAGED) {
+            $result = 'invalid';
+            $statusLabel = 'Card Damaged';
+            $headline = 'DAMAGED BATCH CARD — DO NOT PERMIT';
+            $message = 'This ID card batch record is marked Damaged and queued for replacement.';
+        } elseif ($latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_ON_HOLD) {
             $result = 'invalid';
             $statusLabel = 'ID Card On Hold';
             $headline = 'CARD ON HOLD — DO NOT PERMIT';
@@ -171,6 +182,11 @@ class IdCardVerificationService
             $statusLabel = $empStatus;
             $headline = 'VERIFY WITH CAUTION';
             $message = "Employee current status is '{$empStatus}'. Confirm clearance before granting entry.";
+        } elseif ($latestCardItem && $latestCardStatus === IdCardPrintReportItem::STATUS_REPRINT_QUEUED) {
+            $result = 'caution';
+            $statusLabel = 'Reprint Queued (Updated Info)';
+            $headline = 'ACTIVE STAFF • REPRINT PENDING IN NEXT BATCH';
+            $message = 'Employee is active; a replacement ID card is queued with updated Directory details.';
         } else {
             $result = 'verified';
             $statusLabel = 'Verified Active Employee';

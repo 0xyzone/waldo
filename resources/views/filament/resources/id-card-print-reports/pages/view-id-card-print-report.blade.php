@@ -56,8 +56,8 @@
         </div>
     </div>
 
-    {{-- Summary Widgets / Metric Cards (like Tips Report) --}}
-    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-4">
+    {{-- Summary Widgets / Metric Cards --}}
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
         {{-- Total Cards --}}
         <div class="fi-section rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 border-l-4 border-l-sky-500">
             <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Total Cards</div>
@@ -120,14 +120,92 @@
             </div>
             <div class="text-[11px] text-rose-500/80 mt-1">Held / Issues</div>
         </div>
+
+        {{-- Damaged --}}
+        <div class="fi-section rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 border-l-4 border-l-red-600">
+            <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Damaged</div>
+            <div class="text-2xl font-bold text-red-600 dark:text-red-400 mt-0.5">
+                {{ $this->damagedCount }}
+            </div>
+            <div class="text-[11px] text-red-500/80 mt-1">Spoiled / Defect</div>
+        </div>
+
+        {{-- Reprint Queued (Promoted / Info Changed) --}}
+        <div class="fi-section rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 border-l-4 border-l-indigo-500">
+            <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Reprint Queued</div>
+            <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                {{ $this->reprintQueuedCount }}
+            </div>
+            <div class="text-[11px] text-indigo-500/80 mt-1">Promoted / Updated</div>
+        </div>
+
+        {{-- Void / Left Job --}}
+        <div class="fi-section rounded-xl bg-white p-3 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 border-l-4 border-l-slate-500">
+            <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Void / Left Job</div>
+            <div class="text-2xl font-bold text-slate-600 dark:text-slate-300 mt-0.5">
+                {{ $this->voidCount }}
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1">Discard / No reprint</div>
+        </div>
     </div>
+
+    {{-- Smart Batch Alerts: Directory Mismatches (Promotions) & Left/Terminated Staff --}}
+    @if ($this->outdatedCount > 0 || $this->separatedCount > 0)
+        <div class="space-y-2.5 mb-4">
+            @if ($this->outdatedCount > 0)
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950 dark:border-amber-500/35 dark:bg-amber-950/35 dark:text-amber-100">
+                    <div class="flex items-center gap-2">
+                        <x-heroicon-m-arrow-path-rounded-square class="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
+                        <span>
+                            <strong>{{ $this->outdatedCount }} employee(s)</strong> have updated Department, Designation, or Name in the Directory (e.g. promoted/transferred after card creation).
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button"
+                                wire:click="setExceptionFilter('{{ $exceptionFilter === 'outdated' ? 'ALL' : 'outdated' }}')"
+                                class="rounded-lg border border-amber-400 bg-white px-2.5 py-1 font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-400/30 dark:bg-amber-900/50 dark:text-amber-100 cursor-pointer">
+                            {{ $exceptionFilter === 'outdated' ? 'Show All Rows' : 'Filter Updated Staff' }}
+                        </button>
+                        <button type="button"
+                                wire:click="mountAction('bulkQueueOutdatedReprints')"
+                                class="rounded-lg bg-amber-600 px-2.5 py-1 font-semibold text-white hover:bg-amber-700 cursor-pointer">
+                            Queue All for Next Batch
+                        </button>
+                    </div>
+                </div>
+            @endif
+
+            @if ($this->separatedCount > 0)
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50/90 px-3.5 py-2.5 text-xs text-rose-950 dark:border-rose-500/35 dark:bg-rose-950/35 dark:text-rose-100">
+                    <div class="flex items-center gap-2">
+                        <x-heroicon-m-no-symbol class="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-300" />
+                        <span>
+                            <strong>{{ $this->separatedCount }} active card(s)</strong> (Sent / Printed / In Office / On Hold) belong to employees now marked <strong>Resigned, Terminated, or Inactive</strong>.
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button"
+                                wire:click="setExceptionFilter('{{ $exceptionFilter === 'separated' ? 'ALL' : 'separated' }}')"
+                                class="rounded-lg border border-rose-400 bg-white px-2.5 py-1 font-semibold text-rose-900 hover:bg-rose-100 dark:border-rose-400/30 dark:bg-rose-900/50 dark:text-rose-100 cursor-pointer">
+                            {{ $exceptionFilter === 'separated' ? 'Show All Rows' : 'Filter Left / Terminated' }}
+                        </button>
+                        <button type="button"
+                                wire:click="mountAction('voidAllSeparatedCards')"
+                                class="rounded-lg bg-rose-600 px-2.5 py-1 font-semibold text-white hover:bg-rose-700 cursor-pointer">
+                            Void All (Discard Cards)
+                        </button>
+                    </div>
+                </div>
+            @endif
+        </div>
+    @endif
 
     {{-- Filter Toolbar: Status & Active Department --}}
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 px-3.5 py-2.5 bg-gray-50 dark:bg-gray-800/60 rounded-xl mb-3 border border-gray-200 dark:border-gray-700 text-xs">
         {{-- Status Filter Badges --}}
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-[11px] mr-1">Status:</span>
-            @foreach(['ALL' => 'All Status', 'pending' => 'Pending', 'sent for print' => 'Sent for Print', 'printed' => 'Printed', 'in office' => 'In Office', 'released' => 'Released', 'on hold' => 'On Hold'] as $stKey => $stLabel)
+            @foreach(['ALL' => 'All Status'] + \App\Models\IdCardPrintReportItem::statusOptions() as $stKey => $stLabel)
                 @php $isStActive = $activeStatus === $stKey; @endphp
                 <button type="button"
                         wire:click="setActiveStatus('{{ $stKey }}')"

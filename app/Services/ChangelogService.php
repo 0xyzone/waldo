@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.58.2';
+    public const CURRENT_VERSION = '2.59.0';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,27 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.59.0',
+                'date' => '2027-01-01',
+                'type' => 'Minor',
+                'badge' => 'ID Card Prints',
+                'badge_color' => 'primary',
+                'title' => 'Damaged Cards, Promotion Reprints, Left-Job Voiding & Next Batch Reprint Queue',
+                'summary' => 'Added complete exception tracking for ID Card Print batches across damaged prints, promoted/info-updated reprints held cleanly for the next batch, and voided cards for employees who resigned or were terminated.',
+                'sections' => [
+                    'Next Batch Reprint Queue & Exception Statuses (`IdCardReprintQueueItem`, `IdCardPrintReportItem`, `IdCardBatchExceptionService`)' => [
+                        'Added `id_card_reprint_queue` table and `IdCardReprintQueueItem` model (`2027_01_01_105211_create_id_card_reprint_queue_table`) so spoiled/damaged and promoted/updated cards stay recorded in their original batch while replacement prints are held for the next batch.',
+                        'Added three new item statuses in `IdCardPrintReportItem`: `Damaged` (`damaged`), `Reprint Queued` (`reprint queued` — for non-damaged reprints such as promotions/transfers), and `Void / Left Job` (`void` — terminal cancel/discard for left or terminated staff with no reprint).',
+                        'Implemented `IdCardBatchExceptionService` handling `markDamaged()`, `markReprintQueued()`, `markVoid()` (auto-cancelling any queued next-batch reprint), live Directory diff detection (`describeDirectoryDiff()`), separated-staff detection (`separatedItemIdsForReport()`), and idempotent next-batch import (`pullQueuedReprintsIntoBatch()`).',
+                    ],
+                    'ID Card Prints UI & Security Verification (`ListIdCardPrintReports`, `ViewIdCardPrintReport`, `IdCardPrintReportForm`, `IdCardVerificationService`)' => [
+                        'Added Next Batch Reprint Queue banners, inspect/dismiss queue modal, and an `include_reprint_queue` toggle inside **New ID Card Batch** (`CreateAction`) plus a **Pull Held Reprints** action inside batch detail pages using latest Employee Directory names, departments, and designations.',
+                        'Added batch-level live alerts for **Promoted / Info Updated** rows (`Live DB: Desig: X -> Y`) and active **Left / Terminated** cards with 1-click filter toggles, `Queue All for Next Batch`, `Void All (Discard Cards)`, row actions, bulk actions, and KPI summary counters.',
+                        'Updated `IdCardVerificationService`, `IdCardGenerationService`, and `generate-id-cards` status filters to block `Damaged` and `Void / Left Job` cards on scan, show active caution for `Reprint Queued` staff awaiting replacement, and exclude `Void` rows from default ZIP generation.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.58.2',
                 'date' => '2026-12-31',

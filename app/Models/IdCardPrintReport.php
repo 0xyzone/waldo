@@ -310,4 +310,19 @@ class IdCardPrintReport extends Model
     {
         return $this->items()->where('status', 'on hold')->count();
     }
+
+    public function getDamagedCountAttribute(): int
+    {
+        return $this->items()->where('status', IdCardPrintReportItem::STATUS_DAMAGED)->count();
+    }
+
+    public function getReprintQueuedCountAttribute(): int
+    {
+        return $this->items()->where('status', IdCardPrintReportItem::STATUS_REPRINT_QUEUED)->count();
+    }
+
+    public function getVoidCountAttribute(): int
+    {
+        return $this->items()->where('status', IdCardPrintReportItem::STATUS_VOID)->count();
+    }
 }

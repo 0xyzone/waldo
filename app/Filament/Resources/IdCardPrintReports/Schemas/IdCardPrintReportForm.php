@@ -7,10 +7,12 @@ use App\Filament\Components\IdCardValidityFields;
 use App\Filament\Forms\Components\CleanDatePicker as DatePicker;
 use App\Models\Employee;
 use App\Models\IdCardPrintReport;
+use App\Models\IdCardReprintQueueItem;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
@@ -95,6 +97,19 @@ class IdCardPrintReportForm
                             ->columnSpanFull(),
                     ])
                     ->collapsible(),
+                Section::make('Next Batch Reprint Queue')
+                    ->visible(fn (?IdCardPrintReport $record): bool => $record === null && IdCardReprintQueueItem::query()->queued()->exists())
+                    ->schema([
+                        Toggle::make('include_reprint_queue')
+                            ->label(function (): string {
+                                $count = IdCardReprintQueueItem::query()->queued()->count();
+
+                                return "Include {$count} held reprint card(s) from previous batches (Damaged / Promoted)";
+                            })
+                            ->helperText('Automatically adds all employees held in the Next Batch Reprint Queue using their latest Name, Department, and Designation from the Employee Directory.')
+                            ->default(true)
+                            ->inline(false),
+                    ]),
                 ActionLogSection::make(),
             ]);
     }

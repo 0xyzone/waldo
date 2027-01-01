@@ -4,6 +4,16 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.59.0] - 2027-01-01
+
+### Added
+- **ID Card Print Exceptions & Next Batch Reprint Queue (`IdCardReprintQueueItem`, `IdCardBatchExceptionService`, `ViewIdCardPrintReport`, `ListIdCardPrintReports`, `IdCardPrintReportForm`)**:
+  - Added three batch item statuses via `IdCardPrintReportItem`: `Damaged` (spoiled physical print held for next batch), `Reprint Queued` (non-damaged replacement for promoted or details-updated staff held for next batch), and `Void / Left Job` (card cancelled/discarded for resigned/terminated employees with no reprint).
+  - Created `id_card_reprint_queue` table (`2027_01_01_105211_create_id_card_reprint_queue_table`) and `IdCardBatchExceptionService` to hold damaged/promoted replacements cleanly across batches, auto-cancel queued reprints if voided/separated, and pull queued staff into new or active batches using live Employee Directory details.
+  - Added batch KPI counters, live mismatch detection (`Live DB: Desig: X -> Y`) and left-job alerts with 1-click **Queue All for Next Batch**, **Void All (Discard Cards)**, **Pull Held Reprints**, and **Next Batch Queue** preview/dismiss modal.
+- **Verification & Export Guards (`IdCardVerificationService`, `IdCardGenerationService`, `generate-id-cards`)**:
+  - Blocked `Damaged` and `Void / Left Job` cards during QR verification, showed active-employee caution when `Reprint Queued`, excluded `Void` items from default full-batch ZIP exports, and synced status options in `GenerateIdCards`.
+
 ## [2.58.2] - 2026-12-31
 
 ### Changed

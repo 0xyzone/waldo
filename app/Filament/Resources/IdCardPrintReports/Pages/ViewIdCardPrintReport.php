@@ -10,6 +10,8 @@ use App\Models\ActionLog;
 use App\Models\Employee;
 use App\Models\IdCardPrintReport;
 use App\Models\IdCardPrintReportItem;
+use App\Models\IdCardReprintQueueItem;
+use App\Services\IdCardBatchExceptionService;
 use App\Services\IdCardPrintProcessingService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -17,9 +19,12 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Component;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Grid;
@@ -32,6 +37,7 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ViewIdCardPrintReport extends ViewRecord implements HasTable
@@ -46,6 +52,18 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
 
     public string $activeStatus = 'ALL';
 
+    public string $exceptionFilter = 'ALL';
+
+    /**
+     * @var list<int>|null
+     */
+    private ?array $memoOutdatedIds = null;
+
+    /**
+     * @var list<int>|null
+     */
+    private ?array $memoSeparatedIds = null;
+
     public function setActiveDepartment(string $dept): void
     {
         $this->activeDepartment = $dept;
@@ -56,6 +74,18 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
     {
         $this->activeStatus = $status;
         $this->resetTable();
+    }
+
+    public function setExceptionFilter(string $filter): void
+    {
+        $this->exceptionFilter = $filter;
+        $this->resetTable();
+    }
+
+    public function resetDetectionMemo(): void
+    {
+        $this->memoOutdatedIds = null;
+        $this->memoSeparatedIds = null;
     }
 
     public function getDepartmentsProperty(): array
@@ -133,12 +163,76 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
             ->count();
     }
 
+    public function getDamagedCountProperty(): int
+    {
+        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
+            ->where('status', IdCardPrintReportItem::STATUS_DAMAGED)
+            ->count();
+    }
+
+    public function getReprintQueuedCountProperty(): int
+    {
+        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
+            ->where('status', IdCardPrintReportItem::STATUS_REPRINT_QUEUED)
+            ->count();
+    }
+
+    public function getVoidCountProperty(): int
+    {
+        return IdCardPrintReportItem::where('id_card_print_report_id', $this->record->id)
+            ->where('status', IdCardPrintReportItem::STATUS_VOID)
+            ->count();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getOutdatedItemIdsProperty(): array
+    {
+        if ($this->memoOutdatedIds === null) {
+            $this->memoOutdatedIds = app(IdCardBatchExceptionService::class)->outdatedItemIdsForReport($this->record);
+        }
+
+        return $this->memoOutdatedIds;
+    }
+
+    public function getOutdatedCountProperty(): int
+    {
+        return count($this->outdatedItemIds);
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function getSeparatedItemIdsProperty(): array
+    {
+        if ($this->memoSeparatedIds === null) {
+            $this->memoSeparatedIds = app(IdCardBatchExceptionService::class)->separatedItemIdsForReport($this->record);
+        }
+
+        return $this->memoSeparatedIds;
+    }
+
+    public function getSeparatedCountProperty(): int
+    {
+        return count($this->separatedItemIds);
+    }
+
+    public function getQueuedReprintCountProperty(): int
+    {
+        return IdCardReprintQueueItem::query()->queued()->count();
+    }
+
     public function table(Table $table): Table
     {
         return $table
             ->query(function (): Builder {
                 $query = IdCardPrintReportItem::query()
-                    ->with('employee:employee_code,employee_status')
+                    ->with([
+                        'employee:employee_code,name,department_id,designation_id,employee_status',
+                        'employee.department:id,name',
+                        'employee.designation:id,name',
+                    ])
                     ->where('id_card_print_report_id', $this->record->id);
 
                 if ($this->activeDepartment !== 'ALL') {
@@ -147,6 +241,14 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
 
                 if ($this->activeStatus !== 'ALL') {
                     $query->where('status', $this->activeStatus);
+                }
+
+                if ($this->exceptionFilter === 'outdated') {
+                    $ids = $this->outdatedItemIds;
+                    $query->whereIn('id', $ids !== [] ? $ids : [-1]);
+                } elseif ($this->exceptionFilter === 'separated') {
+                    $ids = $this->separatedItemIds;
+                    $query->whereIn('id', $ids !== [] ? $ids : [-1]);
                 }
 
                 return $query
@@ -180,6 +282,19 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                 TextColumn::make('designation')
                     ->label('Designation')
                     ->placeholder('-')
+                    ->description(function (IdCardPrintReportItem $record): ?string {
+                        if (IdCardPrintReportItem::isExceptionStatus($record->status)) {
+                            return null;
+                        }
+
+                        if (! $record->employee instanceof Employee || in_array($record->employee->employee_status, IdCardPrintReportItem::TERMINATED_OR_LEFT_STATUSES, true)) {
+                            return null;
+                        }
+
+                        $diff = app(IdCardBatchExceptionService::class)->describeDirectoryDiff($record, $record->employee);
+
+                        return $diff ? "Live DB: {$diff}" : null;
+                    })
                     ->sortable(),
 
                 TextColumn::make('issued_date')
@@ -204,21 +319,29 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         'Resigned', 'Terminated' => 'danger',
                         default => 'gray',
                     })
+                    ->description(function (IdCardPrintReportItem $record): ?string {
+                        $empStatus = $record->employee?->employee_status;
+                        if (! in_array($empStatus, IdCardPrintReportItem::TERMINATED_OR_LEFT_STATUSES, true)) {
+                            return null;
+                        }
+
+                        if (in_array(IdCardPrintReportItem::normalizeStatus($record->status), [
+                            IdCardPrintReportItem::STATUS_VOID,
+                            IdCardPrintReportItem::STATUS_DAMAGED,
+                            IdCardPrintReportItem::STATUS_RELEASED,
+                        ], true)) {
+                            return null;
+                        }
+
+                        return 'Left job — mark Void / discard card';
+                    })
                     ->sortable(),
 
                 TextColumn::make('status')
                     ->label('ID Card Status')
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => ucwords($state))
-                    ->color(fn (string $state): string => match (strtolower($state)) {
-                        'pending' => 'warning',
-                        'sent for print' => 'gray',
-                        'printed' => 'info',
-                        'in office' => 'warning',
-                        'released' => 'success',
-                        'on hold' => 'danger',
-                        default => 'gray',
-                    })
+                    ->formatStateUsing(fn (?string $state): string => IdCardPrintReportItem::statusLabel($state))
+                    ->color(fn (?string $state): string => IdCardPrintReportItem::statusColor($state))
                     ->sortable(),
 
                 TextColumn::make('notes')
@@ -234,14 +357,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options([
-                        'pending' => 'Pending',
-                        'sent for print' => 'Sent for Print',
-                        'printed' => 'Printed',
-                        'in office' => 'In Office',
-                        'released' => 'Released',
-                        'on hold' => 'On Hold',
-                    ]),
+                    ->options(IdCardPrintReportItem::statusOptions()),
                 SelectFilter::make('employee_status')
                     ->label('Employee Status')
                     ->options([
@@ -306,14 +422,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
 
                         Select::make('status')
                             ->label('Card Status')
-                            ->options([
-                                'pending' => 'Pending',
-                                'sent for print' => 'Sent for Print',
-                                'printed' => 'Printed',
-                                'in office' => 'In Office',
-                                'released' => 'Released',
-                                'on hold' => 'On Hold',
-                            ])
+                            ->options(IdCardPrintReportItem::statusOptions())
                             ->default('pending')
                             ->required(),
 
@@ -370,14 +479,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                     ->schema([
                         Select::make('status')
                             ->label('New Status')
-                            ->options([
-                                'pending' => 'Pending (Queued in Batch)',
-                                'sent for print' => 'Sent for Print (In Production)',
-                                'printed' => 'Printed (Received in Office)',
-                                'in office' => 'In Office (Ready for Pickup)',
-                                'released' => 'Released (Handed Over)',
-                                'on hold' => 'On Hold',
-                            ])
+                            ->options(IdCardPrintReportItem::statusOptions(withDescriptions: true))
                             ->default(fn ($record) => $record->status)
                             ->required(),
 
@@ -395,14 +497,98 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
 
                         Notification::make()
                             ->title('Card Status Updated')
-                            ->body("Status updated to '{$data['status']}'.")
+                            ->body("Status updated to '".IdCardPrintReportItem::statusLabel($data['status'])."'.")
                             ->success()
                             ->send();
 
+                        $this->resetDetectionMemo();
                         $this->resetTable();
                     }),
 
                 ActionGroup::make([
+                    Action::make('markDamaged')
+                        ->label('Mark Damaged (Hold Reprint)')
+                        ->icon('heroicon-m-exclamation-triangle')
+                        ->color('danger')
+                        ->modalHeading(fn (IdCardPrintReportItem $record): string => "Report Damaged Card — {$record->employee_name} ({$record->employee_code})")
+                        ->modalDescription('Marks this printed card as Damaged in the current batch and optionally queues a replacement with fresh Directory info for the next print batch.')
+                        ->visible(fn (IdCardPrintReportItem $record): bool => IdCardPrintReportItem::normalizeStatus($record->status) !== IdCardPrintReportItem::STATUS_VOID)
+                        ->schema($this->damageFormSchema())
+                        ->action(function (IdCardPrintReportItem $record, array $data): void {
+                            $hold = (bool) ($data['hold_for_next_batch'] ?? true);
+                            app(IdCardBatchExceptionService::class)->markDamaged(
+                                item: $record,
+                                defect: $data['defect'] ?? null,
+                                customNotes: $data['custom_notes'] ?? null,
+                                holdForNextBatch: $hold,
+                                actorId: Auth::id(),
+                            );
+
+                            Notification::make()
+                                ->title('Card Marked as Damaged')
+                                ->body($hold
+                                    ? "{$record->employee_name} marked Damaged and held in Next Batch Reprint Queue."
+                                    : "{$record->employee_name} marked Damaged.")
+                                ->warning()
+                                ->send();
+
+                            $this->resetDetectionMemo();
+                            $this->resetTable();
+                        }),
+
+                    Action::make('queueReprint')
+                        ->label('Reprint Queued (Promoted / Updated)')
+                        ->icon('heroicon-m-arrow-path-rounded-square')
+                        ->color('info')
+                        ->modalHeading(fn (IdCardPrintReportItem $record): string => "Queue Reprint (Updated Info) — {$record->employee_name} ({$record->employee_code})")
+                        ->modalDescription('Records that the old card is not damaged, just outdated (e.g. Promoted or Department changed), and queues a replacement using live Directory data for the next batch.')
+                        ->visible(fn (IdCardPrintReportItem $record): bool => IdCardPrintReportItem::normalizeStatus($record->status) !== IdCardPrintReportItem::STATUS_VOID)
+                        ->schema(fn (IdCardPrintReportItem $record): array => $this->reprintFormSchema($record))
+                        ->action(function (IdCardPrintReportItem $record, array $data): void {
+                            $hold = (bool) ($data['hold_for_next_batch'] ?? true);
+                            app(IdCardBatchExceptionService::class)->markReprintQueued(
+                                item: $record,
+                                reasonType: (string) ($data['reason_type'] ?? IdCardReprintQueueItem::REASON_PROMOTED),
+                                customNotes: $data['custom_notes'] ?? null,
+                                holdForNextBatch: $hold,
+                                actorId: Auth::id(),
+                            );
+
+                            Notification::make()
+                                ->title('Reprint Queued for Next Batch')
+                                ->body("{$record->employee_name} queued for the next batch with updated Employee Directory details.")
+                                ->success()
+                                ->send();
+
+                            $this->resetDetectionMemo();
+                            $this->resetTable();
+                        }),
+
+                    Action::make('markVoid')
+                        ->label('Void / Left Job (No Reprint)')
+                        ->icon('heroicon-m-no-symbol')
+                        ->color('gray')
+                        ->modalHeading(fn (IdCardPrintReportItem $record): string => "Void / Cancel Card — {$record->employee_name} ({$record->employee_code})")
+                        ->modalDescription('Marks this card Void (Resigned / Terminated / No Longer Needed) so IT knows to discard the physical card without reprinting. Any queued reprint for this employee is also cancelled.')
+                        ->visible(fn (IdCardPrintReportItem $record): bool => IdCardPrintReportItem::normalizeStatus($record->status) !== IdCardPrintReportItem::STATUS_VOID)
+                        ->schema($this->voidFormSchema())
+                        ->action(function (IdCardPrintReportItem $record, array $data): void {
+                            app(IdCardBatchExceptionService::class)->markVoid(
+                                item: $record,
+                                reason: $data['reason'] ?? null,
+                                actorId: Auth::id(),
+                            );
+
+                            Notification::make()
+                                ->title('Card Marked Void')
+                                ->body("{$record->employee_name} marked Void / Left Job and excluded from reprints & pickup.")
+                                ->info()
+                                ->send();
+
+                            $this->resetDetectionMemo();
+                            $this->resetTable();
+                        }),
+
                     Action::make('editItem')
                         ->label('Edit')
                         ->icon('heroicon-m-pencil-square')
@@ -414,14 +600,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             $this->makeIssuedAndExpiryGrid(forAdd: false),
                             Select::make('status')
                                 ->label('Status')
-                                ->options([
-                                    'pending' => 'Pending',
-                                    'sent for print' => 'Sent for Print',
-                                    'printed' => 'Printed',
-                                    'in office' => 'In Office',
-                                    'released' => 'Released',
-                                    'on hold' => 'On Hold',
-                                ])
+                                ->options(IdCardPrintReportItem::statusOptions())
                                 ->required(),
                             TextInput::make('notes')->label('Notes'),
                         ])
@@ -589,6 +768,109 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                             ->body("{$records->count()} cards set to On Hold.")
                             ->warning()
                             ->send();
+                        $this->resetDetectionMemo();
+                        $this->resetTable();
+                    }),
+
+                BulkAction::make('bulkMarkDamaged')
+                    ->label('Mark Damaged (Next Batch)')
+                    ->icon('heroicon-m-exclamation-triangle')
+                    ->color('danger')
+                    ->modalHeading('Mark Selected Cards as Damaged')
+                    ->modalDescription('Selected cards will be recorded as Damaged in this batch and queued for reprinting in the next batch.')
+                    ->schema($this->damageFormSchema())
+                    ->action(function (Collection $records, array $data): void {
+                        $service = app(IdCardBatchExceptionService::class);
+                        $hold = (bool) ($data['hold_for_next_batch'] ?? true);
+                        $count = 0;
+
+                        foreach ($records as $record) {
+                            if (IdCardPrintReportItem::normalizeStatus($record->status) === IdCardPrintReportItem::STATUS_VOID) {
+                                continue;
+                            }
+                            $service->markDamaged(
+                                item: $record,
+                                defect: $data['defect'] ?? null,
+                                customNotes: $data['custom_notes'] ?? null,
+                                holdForNextBatch: $hold,
+                                actorId: Auth::id(),
+                            );
+                            $count++;
+                        }
+
+                        Notification::make()
+                            ->title('Cards Marked Damaged')
+                            ->body($hold
+                                ? "Marked {$count} card(s) Damaged and added them to the Next Batch Reprint Queue."
+                                : "Marked {$count} card(s) Damaged.")
+                            ->warning()
+                            ->send();
+
+                        $this->resetDetectionMemo();
+                        $this->resetTable();
+                    }),
+
+                BulkAction::make('bulkQueueReprint')
+                    ->label('Reprint Queued (Promoted / Updated)')
+                    ->icon('heroicon-m-arrow-path-rounded-square')
+                    ->color('info')
+                    ->modalHeading('Queue Selected Cards for Next Batch Reprint')
+                    ->modalDescription('Records old cards as outdated (not damaged) and holds updated replacements for the next batch.')
+                    ->schema($this->reprintFormSchema())
+                    ->action(function (Collection $records, array $data): void {
+                        $service = app(IdCardBatchExceptionService::class);
+                        $hold = (bool) ($data['hold_for_next_batch'] ?? true);
+                        $reasonType = (string) ($data['reason_type'] ?? IdCardReprintQueueItem::REASON_PROMOTED);
+                        $count = 0;
+
+                        foreach ($records as $record) {
+                            if (IdCardPrintReportItem::normalizeStatus($record->status) === IdCardPrintReportItem::STATUS_VOID) {
+                                continue;
+                            }
+                            $service->markReprintQueued(
+                                item: $record,
+                                reasonType: $reasonType,
+                                customNotes: $data['custom_notes'] ?? null,
+                                holdForNextBatch: $hold,
+                                actorId: Auth::id(),
+                            );
+                            $count++;
+                        }
+
+                        Notification::make()
+                            ->title('Reprints Queued for Next Batch')
+                            ->body("Queued {$count} employee(s) for reprint with updated Employee Directory details.")
+                            ->success()
+                            ->send();
+
+                        $this->resetDetectionMemo();
+                        $this->resetTable();
+                    }),
+
+                BulkAction::make('bulkMarkVoid')
+                    ->label('Void / Left Job (No Reprint)')
+                    ->icon('heroicon-m-no-symbol')
+                    ->color('gray')
+                    ->modalHeading('Void Selected Cards (Left Job / Terminated)')
+                    ->modalDescription('Marks selected cards Void so IT knows to discard them without reprinting, and cancels any queued reprint.')
+                    ->schema($this->voidFormSchema())
+                    ->action(function (Collection $records, array $data): void {
+                        $service = app(IdCardBatchExceptionService::class);
+                        foreach ($records as $record) {
+                            $service->markVoid(
+                                item: $record,
+                                reason: $data['reason'] ?? null,
+                                actorId: Auth::id(),
+                            );
+                        }
+
+                        Notification::make()
+                            ->title('Cards Marked Void')
+                            ->body("Marked {$records->count()} card(s) Void / Left Job.")
+                            ->info()
+                            ->send();
+
+                        $this->resetDetectionMemo();
                         $this->resetTable();
                     }),
 
@@ -641,6 +923,10 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                 ->icon($step['icon'])
                 ->color($step['color'])
                 ->visible(fn (IdCardPrintReportItem $record): bool => IdCardPrintReportItem::normalizeStatus($record->status) === $step['from'])
+                ->requiresConfirmation(fn (IdCardPrintReportItem $record): bool => $step['action'] === 'markReleased'
+                    && in_array($record->employee?->employee_status, IdCardPrintReportItem::TERMINATED_OR_LEFT_STATUSES, true))
+                ->modalHeading(fn (IdCardPrintReportItem $record): string => "Employee {$record->employee?->employee_status} — Release Card Anyway?")
+                ->modalDescription('This employee is no longer Active in the Employee Directory. Consider choosing "Void / Left Job (No Reprint)" under More actions instead.')
                 ->action(function (IdCardPrintReportItem $record) use ($step): void {
                     $record->update([
                         'status' => $step['target'],
@@ -653,6 +939,7 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
                         ->success()
                         ->send();
 
+                    $this->resetDetectionMemo();
                     $this->resetTable();
                 });
         }, IdCardPrintReportItem::workflowSteps());
@@ -684,6 +971,33 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('pullReprintQueue')
+                ->label('Pull Held Reprints')
+                ->icon('heroicon-m-queue-list')
+                ->color('warning')
+                ->badge(fn (): ?string => ($c = $this->queuedReprintCount) > 0 ? (string) $c : null)
+                ->badgeColor('danger')
+                ->visible(fn (): bool => $this->queuedReprintCount > 0)
+                ->requiresConfirmation()
+                ->modalHeading('Pull Held Reprints Into This Batch')
+                ->modalDescription(fn (): string => "Import {$this->queuedReprintCount} employee(s) waiting in the Next Batch Reprint Queue into this batch using their latest Employee Directory Name, Department, and Designation?")
+                ->modalSubmitActionLabel('Import Into Batch')
+                ->action(function (): void {
+                    $result = app(IdCardBatchExceptionService::class)->pullQueuedReprintsIntoBatch(
+                        targetReport: $this->record,
+                        actorId: Auth::id(),
+                    );
+
+                    Notification::make()
+                        ->title('Held Reprints Processed')
+                        ->body("Added {$result['added']} card(s), skipped {$result['skipped_duplicate']} duplicate(s), and auto-cancelled {$result['skipped_separated']} separated employee(s).")
+                        ->success()
+                        ->send();
+
+                    $this->resetDetectionMemo();
+                    $this->resetTable();
+                }),
+
             Action::make('resolveRecords')
                 ->label('Resolve Records')
                 ->icon('heroicon-m-wrench-screwdriver')
@@ -989,6 +1303,168 @@ class ViewIdCardPrintReport extends ViewRecord implements HasTable
         usort($entries, fn (array $a, array $b): int => ($b['timestamp']?->getTimestamp() ?? 0) <=> ($a['timestamp']?->getTimestamp() ?? 0));
 
         return array_slice($entries, 0, 250);
+    }
+
+    public function bulkQueueOutdatedReprintsAction(): Action
+    {
+        return Action::make('bulkQueueOutdatedReprints')
+            ->label('Queue All Outdated for Next Batch')
+            ->requiresConfirmation()
+            ->modalHeading('Queue Outdated / Promoted Cards for Next Batch')
+            ->modalDescription(fn (): string => "Mark {$this->outdatedCount} card(s) with changed Directory info as 'Reprint Queued' and hold updated replacements in the Next Batch Queue?")
+            ->modalSubmitActionLabel('Queue All Reprints')
+            ->action(function (): void {
+                $ids = $this->outdatedItemIds;
+                if ($ids === []) {
+                    return;
+                }
+
+                $service = app(IdCardBatchExceptionService::class);
+                $items = IdCardPrintReportItem::query()
+                    ->where('id_card_print_report_id', $this->record->id)
+                    ->whereIn('id', $ids)
+                    ->get();
+
+                $count = 0;
+                foreach ($items as $item) {
+                    $service->markReprintQueued(
+                        item: $item,
+                        reasonType: IdCardReprintQueueItem::REASON_PROMOTED,
+                        holdForNextBatch: true,
+                        actorId: Auth::id(),
+                    );
+                    $count++;
+                }
+
+                $this->exceptionFilter = 'ALL';
+                $this->resetDetectionMemo();
+                $this->resetTable();
+
+                Notification::make()
+                    ->title('Outdated Cards Queued')
+                    ->body("Marked {$count} card(s) as Reprint Queued and held updated records for Next Batch.")
+                    ->success()
+                    ->send();
+            });
+    }
+
+    public function voidAllSeparatedCardsAction(): Action
+    {
+        return Action::make('voidAllSeparatedCards')
+            ->label('Void All Left / Terminated Cards')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading('Void Cards for Left / Terminated Staff')
+            ->modalDescription(fn (): string => "Mark {$this->separatedCount} card(s) (currently Sent for Print / Printed / In Office / On Hold) belonging to Resigned, Terminated, or Inactive staff as 'Void / Left Job' so they are discarded cleanly and never reprinted?")
+            ->modalSubmitActionLabel('Void Cards (No Reprint)')
+            ->action(function (): void {
+                $ids = $this->separatedItemIds;
+                if ($ids === []) {
+                    return;
+                }
+
+                $service = app(IdCardBatchExceptionService::class);
+                $items = IdCardPrintReportItem::query()
+                    ->where('id_card_print_report_id', $this->record->id)
+                    ->whereIn('id', $ids)
+                    ->get();
+
+                $count = 0;
+                foreach ($items as $item) {
+                    $service->markVoid(
+                        item: $item,
+                        actorId: Auth::id(),
+                    );
+                    $count++;
+                }
+
+                $this->exceptionFilter = 'ALL';
+                $this->resetDetectionMemo();
+                $this->resetTable();
+
+                Notification::make()
+                    ->title('Separated Staff Cards Voided')
+                    ->body("Marked {$count} card(s) Void / Left Job.")
+                    ->info()
+                    ->send();
+            });
+    }
+
+    /**
+     * Shared schema for reporting a physically damaged card.
+     *
+     * @return list<Component>
+     */
+    private function damageFormSchema(): array
+    {
+        return [
+            Select::make('defect')
+                ->label('Damage Reason')
+                ->options(array_combine(
+                    IdCardReprintQueueItem::damageDefectPresets(),
+                    IdCardReprintQueueItem::damageDefectPresets(),
+                ))
+                ->required()
+                ->native(false),
+            Textarea::make('custom_notes')
+                ->label('Additional Details (Optional)')
+                ->placeholder('e.g. Smudge on corner, lamination peeling...')
+                ->rows(2),
+            Toggle::make('hold_for_next_batch')
+                ->label('Hold replacement in Next Batch Reprint Queue')
+                ->default(true)
+                ->inline(false),
+        ];
+    }
+
+    /**
+     * Shared schema for queueing an un-damaged card needing updated details (promoted / transfer).
+     *
+     * @return list<Component>
+     */
+    private function reprintFormSchema(?IdCardPrintReportItem $record = null): array
+    {
+        $detectedDiff = null;
+        if ($record instanceof IdCardPrintReportItem) {
+            $detectedDiff = app(IdCardBatchExceptionService::class)->describeDirectoryDiff($record, $record->employee);
+        }
+
+        return [
+            Select::make('reason_type')
+                ->label('Reprint Reason')
+                ->options([
+                    IdCardReprintQueueItem::REASON_PROMOTED => 'Promoted / Designation Changed',
+                    IdCardReprintQueueItem::REASON_DETAILS_CHANGED => 'Department / Name Updated',
+                    IdCardReprintQueueItem::REASON_OTHER => 'Other Non-Damage Reprint',
+                ])
+                ->default(IdCardReprintQueueItem::REASON_PROMOTED)
+                ->required()
+                ->native(false),
+            Textarea::make('custom_notes')
+                ->label('Notes (Optional)')
+                ->helperText($detectedDiff ? "Detected Directory change: {$detectedDiff}" : 'Fresh Department, Designation, and Name from the Employee Directory will be used in the next batch.')
+                ->rows(2),
+            Toggle::make('hold_for_next_batch')
+                ->label('Hold replacement in Next Batch Reprint Queue')
+                ->default(true)
+                ->inline(false),
+        ];
+    }
+
+    /**
+     * Shared schema for voiding a card when employee left / terminated (no reprint).
+     *
+     * @return list<Component>
+     */
+    private function voidFormSchema(): array
+    {
+        return [
+            Textarea::make('reason')
+                ->label('Cancellation / Discard Note')
+                ->placeholder('e.g. Employee resigned; discard physical card on delivery...')
+                ->default('Employee left / terminated — discard physical card, do not reprint')
+                ->rows(2),
+        ];
     }
 
     private function resolvablePendingItemsQuery(): Builder
