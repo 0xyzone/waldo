@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.63.3] - 2027-01-02
+
+### Changed
+- **Tailwind v4 Canonical Classes (`item-action-logs-modal.blade.php`)**:
+  - Replaced `dark:hover:bg-white/[0.03]` with `dark:hover:bg-white/3` and `dark:bg-white/[0.02]` with `dark:bg-white/2`.
+
 ## [2.63.2] - 2027-01-01
 
 ### Changed

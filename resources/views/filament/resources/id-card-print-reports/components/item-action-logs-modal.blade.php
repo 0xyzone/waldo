@@ -119,7 +119,7 @@
                     <button
                         type="button"
                         @click="toggle('{{ $idx }}')"
-                        class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50/80 dark:hover:bg-white/[0.03]"
+                        class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50/80 dark:hover:bg-white/3"
                     >
                         <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs">
                             <span class="inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider {{ $badgeClasses }}">
@@ -170,7 +170,7 @@
                     <div
                         x-show="expandedIds['{{ $idx }}']"
                         x-collapse
-                        class="border-t border-gray-200/80 bg-gray-50/50 px-4 py-3.5 dark:border-white/10 dark:bg-white/[0.02]"
+                        class="border-t border-gray-200/80 bg-gray-50/50 px-4 py-3.5 dark:border-white/10 dark:bg-white/2"
                     >
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
                             <div>

@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.63.2';
+    public const CURRENT_VERSION = '2.63.3';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.63.3',
+                'date' => '2027-01-02',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Use Canonical Tailwind Opacity Classes in Action Logs Modal',
+                'summary' => 'Replaced bracketed Tailwind v4 opacity utilities with canonical /3 and /2 classes in item-action-logs-modal.blade.php.',
+                'sections' => [
+                    'CSS Cleanup' => [
+                        'Updated dark:hover:bg-white/[0.03] to dark:hover:bg-white/3 and dark:bg-white/[0.02] to dark:bg-white/2 in item-action-logs-modal.blade.php.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.63.2',
                 'date' => '2027-01-01',
