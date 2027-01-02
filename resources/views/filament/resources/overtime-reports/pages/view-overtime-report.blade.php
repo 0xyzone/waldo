@@ -750,7 +750,7 @@
     <div wire:key="ot-sheet-desktop"
         x-data="waldoOtReportSheet()"
         x-on:ot-validation-updated.window="syncValidationState($event.detail)"
-        class="hidden w-full min-w-0 max-w-full lg:flex lg:h-[calc(100vh-17.5rem)] lg:min-h-[26rem] lg:flex-col lg:gap-2.5">
+        class="hidden w-full min-w-0 max-w-full lg:flex lg:h-[calc(100vh-17.5rem)] lg:min-h-104 lg:flex-col lg:gap-2.5">
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200/90 bg-white/95 p-3 shadow-xs dark:border-white/10 dark:bg-gray-900/95">
             <div class="flex flex-wrap items-center gap-2.5">
                 <div class="relative">
@@ -878,7 +878,7 @@
                                 @if (! $isAllowedBlock)
                                     <div
                                         title="Not assigned to your account"
-                                        class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-100/80 px-2.5 py-1 text-xs font-medium text-gray-400 opacity-50 select-none dark:border-white/5 dark:bg-white/[0.03] dark:text-gray-600">
+                                        class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-100/80 px-2.5 py-1 text-xs font-medium text-gray-400 opacity-50 select-none dark:border-white/5 dark:bg-white/3 dark:text-gray-600">
                                         <input type="radio" name="active_block" value="{{ $block->id }}" disabled
                                             class="h-3.5 w-3.5 border-gray-300 text-primary-600 opacity-50 dark:border-white/20 dark:bg-gray-800" />
                                         <span>{{ $block->name }}</span>
@@ -960,7 +960,7 @@
                                     </div>
                                 @else
                                     <div title="Not assigned to your account"
-                                        class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-100/80 px-2.5 py-1 text-xs font-medium text-gray-400 opacity-50 select-none dark:border-white/5 dark:bg-white/[0.03] dark:text-gray-600">
+                                        class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-100/80 px-2.5 py-1 text-xs font-medium text-gray-400 opacity-50 select-none dark:border-white/5 dark:bg-white/3 dark:text-gray-600">
                                         <span>{{ $block->name }}</span>
                                         <span class="text-[10px]">Locked</span>
                                     </div>
@@ -1039,14 +1039,14 @@
             <table class="w-max min-w-full border-collapse text-xs">
                 <thead class="sticky top-0 z-30">
                     <tr class="border-b border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-gray-800">
-                        <th class="sticky left-0 z-40 min-w-[90px] border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Code</th>
-                        <th data-ot-sticky-left class="sticky left-[90px] z-40 min-w-[160px] border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Name</th>
-                        <th class="min-w-[120px] border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Department</th>
+                        <th class="sticky left-0 z-40 min-w-22.5 border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Code</th>
+                        <th data-ot-sticky-left class="sticky left-22.5 z-40 min-w-40 border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Name</th>
+                        <th class="min-w-30 border-r border-gray-200 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 dark:border-white/10 dark:bg-slate-800 dark:text-slate-100">Department</th>
                         @for ($d = 1; $d <= $daysInMonth; $d++)
                             @php
                                 $dayMeta = $daysMeta[$d];
                             @endphp
-                            <th data-ot-day-col="{{ $d }}" class="min-w-[52px] border-r border-gray-200 px-1 py-1.5 text-center font-semibold dark:border-white/10 {{ $dayMeta['thClass'] }}">
+                            <th data-ot-day-col="{{ $d }}" class="min-w-13 border-r border-gray-200 px-1 py-1.5 text-center font-semibold dark:border-white/10 {{ $dayMeta['thClass'] }}">
                                 @if ($dayMeta['monthShort'])
                                     <span class="block text-[8.5px] font-bold uppercase tracking-wider opacity-80">{{ $dayMeta['monthShort'] }}</span>
                                 @endif
@@ -1098,7 +1098,7 @@
                             data-emp-name="{{ $emp->name }}"
                             class="hover:bg-gray-50/70 dark:hover:bg-white/5">
                             <td class="sticky left-0 z-10 border-r border-gray-200 bg-slate-50 px-2.5 py-1.5 font-mono text-slate-800 dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-200">{{ $emp->employee_code }}</td>
-                            <td class="sticky left-[90px] z-10 border-r border-gray-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-900 dark:border-white/10 dark:bg-slate-800/80 dark:text-white">
+                            <td class="sticky left-22.5 z-10 border-r border-gray-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-900 dark:border-white/10 dark:bg-slate-800/80 dark:text-white">
                                 <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                                     <span>{{ $emp->name }}</span>
                                     @if ($hasNoJoinDate)
@@ -1138,7 +1138,7 @@
                                     $tdBg = $isDisabledByJoinDate
                                         ? 'bg-gray-100/95 dark:bg-white/[0.025]'
                                         : (($isPreJoinCell && $isSuperAdmin)
-                                            ? 'bg-slate-100/70 dark:bg-white/[0.02]'
+                                            ? 'bg-slate-100/70 dark:bg-white/2'
                                             : $daysMeta[$d]['tdClass']);
                                     $displayTitle = $cellDisplay !== ''
                                         ? $cellDisplay.($isDisabledByJoinDate
@@ -1158,7 +1158,7 @@
                                         data-special="{{ $daysMeta[$d]['isSpecial'] ? '1' : '0' }}"
                                         data-block-sums='@json($cellBlocks ?? [])'
                                         title="{{ $displayTitle }}"
-                                        class="cursor-pointer {{ $canEnterOt ? 'border-b border-dashed border-gray-200/70 px-1 py-1 text-[11px] dark:border-white/[0.06]' : 'flex h-full min-h-[2.25rem] w-full items-center justify-center px-1.5 py-2 text-xs' }} leading-tight transition-colors {{ $isDisabledByJoinDate ? 'opacity-65 hover:bg-gray-200/50 dark:hover:bg-white/[0.04]' : 'hover:bg-gray-100/80 dark:hover:bg-white/[0.06]' }}">
+                                        class="cursor-pointer {{ $canEnterOt ? 'border-b border-dashed border-gray-200/70 px-1 py-1 text-[11px] dark:border-white/6' : 'flex h-full min-h-9 w-full items-center justify-center px-1.5 py-2 text-xs' }} leading-tight transition-colors {{ $isDisabledByJoinDate ? 'opacity-65 hover:bg-gray-200/50 dark:hover:bg-white/4' : 'hover:bg-gray-100/80 dark:hover:bg-white/6' }}">
                                         @if ($cellDisplay !== '')
                                             <span class="font-semibold text-primary-700 dark:text-primary-300">{{ $cellDisplay }}</span>
                                         @else
@@ -1172,7 +1172,7 @@
                                                 disabled
                                                 placeholder="—"
                                                 title="No OT blocks assigned to your account"
-                                                class="h-6 w-full cursor-not-allowed border-0 bg-gray-100/60 px-1 text-center text-[11px] text-gray-400 dark:bg-white/[0.02] dark:text-gray-600" />
+                                                class="h-6 w-full cursor-not-allowed border-0 bg-gray-100/60 px-1 text-center text-[11px] text-gray-400 dark:bg-white/2 dark:text-gray-600" />
                                         @elseif ($isDisabledByJoinDate)
                                             <input type="text"
                                                 data-ot-cell
@@ -1326,7 +1326,7 @@
                                 {{ $cellPreJoinReason }} (super_admin bypass enabled)
                             </div>
                         @endif
-                        <div class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/[0.02]">
+                        <div class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/2">
                             <div class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Add OT Entry</div>
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
@@ -1459,7 +1459,7 @@
                         <div
                             wire:key="ot-adj-form-{{ $adjEmployeeCode }}-{{ $adjType }}"
                             x-data="{ includeDate: $wire.entangle('adjIncludeDate') }"
-                            class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/[0.02]"
+                            class="rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-white/10 dark:bg-white/2"
                         >
                             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">

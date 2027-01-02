@@ -4,6 +4,12 @@ All notable changes to the **Waldo Enterprise Operations Portal** are documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.63.4] - 2027-01-02
+
+### Changed
+- **Tailwind v4 Canonical Classes (`view-overtime-report.blade.php`, `contract-milestone-toggle.blade.php`)**:
+  - Replaced bracketed spacing/opacity and `bg-gradient-to-*` classes with canonical Tailwind v4 classes (`min-w-22.5`, `left-22.5`, `min-w-40`, `min-w-30`, `min-w-13`, `lg:min-h-104`, `min-h-9`, `w-76`, `bg-linear-to-*`, and `/2`–`/6` opacity utilities).
+
 ## [2.63.3] - 2027-01-02
 
 ### Changed

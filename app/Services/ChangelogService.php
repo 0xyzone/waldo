@@ -4,7 +4,7 @@ namespace App\Services;
 
 class ChangelogService
 {
-    public const CURRENT_VERSION = '2.63.3';
+    public const CURRENT_VERSION = '2.63.4';
 
     public static function getCurrentVersion(): string
     {
@@ -71,6 +71,20 @@ class ChangelogService
     public static function getReleases(): array
     {
         return [
+            [
+                'version' => '2.63.4',
+                'date' => '2027-01-02',
+                'type' => 'Patch',
+                'badge' => 'UI Polish',
+                'badge_color' => 'info',
+                'title' => 'Use Canonical Tailwind v4 Classes in OT Sheet & Contract Toggle',
+                'summary' => 'Replaced all remaining Tailwind v4 suggestCanonicalClasses warnings in view-overtime-report.blade.php and contract-milestone-toggle.blade.php.',
+                'sections' => [
+                    'CSS Cleanup' => [
+                        'Updated arbitrary spacing, opacity, and gradient utilities to canonical Tailwind v4 classes in view-overtime-report.blade.php and contract-milestone-toggle.blade.php.',
+                    ],
+                ],
+            ],
             [
                 'version' => '2.63.3',
                 'date' => '2027-01-02',

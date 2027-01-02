@@ -53,7 +53,7 @@
                     </div>
                 @endif
             @else
-                <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500 ring-1 ring-gray-300/60 dark:bg-white/[0.06] dark:text-gray-400 dark:ring-white/10">
+                <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500 ring-1 ring-gray-300/60 dark:bg-white/6 dark:text-gray-400 dark:ring-white/10">
                     Pending
                 </span>
             @endif
@@ -179,7 +179,7 @@
         <div
             x-cloak
             x-show="!saving && mode === 'confirmSet'"
-            class="mt-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-gray-200/90 bg-gray-50/90 p-0.5 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]"
+            class="mt-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-gray-200/90 bg-gray-50/90 p-0.5 shadow-2xs dark:border-white/10 dark:bg-white/4"
         >
             <button
                 type="button"
@@ -260,9 +260,9 @@
             x-cloak
             x-float.teleport.placement.bottom-start.offset.flip.shift="{ offset: 6 }"
             x-on:click.stop
-            class="z-50 w-[304px] overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-gray-900 dark:ring-white/10"
+            class="z-50 w-76 overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-gray-900 dark:ring-white/10"
         >
-            <div class="flex items-center justify-between border-b border-gray-100 bg-gradient-to-r from-orange-50/70 via-amber-50/40 to-white px-3.5 py-2.5 dark:border-white/[0.06] dark:from-orange-950/25 dark:via-gray-900 dark:to-gray-900">
+            <div class="flex items-center justify-between border-b border-gray-100 bg-linear-to-r from-orange-50/70 via-amber-50/40 to-white px-3.5 py-2.5 dark:border-white/6 dark:from-orange-950/25 dark:via-gray-900 dark:to-gray-900">
                 <button
                     type="button"
                     x-on:click="prevMonth()"
@@ -312,7 +312,7 @@
                             x-text="cell.day"
                             class="flex h-8 w-full items-center justify-center rounded-xl text-xs font-medium transition-all focus:outline-none"
                             x-bind:class="{
-                                'bg-gradient-to-br from-orange-500 to-amber-500 text-white font-bold shadow-md shadow-orange-500/25': cell.isSelected,
+                                'bg-linear-to-br from-orange-500 to-amber-500 text-white font-bold shadow-md shadow-orange-500/25': cell.isSelected,
                                 'ring-1 ring-orange-500/70 bg-orange-50/70 text-orange-700 font-bold dark:bg-orange-500/15 dark:text-orange-300': !cell.isSelected && cell.isToday,
                                 'text-gray-800 hover:bg-orange-50 hover:text-orange-700 dark:text-gray-100 dark:hover:bg-white/10 dark:hover:text-orange-300': !cell.isSelected && !cell.isToday && cell.inMonth,
                                 'text-gray-300 hover:bg-gray-50 hover:text-gray-500 dark:text-gray-600 dark:hover:bg-white/5 dark:hover:text-gray-400': !cell.isSelected && !cell.isToday && !cell.inMonth,
@@ -359,14 +359,14 @@
                             x-text="mName"
                             class="rounded-xl py-2 text-xs font-semibold transition"
                             x-bind:class="viewMonth === idx
-                                ? 'bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-sm'
+                                ? 'bg-linear-to-br from-orange-500 to-amber-500 text-white shadow-sm'
                                 : 'bg-gray-50 text-gray-700 hover:bg-orange-50 hover:text-orange-700 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10'"
                         ></button>
                     </template>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between border-t border-gray-100 bg-gray-50/70 px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.02]">
+            <div class="flex items-center justify-between border-t border-gray-100 bg-gray-50/70 px-3 py-2 dark:border-white/6 dark:bg-white/2">
                 <div class="flex items-center gap-1.5">
                     <button
                         type="button"
